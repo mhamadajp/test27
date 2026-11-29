@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python for構文 マスターガイド｜情報Ⅰ 40分授業アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            colab: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* カスタムスクロールバーと微細なアニメーション */
+    html {
+      scroll-behavior: smooth;
+    }
+    .code-line {
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+    .code-line-active {
+      background-color: rgba(99, 102, 241, 0.28);
+      border-left: 4px solid #818cf8;
+    }
+    .box-pop {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .syntax-token {
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border-bottom: 2px dashed transparent;
+    }
+    .syntax-token:hover, .syntax-token-selected {
+      background-color: rgba(255, 255, 255, 0.16);
+      border-bottom-color: #fbbf24;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-mono font-bold text-lg shadow-md">
+          for
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            Python <code class="text-indigo-600 font-mono">for</code>構文 マスターガイド
+          </h1>
+          <p class="text-xs text-slate-500">情報Ⅰ・40分授業用 インタラクティブ教材</p>
+        </div>
+      </div>
+
+      <!-- アクションボタン群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 先生用メモ切り替え -->
+        <button id="toggle-teacher-btn" onclick="toggleTeacherMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5" title="教員向けの授業進行ヒントを表示します">
+          <span>👨‍🏫</span>
+          <span id="teacher-btn-label">先生用メモ: OFF</span>
+        </button>
+
+        <!-- Colab使い方ガイド -->
+        <button onclick="openColabModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
+          <span>📖</span>
+          <span>Colabの使い方</span>
+        </button>
+
+        <!-- Google Colabを開く -->
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-sm transition flex items-center gap-1.5">
+          <span>🚀</span>
+          <span>Google Colabを開く</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- ステップ・ナビゲーションバー -->
+    <nav class="bg-slate-100/80 border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 min-w-max" id="step-nav">
+        <button onclick="goToStep(0)" data-step="0" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+          <span>導入 <span class="font-normal opacity-75">(0-5分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(1)" data-step="1" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+          <span>基本構文 <span class="font-normal opacity-75">(5-15分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(2)" data-step="2" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+          <span>変数 i の正体 <span class="font-normal opacity-75">(15-25分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(3)" data-step="3" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+          <span>リストと連携 <span class="font-normal opacity-75">(25-35分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(4)" data-step="4" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">5</span>
+          <span>まとめ＆応用 <span class="font-normal opacity-75">(35-40分)</span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== STEP 0: 導入 (0-5分) ==================== -->
+    <section id="step-0" class="step-panel space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（導入：0〜5分）</p>
+            <p>最初はあえて「こんにちは」を5回書かせ、次に「100回表示して！」と無茶振りします。下の比較シミュレーターで「手書きの大変さ」と「for文のたった2行」を対比させると、生徒の学習意欲が一気に高まります。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- タイトルバナー -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 1</span>
+          <span>0〜5分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-3">
+          なぜ「繰り返し（for文）」が必要なの？
+        </h2>
+        <p class="text-slate-600 leading-relaxed">
+          プログラミングで同じ処理を何回も実行したいとき、同じコードを何度もコピー＆ペーストするのはとても大変です。<br class="hidden sm:inline">
+          まずは下のボタンで<strong>「5回表示」</strong>と<strong>「100回表示」</strong>の違いを体感してみましょう！
+        </p>
+      </div>
+
+      <!-- 体感シミュレーター -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 左：手書き（print連打） -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-rose-50 px-5 py-3.5 border-b border-rose-100 flex items-center justify-between">
+            <span class="font-bold text-rose-800 flex items-center gap-2">
+              <span>😫</span> 方法A：1行ずつ書く
+            </span>
+            <span id="intro-manual-lines" class="text-xs font-mono bg-rose-200 text-rose-900 px-2.5 py-1 rounded-full font-bold">5行</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col gap-4">
+            <div class="flex gap-2">
+              <button onclick="setIntroCount(5)" id="intro-btn-5" class="flex-1 py-2.5 px-3 rounded-xl font-bold text-sm bg-indigo-600 text-white shadow-sm transition">
+                5回表示する
+              </button>
+              <button onclick="setIntroCount(100)" id="intro-btn-100" class="flex-1 py-2.5 px-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                100回表示する！
+              </button>
+            </div>
+            <pre id="intro-manual-code" class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-xs sm:text-sm overflow-y-auto h-52 leading-relaxed"></pre>
+            <p id="intro-manual-msg" class="text-xs sm:text-sm text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              5回くらいなら、まだ手書きやコピペでも書けそうですね。
+            </p>
+          </div>
+        </div>
+
+        <!-- 右：for文を使う -->
+        <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-indigo-50 px-5 py-3.5 border-b border-indigo-100 flex items-center justify-between">
+            <span class="font-bold text-indigo-900 flex items-center gap-2">
+              <span>✨</span> 方法B：for文を使う（Python）
+            </span>
+            <span class="text-xs font-mono bg-indigo-600 text-white px-2.5 py-1 rounded-full font-bold">たった2行！</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col gap-4">
+            <div class="flex items-center justify-between bg-indigo-50/70 px-4 py-2.5 rounded-xl">
+              <span class="text-sm font-bold text-indigo-900">表示する回数： <span id="intro-for-count-label" class="text-lg font-mono text-indigo-600">5</span> 回</span>
+              <button onclick="copyCodeById('intro-for-code')" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition flex items-center gap-1 shadow-sm">
+                <span>📋</span> Colab用にコピー
+              </button>
+            </div>
+            <pre id="intro-for-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl font-mono text-sm sm:text-base overflow-y-auto h-52 leading-relaxed flex flex-col justify-center"></pre>
+            <p class="text-xs sm:text-sm text-indigo-900 bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+              💡 <strong>すごいポイント：</strong> 5回でも、100回でも、1万回でも、カッコの中の数字を変えるだけ！修正も一瞬で終わります。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 授業用ノートブック一括ダウンロードの案内 -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">📓</span>
+          <div>
+            <h3 class="font-bold text-amber-950 text-sm sm:text-base">Google Colab用 授業ノートブック（.ipynb）</h3>
+            <p class="text-xs sm:text-sm text-amber-800">今日使うサンプルコードと演習問題がすべて入ったColab用ファイルをダウンロードできます。Colabの「ファイル → ノートブックをアップロード」ですぐに開けます。</p>
+          </div>
+        </div>
+        <button onclick="downloadColabNotebook()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+          <span>⬇️</span> 授業用 .ipynb をダウンロード
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 1: 基本構文 (5-15分) ==================== -->
+    <section id="step-1" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（展開1：5〜15分）</p>
+            <p>「コロン（:）」と「インデント（字下げ）」は最初のエラーの8割を占めます。パーツ解説でクリックして見せ、下の「ステップ実行」でループがくるくる回る様子をプロジェクターで実演した後、生徒にColabで数字や文字を変えて試させましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 構文の解剖（クリックで解説） -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 2</span>
+          <span>5〜15分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          for文の基本ルールをマスターしよう
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base mb-5">
+          下のコードの<strong>色がついたパーツをクリック</strong>すると、それぞれの意味が表示されます。
+        </p>
+
+        <!-- インタラクティブ構文ブロック -->
+        <div class="bg-slate-900 rounded-2xl p-5 sm:p-6 font-mono text-lg sm:text-2xl text-white overflow-x-auto shadow-inner">
+          <div class="leading-loose whitespace-nowrap">
+            <span onclick="explainToken('for')" id="tok-for" class="syntax-token text-pink-400 font-bold px-1">for</span>
+            <span onclick="explainToken('i')" id="tok-i" class="syntax-token text-sky-300 font-bold px-1">i</span>
+            <span onclick="explainToken('in')" id="tok-in" class="syntax-token text-pink-400 font-bold px-1">in</span>
+            <span onclick="explainToken('range')" id="tok-range" class="syntax-token text-amber-300 font-bold px-1">range(5)</span><span onclick="explainToken('colon')" id="tok-colon" class="syntax-token text-rose-400 font-black px-1 bg-rose-500/20 rounded">:</span>
+          </div>
+          <div class="leading-loose whitespace-nowrap mt-1">
+            <span onclick="explainToken('indent')" id="tok-indent" class="syntax-token inline-block bg-emerald-500/30 text-emerald-300 text-sm px-2 py-0.5 rounded mr-1 align-middle">⇥ スペース4つ</span><span onclick="explainToken('body')" id="tok-body" class="syntax-token text-emerald-300 px-1">print("こんにちは")</span>
+          </div>
+        </div>
+
+        <!-- トークン解説ボックス -->
+        <div id="token-explanation" class="mt-4 bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-sm sm:text-base text-indigo-950 transition-all">
+          👆 上のコードの好きな部分（例：<code class="font-mono font-bold text-rose-600">:</code> や <code class="font-mono font-bold text-emerald-700">スペース4つ</code>）をクリックして意味を確認しよう！
+        </div>
+      </div>
+
+      <!-- ステップ実行シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+              <span>🎬</span> 動きを目で見て理解する：ステップ実行シミュレーター
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">回数やメッセージを変えて、「1ステップ進める」を押してみよう！</p>
+          </div>
+          <button onclick="copySim1Code()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition flex items-center gap-1.5">
+            <span>📋</span> このコードをColab用にコピー
+          </button>
+        </div>
+
+        <!-- コントロールパネル -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">
+              繰り返す回数 <code class="font-mono text-indigo-600">range(<span id="sim1-count-val">5</span>)</code>
+            </label>
+            <input type="range" id="sim1-count" min="1" max="8" value="5" oninput="updateSim1Config()" class="w-full accent-indigo-600 cursor-pointer">
+            <div class="flex justify-between text-xs text-slate-400 font-mono mt-1">
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">表示するメッセージ</label>
+            <input type="text" id="sim1-msg" value="こんにちは" maxlength="20" oninput="updateSim1Config()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <!-- シミュレーター本体 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- コードと実行ボタン -->
+          <div class="space-y-3">
+            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm sm:text-base text-slate-100 space-y-1">
+              <div id="sim1-line-0" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 select-none mr-3">1</span><span class="text-pink-400">for</span> <span class="text-sky-300">i</span> <span class="text-pink-400">in</span> <span class="text-amber-300">range(<span id="sim1-code-count">5</span>)</span>:
+              </div>
+              <div id="sim1-line-1" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 select-none mr-3">2</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-emerald-300">print</span>(<span class="text-amber-200">"<span id="sim1-code-msg">こんにちは</span>"</span>)
+              </div>
+              <div id="sim1-line-2" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 select-none mr-3">3</span><span class="text-emerald-300">print</span>(<span class="text-amber-200">"おわり！"</span>) <span class="text-slate-500 text-xs"># 字下げなし＝ループの外</span>
+              </div>
+            </div>
+
+            <!-- 実行ステータス説明 -->
+            <div id="sim1-status" class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 text-sm text-indigo-900 font-medium min-h-[3.5rem] flex items-center">
+              ▶️ 「1ステップ進める」または「自動再生」を押してスタート！
+            </div>
+
+            <!-- 操作ボタン -->
+            <div class="flex flex-wrap gap-2">
+              <button onclick="stepSim1()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+                ⏭️ 1ステップ進める
+              </button>
+              <button id="sim1-auto-btn" onclick="toggleAutoSim1()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+                ▶️ 自動再生
+              </button>
+              <button onclick="resetSim1()" class="py-2.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">
+                🔄 リセット
+              </button>
+            </div>
+          </div>
+
+          <!-- 実行結果コンソール -->
+          <div class="bg-slate-950 rounded-xl p-4 flex flex-col border border-slate-800">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+              <span class="text-xs font-mono font-bold text-slate-400">🖥️ 実行結果（出力）</span>
+              <span id="sim1-loop-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300">待機中</span>
+            </div>
+            <div id="sim1-console" class="font-mono text-sm text-emerald-400 space-y-1 flex-1 min-h-[160px] max-h-[220px] overflow-y-auto">
+              <span class="text-slate-600 italic">（ここに結果が表示されます）</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- インデントの重要ポイント -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+        <h3 class="font-bold text-amber-950 text-base mb-2 flex items-center gap-2">
+          <span>⚠️</span> ここが一番大事！インデント（字下げ）で「繰り返す範囲」が決まる
+        </h3>
+        <p class="text-sm text-amber-900 leading-relaxed">
+          上のシミュレーターの3行目 <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">print("おわり！")</code> は<strong>字下げされていない</strong>ので、繰り返しがすべて終わったあとに<strong>1回だけ</strong>実行されましたね。これがPythonの大切なルールです！
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: 変数 i の正体 (15-25分) ==================== -->
+    <section id="step-2" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（展開2：15〜25分）</p>
+            <p>「<code>i</code> は今何回目かを覚えておくメモ帳（箱）」と伝えます。<code>range(5)</code>が0から4になる違和感は、「0, 1, 2, 3, 4 で指を折るとちゃんと5個ある」と確認しましょう。最後に演習1（1〜10を表示）をColabで挑戦させます。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 3</span>
+          <span>15〜25分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          変数 <code class="font-mono text-indigo-600">i</code> の正体と <code class="font-mono text-amber-600">range()</code> のヒミツ
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">for i in range(5):</code> の <strong><code class="font-mono text-indigo-600">i</code></strong> は、繰り返すたびに数字が自動で書き換わる<strong>「カウンターの箱」</strong>です。<br>
+          設定を変えて、箱の中身がどう変わるか実験してみよう！
+        </p>
+      </div>
+
+      <!-- range() 実験室 -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🧪</span> <code class="font-mono text-indigo-600">range()</code> 実験室
+          </h3>
+          <!-- プリセットボタン -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setRangePreset(0, 5, 1, 'single')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">基本: range(5)</button>
+            <button onclick="setRangePreset(1, 6, 1, 'double')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">1から始める: range(1, 6)</button>
+            <button onclick="setRangePreset(0, 10, 2, 'triple')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition">2つ飛ばし: range(0, 10, 2)</button>
+          </div>
+        </div>
+
+        <!-- パラメータ設定 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">開始（start）</label>
+            <input type="number" id="range-start" value="0" min="0" max="20" oninput="updateRangeLab()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">終了（stop）※この手前まで！</label>
+            <input type="number" id="range-stop" value="5" min="1" max="25" oninput="updateRangeLab()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">増え方（step）</label>
+            <input type="number" id="range-step" value="1" min="1" max="5" oninput="updateRangeLab()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm">
+          </div>
+        </div>
+
+        <!-- 視覚化エリア：生成される数列 ＋ 変数 i の箱 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- 左：コードとボタン -->
+          <div class="lg:col-span-5 space-y-3">
+            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm sm:text-base text-slate-100">
+              <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
+                <span class="text-xs text-slate-400">Pythonコード</span>
+                <button onclick="copyCodeById('range-lab-code')" class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 px-2.5 py-1 rounded-lg transition">📋 コピー</button>
+              </div>
+              <pre id="range-lab-code" class="leading-relaxed text-emerald-300"></pre>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="stepRangeLab()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+                ⏭️ 次の数字を取り出す
+              </button>
+              <button onclick="resetRangeLab()" class="py-2.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">
+                🔄 リセット
+              </button>
+            </div>
+          </div>
+
+          <!-- 右：箱アニメーション＆出力 -->
+          <div class="lg:col-span-7 bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
+            <div>
+              <p class="text-xs font-bold text-slate-500 mb-2">① range() が用意する数字の列：</p>
+              <div id="range-sequence-boxes" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 pt-2 border-t border-slate-200">
+              <!-- 変数 i の箱 -->
+              <div class="flex items-center gap-3 bg-white px-5 py-3 rounded-2xl border-2 border-indigo-400 shadow-sm">
+                <span class="text-sm font-bold text-slate-600">変数 <code class="font-mono text-indigo-600 text-lg">i</code> の箱</span>
+                <span class="text-slate-400">→</span>
+                <div id="range-i-box" class="w-12 h-12 rounded-xl bg-indigo-600 text-white font-mono font-bold text-2xl flex items-center justify-center shadow-inner">
+                  ?
+                </div>
+              </div>
+              <!-- 出力 -->
+              <div class="flex-1 w-full bg-slate-900 rounded-xl p-3 font-mono text-xs sm:text-sm text-emerald-400 min-h-[4.5rem]">
+                <div class="text-slate-500 text-xs mb-1">出力結果：</div>
+                <div id="range-lab-output" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-sky-900">
+          💡 <strong>0始まりのルール：</strong> <code class="font-mono font-bold">range(5)</code> は <strong>0, 1, 2, 3, 4</strong> の5個になります。「5」自体は含まれない（<strong>終了の1つ手前まで</strong>）のがPythonの特徴です！
+        </div>
+      </div>
+
+      <!-- 演習1 -->
+      <div class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl p-6 border-2 border-indigo-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg sm:text-xl font-black text-indigo-950 flex items-center gap-2">
+            <span>✏️</span> 演習1：Google Colabで挑戦しよう！
+          </h3>
+          <span class="text-xs font-bold bg-indigo-600 text-white px-3 py-1 rounded-full">目標時間：5分</span>
+        </div>
+        <p class="text-slate-700 font-medium">
+          <code class="font-mono bg-white px-2 py-0.5 rounded border border-indigo-200">for</code>文を使って、画面に <strong>1 から 10 までの数字</strong>を順番に表示するプログラムをGoogle Colabで書いて実行してみよう！
+        </p>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="toggleReveal('ex1-hint')" class="px-4 py-2 rounded-xl bg-white border border-indigo-300 text-indigo-700 font-bold text-sm hover:bg-indigo-50 transition">
+            💡 ヒントを見る
+          </button>
+          <button onclick="toggleReveal('ex1-answer')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition">
+            ✅ 解答例を見る
+          </button>
+        </div>
+
+        <div id="ex1-hint" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+          <strong>ヒント：</strong> やり方は2パターンあります！<br>
+          ① <code class="font-mono font-bold">range(10)</code> を使って、表示するときに <code class="font-mono font-bold">i + 1</code> にする。<br>
+          ② <code class="font-mono font-bold">range(開始, 終了)</code> を使って、1から始まり「11の手前」までにする。
+        </div>
+
+        <div id="ex1-answer" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+            <div class="flex justify-between items-center mb-2 text-xs text-slate-400">
+              <span>パターンA（i + 1 を使う）</span>
+              <button onclick="copyCodeById('ex1-code-a')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded">📋 コピー</button>
+            </div>
+            <pre id="ex1-code-a">for i in range(10):
+    print(i + 1)</pre>
+          </div>
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+            <div class="flex justify-between items-center mb-2 text-xs text-slate-400">
+              <span>パターンB（range(1, 11) を使う）</span>
+              <button onclick="copyCodeById('ex1-code-b')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded">📋 コピー</button>
+            </div>
+            <pre id="ex1-code-b">for i in range(1, 11):
+    print(i)</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: リストと連携 (25-35分) ==================== -->
+    <section id="step-3" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（展開3：25〜35分）</p>
+            <p>既習の「配列」とつなげて、「Pythonでは配列のようなデータのまとまりを『リスト』と呼ぶ」と導入します。インデックス（0番目〜）や <code>len()</code> で「量（要素数）」を確認させ、<code>type()</code> 関数で「リスト全体（<code>list</code>）」と「取り出した1つ（<code>str</code>）」の型の違いに気づかせたうえで、実験室＆Colab実習へ進むと理解が深まります。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 4</span>
+          <span>25〜35分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          「リスト」を知って、<code class="font-mono text-indigo-600">for</code>文と連携しよう！
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          以前学んだ<strong>「配列」</strong>を覚えていますか？Pythonでは、複数のデータを1つにまとめて管理する仕組みを<strong>「リスト（list）」</strong>と呼びます。<br class="hidden sm:inline">
+          まずはリストの仕組み・<strong>量（要素数）</strong>・<strong>型（<code class="font-mono">type()</code>）</strong>を確認してから、<code class="font-mono">for</code>文と組み合わせてみましょう！
+        </p>
+      </div>
+
+      <!-- リストの基本解説（配列とのつながり＆量・型チェック） -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 左：配列からリストへ＆量（len）の理解 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>📦</span> 配列とPythonの「リスト」はどう違う？
+          </h3>
+          <div class="bg-indigo-50/70 rounded-xl p-4 border border-indigo-100 text-sm text-indigo-950 space-y-2">
+            <p>✅ <strong>共通点：</strong> データを順番に並べて入れ、<strong>0番目、1番目、2番目…</strong>と番号（インデックス）で管理する点は「配列」と同じ！</p>
+            <p>✨ <strong>Pythonリストの特徴：</strong> 角カッコ <code class="font-mono bg-white px-1.5 py-0.5 rounded font-bold">[ ]</code> で囲んで作り、<strong>後から要素を増やしたり減らしたり（量の変更）</strong>が自由にできます。</p>
+          </div>
+
+          <!-- 配列・リストの構造と「量」の図解 -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+              <span>イメージ図：<code class="font-mono text-indigo-700">favorites = ["りんご", "みかん", "バナナ"]</code></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white rounded-xl p-2.5 border-2 border-indigo-200 shadow-sm">
+                <div class="text-[11px] font-mono text-indigo-500 font-bold mb-1">favorites[0]</div>
+                <div class="font-bold text-slate-800 text-sm">"りんご"</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border-2 border-indigo-200 shadow-sm">
+                <div class="text-[11px] font-mono text-indigo-500 font-bold mb-1">favorites[1]</div>
+                <div class="font-bold text-slate-800 text-sm">"みかん"</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border-2 border-indigo-200 shadow-sm">
+                <div class="text-[11px] font-mono text-indigo-500 font-bold mb-1">favorites[2]</div>
+                <div class="font-bold text-slate-800 text-sm">"バナナ"</div>
+              </div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2">
+              <span class="text-base">📏</span>
+              <div>
+                <strong>データの量（要素数）を調べる関数 <code class="font-mono font-bold text-amber-700">len()</code>：</strong><br>
+                <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">len(favorites)</code> と書くと、入っているデータの個数（この例では <strong>3</strong>）がわかります。<strong>この「量」の数だけ <code class="font-mono">for</code>文が繰り返されます！</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：type() 関数で変数の正体（型）を確認しよう -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span>🔍</span> <code class="font-mono text-indigo-600">type()</code> で変数の正体を確認しよう！
+              </h3>
+              <button onclick="copyTypeDemoCode()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition shrink-0">
+                📋 Colab用コピー
+              </button>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600">
+              「この変数の中身は何だろう？」と思ったら、<code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded font-bold text-indigo-700">type(変数名)</code> で<strong>データ型（正体）</strong>を調べられます。下のボタンを押して診断してみよう！
+            </p>
+
+            <!-- 診断対象ボタン -->
+            <div class="flex flex-wrap gap-2" id="type-check-buttons">
+              <button onclick="inspectType('list')" data-type-key="list" class="type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm">
+                type(favorites)
+              </button>
+              <button onclick="inspectType('elem')" data-type-key="elem" class="type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-indigo-50">
+                type(favorites[0])
+              </button>
+              <button onclick="inspectType('item')" data-type-key="item" class="type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-indigo-50">
+                type(item)
+              </button>
+              <button onclick="inspectType('len')" data-type-key="len" class="type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-indigo-50">
+                type(len(favorites))
+              </button>
+              <button onclick="inspectType('range')" data-type-key="range" class="type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-indigo-50">
+                type(range(5))
+              </button>
+            </div>
+          </div>
+
+          <!-- 診断結果表示コンソール -->
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm space-y-2.5 border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2">
+              <span>実行コード：<code id="type-inspector-code" class="text-sky-300 font-bold">print(type(favorites))</code></span>
+              <span id="type-inspector-badge" class="px-2 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-sans font-bold">リスト型</span>
+            </div>
+            <div class="text-emerald-400 text-base sm:text-lg font-bold" id="type-inspector-output">
+              &lt;class 'list'&gt;
+            </div>
+            <p id="type-inspector-desc" class="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed bg-slate-800/80 p-3 rounded-lg">
+              複数のデータがまとまった<strong>「リスト型（list）」</strong>です。箱がいくつも連なっているイメージ！
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- インタラクティブ・リストビルダー＆シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🧺</span> オリジナル・リスト実験室（量・型・動きを体感！）
+          </h3>
+          <div class="flex gap-2">
+            <button onclick="setListPreset(['りんご', 'みかん', 'バナナ'], 'が好きです！')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">🍎 フルーツ</button>
+            <button onclick="setListPreset(['ラーメン', '寿司', 'カレー', '焼肉'], 'を食べたい！')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">🍜 食べ物</button>
+            <button onclick="setListPreset(['サッカー', 'ゲーム', '音楽'], 'が趣味です！')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">🎮 趣味</button>
+          </div>
+        </div>
+
+        <!-- リスト編集コントロール -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">リストに要素を追加する（量の変化を見てみよう）</label>
+            <div class="flex gap-2">
+              <input type="text" id="list-new-item" placeholder="例：ぶどう、アニメなど" maxlength="15" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <button onclick="addListItem()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">＋ 追加</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">後ろにつけるメッセージ</label>
+            <input type="text" id="list-suffix" value="が好きです！" maxlength="20" oninput="updateListLab()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <!-- リストの中身（視覚化：配列インデックス＆量 len() 表示） -->
+        <div class="bg-indigo-50/60 rounded-2xl p-4 border border-indigo-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold text-indigo-900">リスト <code class="font-mono">favorites</code> の中身（配列と同じく0番目から並びます・×で削除）：</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full font-bold">type: list</span>
+              <span id="list-count-badge" class="text-xs font-mono bg-white text-indigo-700 px-2.5 py-0.5 rounded-full border border-indigo-200 font-bold">len(favorites) = 3（3回繰り返す）</span>
+            </div>
+          </div>
+          <div id="list-visual-items" class="flex flex-wrap gap-2.5 items-center min-h-[3.5rem]"></div>
+        </div>
+
+        <!-- コード＆ステップ実行 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="space-y-3">
+            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-slate-100">
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-2 pb-2 border-b border-slate-800">
+                <label class="flex items-center gap-2 text-xs text-slate-300 font-sans cursor-pointer select-none">
+                  <input type="checkbox" id="list-include-meta" checked onchange="updateListLab()" class="accent-amber-500 w-4 h-4 rounded">
+                  <span><code class="font-mono text-amber-300">len()</code> と <code class="font-mono text-amber-300">type()</code> の確認コードを含める</span>
+                </label>
+                <button onclick="copyCodeById('list-lab-code')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition font-sans">📋 Colab用にコピー</button>
+              </div>
+              <pre id="list-lab-code" class="leading-relaxed text-emerald-300 overflow-x-auto"></pre>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="stepListLab()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+                ⏭️ 1つずつ取り出して実行
+              </button>
+              <button onclick="resetListLab()" class="py-2.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">
+                🔄 リセット
+              </button>
+            </div>
+          </div>
+
+          <!-- 変数 item の箱 ＋ 型チェック ＋ 出力 -->
+          <div class="bg-slate-950 rounded-xl p-4 border border-slate-800 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-300">変数 <code class="font-mono text-sky-300 text-sm">item</code>：</span>
+                <span id="list-current-item" class="font-mono font-bold text-amber-300 text-sm sm:text-base">（待機中）</span>
+              </div>
+              <span id="list-current-type" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700">type: -</span>
+            </div>
+            <div class="flex-1 flex flex-col">
+              <span class="text-xs font-mono text-slate-500 mb-1.5">🖥️ 出力結果：</span>
+              <div id="list-lab-output" class="font-mono text-sm text-emerald-400 space-y-1 min-h-[120px] max-h-[180px] overflow-y-auto">
+                <span class="text-slate-600 italic">（「1つずつ取り出して実行」を押してみよう）</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 演習2の案内 -->
+      <div class="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-5 border border-emerald-200">
+        <h3 class="font-bold text-emerald-950 text-base mb-1 flex items-center gap-2">
+          <span>🎯</span> 演習2：自分の「好きなものリスト」をColabで動かそう！
+        </h3>
+        <p class="text-sm text-emerald-900">
+          上の実験室で自分の好きな食べ物・ゲーム・アーティストなどを3〜5個入れて、<strong>「Colab用にコピー」</strong>を押し、Google Colabで実行してみよう！<code class="font-mono bg-white px-1.5 py-0.5 rounded">len()</code> で表示される「量（要素数）」と、<code class="font-mono bg-white px-1.5 py-0.5 rounded">type()</code> で表示される「型（<code class="font-mono">list</code> と <code class="font-mono">str</code>）」の違いにも注目しよう。
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: まとめ＆応用 (35-40分) ==================== -->
+    <section id="step-4" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（まとめ：35〜40分）</p>
+            <p>まずは3問のミニクイズを全員で解きながら、コロン・インデント・0始まりの定着を確認します。最後に「SNSのタイムライン表示やゲームの敵キャラの移動も、裏側ではfor文で動いている」と実用イメージを伝えて締めくくると効果的です。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 5</span>
+          <span>35〜40分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          今日のまとめ＆理解度チェッククイズ
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          40分間の総仕上げ！3つのクイズに挑戦して、<code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">for</code>文をしっかり自分のものにしよう。
+        </p>
+      </div>
+
+      <!-- 今日の3大ポイント -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-2">1️⃣</div>
+          <h3 class="font-bold text-slate-900 mb-1">コロン <code class="font-mono text-rose-600">:</code> とインデント</h3>
+          <p class="text-xs sm:text-sm text-slate-600">行の最後に <code class="font-mono">:</code> をつけ、繰り返す処理は必ずスペース4つ（Tab）下げる。</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-2">2️⃣</div>
+          <h3 class="font-bold text-slate-900 mb-1"><code class="font-mono text-amber-600">range()</code> は0から</h3>
+          <p class="text-xs sm:text-sm text-slate-600"><code class="font-mono">range(5)</code> は 0, 1, 2, 3, 4 の5回。終了の1つ手前で止まる！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-2">3️⃣</div>
+          <h3 class="font-bold text-slate-900 mb-1">リストとも相性抜群</h3>
+          <p class="text-xs sm:text-sm text-slate-600"><code class="font-mono">for x in リスト:</code> で、データの中身を順番に取り出せる。</p>
+        </div>
+      </div>
+
+      <!-- インタラクティブ確認クイズ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <span>🏆</span> 理解度チェッククイズ（全3問）
+          </h3>
+          <span id="quiz-score-badge" class="text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">スコア: 0 / 3</span>
+        </div>
+
+        <div id="quiz-container" class="space-y-5"></div>
+      </div>
+
+      <!-- 発展・応用コード（Colabで試そう） -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>🚀</span> もっと応用してみよう！（発展サンプル集）
+        </h3>
+        <p class="text-sm text-slate-600">
+          時間が余った人や、さらにレベルアップしたい人は、下のコードをGoogle Colabにコピーして動かしてみよう！
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 発展1：合計を計算 -->
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-100 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
+                <span class="text-amber-300 font-bold font-sans">① 1から100までの合計を計算</span>
+                <button onclick="copyCodeById('adv-code-1')" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-xs font-sans">📋 コピー</button>
+              </div>
+              <pre id="adv-code-1" class="text-emerald-300 leading-relaxed">total = 0
+for i in range(1, 101):
+    total = total + i
+print("合計は:", total)</pre>
+            </div>
+            <p class="text-xs text-slate-400 font-sans">※ コンピュータなら一瞬で 5050 と計算してくれます！</p>
+          </div>
+
+          <!-- 発展2：星で階段を描く -->
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-100 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
+                <span class="text-amber-300 font-bold font-sans">② ★でピラミッド（階段）を描く</span>
+                <button onclick="copyCodeById('adv-code-2')" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-xs font-sans">📋 コピー</button>
+              </div>
+              <pre id="adv-code-2" class="text-emerald-300 leading-relaxed">for i in range(1, 6):
+    print("★" * i)</pre>
+            </div>
+            <p class="text-xs text-slate-400 font-sans">※ 文字に数字を掛けると、その回数だけ文字がつながります！</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ページ下部ナビゲーション ==================== -->
+    <div class="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
+      <button id="prev-step-btn" onclick="changeStep(-1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        ← 前のステップへ
+      </button>
+      <span id="step-indicator-text" class="text-xs sm:text-sm font-bold text-slate-500">1 / 5</span>
+      <button id="next-step-btn" onclick="changeStep(1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+        次のステップへ →
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== Google Colab 使い方モーダル ==================== -->
+  <div id="colab-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+          <span>🚀</span> Google Colab で実行する3ステップ
+        </h3>
+        <button onclick="closeColabModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+      <ol class="space-y-3 text-sm text-slate-700">
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">1</span>
+          <div>
+            <strong>このアプリで「📋 コピー」ボタンを押す</strong><br>
+            <span class="text-xs text-slate-500">実行したいPythonコードがクリップボードにコピーされます。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
+          <div>
+            <strong>右上の「🚀 Google Colabを開く」をクリック</strong><br>
+            <span class="text-xs text-slate-500">新しいタブでGoogle Colabのノートブックが開きます（Googleアカウントでログインしてください）。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
+          <div>
+            <strong>コード枠に貼り付け（Ctrl+V / Cmd+V）して実行！</strong><br>
+            <span class="text-xs text-slate-500">左側の再生ボタン（▶）を押すか、<code class="font-mono bg-white px-1 rounded border">Shift + Enter</code> で結果が表示されます。</span>
+          </div>
+        </li>
+      </ol>
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">閉じる</button>
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">Colabを開く →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg">コピーしました！</span>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 共通状態・ナビゲーション・UIユーティリティ
+    // =========================================================================
+    let currentStep = 0;
+    const totalSteps = 5;
+    let teacherMode = false;
+    let toastTimer = null;
+
+    function goToStep(stepIdx) {
+      if (stepIdx < 0 || stepIdx >= totalSteps) return;
+      // ステップ移動時に自動再生を停止
+      stopAutoSim1();
+      currentStep = stepIdx;
+
+      // パネルの表示切り替え
+      document.querySelectorAll('.step-panel').forEach((panel, idx) => {
+        if (idx === currentStep) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+
+      // 上部タブのスタイル更新
+      document.querySelectorAll('.step-tab').forEach((tab) => {
+        const idx = Number(tab.dataset.step);
+        const badge = tab.querySelector('.step-badge');
+        if (idx === currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-white/20 text-white';
+        } else if (idx < currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-indigo-200 text-indigo-800';
+        } else {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:bg-slate-200/70';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600';
+        }
+      });
+
+      // 下部ナビゲーションボタンの更新
+      document.getElementById('prev-step-btn').disabled = currentStep === 0;
+      document.getElementById('next-step-btn').disabled = currentStep === totalSteps - 1;
+      document.getElementById('step-indicator-text').textContent = `${currentStep + 1} / ${totalSteps}`;
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function toggleTeacherMode() {
+      teacherMode = !teacherMode;
+      const btn = document.getElementById('toggle-teacher-btn');
+      const label = document.getElementById('teacher-btn-label');
+
+      document.querySelectorAll('.teacher-note').forEach((note) => {
+        note.classList.toggle('hidden', !teacherMode);
+      });
+
+      if (teacherMode) {
+        label.textContent = '先生用メモ: ON';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを表示しました', '👨‍🏫');
+      } else {
+        label.textContent = '先生用メモ: OFF';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを非表示にしました', '👨‍🏫');
+      }
+    }
+
+    function openColabModal() {
+      document.getElementById('colab-modal').classList.remove('hidden');
+    }
+
+    function closeColabModal() {
+      document.getElementById('colab-modal').classList.add('hidden');
+    }
+
+    function toggleReveal(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Colab用にコードをコピーしました！', '📋');
+      } catch (err) {
+        console.error('Copy failed:', err);
+        showToast('コピーに失敗しました', '⚠️');
+      }
+    }
+
+    function copyCodeById(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      copyTextToClipboard(el.textContent.trim());
+    }
+
+    // =========================================================================
+    // 2. STEP 0: 導入（5回 vs 100回 体感シミュレーター）
+    // =========================================================================
+    function setIntroCount(count) {
+      const btn5 = document.getElementById('intro-btn-5');
+      const btn100 = document.getElementById('intro-btn-100');
+
+      if (count === 5) {
+        btn5.className = 'flex-1 py-2.5 px-3 rounded-xl font-bold text-sm bg-indigo-600 text-white shadow-sm transition';
+        btn100.className = 'flex-1 py-2.5 px-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        document.getElementById('intro-manual-msg').textContent = '5回くらいなら、まだ手書きやコピペでも書けそうですね。';
+      } else {
+        btn5.className = 'flex-1 py-2.5 px-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        btn100.className = 'flex-1 py-2.5 px-3 rounded-xl font-bold text-sm bg-rose-600 text-white shadow-sm transition';
+        document.getElementById('intro-manual-msg').textContent = '100行も書くのは大変！もし「おはよう」に直したくなったら100か所全部直すことになります…。';
+      }
+
+      document.getElementById('intro-manual-lines').textContent = `${count}行`;
+      const manualLines = [];
+      for (let i = 1; i <= count; i++) {
+        manualLines.push(`${String(i).padStart(3, ' ')}: print("こんにちは")`);
+      }
+      document.getElementById('intro-manual-code').textContent = manualLines.join('\n');
+
+      document.getElementById('intro-for-count-label').textContent = count;
+      document.getElementById('intro-for-code').textContent = `for i in range(${count}):\n    print("こんにちは")`;
+    }
+
+    // =========================================================================
+    // 3. STEP 1: 基本構文（トークン解説＆ステップ実行シミュレーター）
+    // =========================================================================
+    const tokenDescriptions = {
+      for: '<strong><code class="font-mono text-pink-600">for</code></strong>：「〜の間、繰り返す」という合図のキーワードです。Pythonの繰り返し文は必ずここから始まります。',
+      i: '<strong><code class="font-mono text-sky-600">i</code></strong>：今何回目かを一時的に入れておく<strong>変数（カウンターの箱）</strong>です。名前は <code>count</code> や <code>num</code> など自由に変えられます。',
+      in: '<strong><code class="font-mono text-pink-600">in</code></strong>：「〜の中から順番に取り出す」という意味のキーワードです。<code>for 変数 in データの集まり:</code> が基本の形です。',
+      range: '<strong><code class="font-mono text-amber-600">range(5)</code></strong>：繰り返す回数を指定します。<code>range(5)</code> なら 0, 1, 2, 3, 4 の5回分を用意してくれます。',
+      colon: '<strong><code class="font-mono text-rose-600">:</code>（コロン）</strong>：「ここから繰り返す中身が始まるよ！」という大切な目印。<strong>忘れやすいエラーNo.1</strong>なので要注意！',
+      indent: '<strong><code class="font-mono text-emerald-700">インデント（スペース4つ / Tabキー1回）</code></strong>：字下げされている行だけが「繰り返す範囲」になります。字下げを戻すとループの外に出ます。',
+      body: '<strong><code class="font-mono text-emerald-700">print("こんにちは")</code></strong>：実際に繰り返して実行したい処理です。インデントを揃えれば何行でも書けます。'
+    };
+
+    function explainToken(key) {
+      const box = document.getElementById('token-explanation');
+      if (tokenDescriptions[key]) {
+        box.innerHTML = '💡 ' + tokenDescriptions[key];
+      }
+      document.querySelectorAll('.syntax-token').forEach((el) => {
+        el.classList.remove('syntax-token-selected');
+      });
+      const target = document.getElementById(`tok-${key}`);
+      if (target) target.classList.add('syntax-token-selected');
+    }
+
+    let sim1Count = 5;
+    let sim1Msg = 'こんにちは';
+    let sim1Phase = 'idle'; // 'idle' | 'header' | 'body' | 'after' | 'done'
+    let sim1Index = 0;
+    let sim1AutoTimer = null;
+
+    function updateSim1Config() {
+      sim1Count = Number(document.getElementById('sim1-count').value) || 5;
+      sim1Msg = document.getElementById('sim1-msg').value || 'こんにちは';
+      document.getElementById('sim1-count-val').textContent = sim1Count;
+      document.getElementById('sim1-code-count').textContent = sim1Count;
+      document.getElementById('sim1-code-msg').textContent = sim1Msg;
+      resetSim1();
+    }
+
+    function copySim1Code() {
+      const code = `for i in range(${sim1Count}):\n    print("${sim1Msg}")\nprint("おわり！")`;
+      copyTextToClipboard(code);
+    }
+
+    function highlightSim1Line(lineIdx) {
+      for (let i = 0; i <= 2; i++) {
+        const el = document.getElementById(`sim1-line-${i}`);
+        if (!el) continue;
+        if (i === lineIdx) {
+          el.classList.add('code-line-active');
+        } else {
+          el.classList.remove('code-line-active');
+        }
+      }
+    }
+
+    function stopAutoSim1() {
+      if (sim1AutoTimer) {
+        clearInterval(sim1AutoTimer);
+        sim1AutoTimer = null;
+      }
+      const btn = document.getElementById('sim1-auto-btn');
+      if (btn) {
+        btn.textContent = '▶️ 自動再生';
+        btn.className = 'py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition';
+      }
+    }
+
+    function toggleAutoSim1() {
+      if (sim1AutoTimer) {
+        stopAutoSim1();
+        return;
+      }
+      if (sim1Phase === 'done') {
+        resetSim1();
+      }
+      const btn = document.getElementById('sim1-auto-btn');
+      btn.textContent = '⏸️ 一時停止';
+      btn.className = 'py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition';
+
+      stepSim1();
+      sim1AutoTimer = setInterval(() => {
+        if (sim1Phase === 'done') {
+          stopAutoSim1();
+        } else {
+          stepSim1();
+        }
+      }, 750);
+    }
+
+    function resetSim1() {
+      stopAutoSim1();
+      sim1Phase = 'idle';
+      sim1Index = 0;
+      highlightSim1Line(-1);
+      document.getElementById('sim1-status').textContent = '▶️ 「1ステップ進める」または「自動再生」を押してスタート！';
+      document.getElementById('sim1-loop-badge').textContent = '待機中';
+      document.getElementById('sim1-console').innerHTML = '<span class="text-slate-600 italic">（ここに結果が表示されます）</span>';
+    }
+
+    function stepSim1() {
+      const consoleEl = document.getElementById('sim1-console');
+      const statusEl = document.getElementById('sim1-status');
+      const badgeEl = document.getElementById('sim1-loop-badge');
+
+      if (sim1Phase === 'done') {
+        resetSim1();
+        return;
+      }
+
+      if (sim1Phase === 'idle') {
+        consoleEl.innerHTML = '';
+        sim1Index = 0;
+        sim1Phase = 'header';
+      }
+
+      if (sim1Phase === 'header') {
+        highlightSim1Line(0);
+        if (sim1Index < sim1Count) {
+          badgeEl.textContent = `ループ ${sim1Index + 1} / ${sim1Count} 回目 (i = ${sim1Index})`;
+          statusEl.textContent = `🔁 1行目：変数 i に ${sim1Index} を入れて、繰り返しの処理に入ります（${sim1Index + 1}回目）。`;
+          sim1Phase = 'body';
+        } else {
+          badgeEl.textContent = 'ループ終了';
+          statusEl.textContent = `🏁 1行目：${sim1Count}回の繰り返しがすべて終わったので、ループを抜けます！`;
+          sim1Phase = 'after';
+        }
+        return;
+      }
+
+      if (sim1Phase === 'body') {
+        highlightSim1Line(1);
+        const line = document.createElement('div');
+        line.className = 'box-pop';
+        line.textContent = sim1Msg;
+        consoleEl.appendChild(line);
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+        statusEl.textContent = `🖨️ 2行目：字下げされた処理を実行して「${sim1Msg}」を表示しました！1行目に戻ります。`;
+        sim1Index++;
+        sim1Phase = 'header';
+        return;
+      }
+
+      if (sim1Phase === 'after') {
+        highlightSim1Line(2);
+        const line = document.createElement('div');
+        line.className = 'box-pop text-amber-300 font-bold';
+        line.textContent = 'おわり！';
+        consoleEl.appendChild(line);
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+        badgeEl.textContent = '実行完了';
+        statusEl.textContent = '✅ 3行目：字下げがない「おわり！」を1回だけ実行して、プログラム完了！';
+        sim1Phase = 'done';
+        stopAutoSim1();
+      }
+    }
+
+    // =========================================================================
+    // 4. STEP 2: 変数 i の正体と range() 実験室
+    // =========================================================================
+    let rangeSeq = [];
+    let rangeIdx = 0;
+    let rangeDisplayMode = 'auto';
+
+    function setRangePreset(start, stop, step, mode) {
+      document.getElementById('range-start').value = start;
+      document.getElementById('range-stop').value = stop;
+      document.getElementById('range-step').value = step;
+      rangeDisplayMode = mode || 'auto';
+      updateRangeLab();
+    }
+
+    function updateRangeLab() {
+      const start = parseInt(document.getElementById('range-start').value, 10) || 0;
+      const stop = parseInt(document.getElementById('range-stop').value, 10) || 5;
+      let step = parseInt(document.getElementById('range-step').value, 10) || 1;
+      if (step < 1) step = 1;
+
+      rangeSeq = [];
+      for (let v = start; v < stop && rangeSeq.length < 25; v += step) {
+        rangeSeq.push(v);
+      }
+
+      let rangeCall = `range(${start}, ${stop}, ${step})`;
+      if (step === 1 && start === 0 && rangeDisplayMode !== 'double' && rangeDisplayMode !== 'triple') {
+        rangeCall = `range(${stop})`;
+      } else if (step === 1 && rangeDisplayMode !== 'triple') {
+        rangeCall = `range(${start}, ${stop})`;
+      }
+      rangeDisplayMode = 'auto';
+
+      document.getElementById('range-lab-code').textContent = `for i in ${rangeCall}:\n    print(i)`;
+      resetRangeLab();
+    }
+
+    function renderRangeBoxes(activeIdx) {
+      const container = document.getElementById('range-sequence-boxes');
+      container.innerHTML = '';
+      if (rangeSeq.length === 0) {
+        container.innerHTML = '<span class="text-xs text-rose-500 font-bold">（開始が終了以上のため、0回＝空の列になります）</span>';
+        return;
+      }
+      rangeSeq.forEach((num, idx) => {
+        const box = document.createElement('div');
+        let cls = 'w-10 h-10 rounded-xl font-mono font-bold text-sm flex items-center justify-center border-2 transition-all ';
+        if (idx === activeIdx) {
+          cls += 'bg-indigo-600 text-white border-indigo-600 scale-110 shadow-md';
+        } else if (idx < activeIdx) {
+          cls += 'bg-indigo-100 text-indigo-400 border-indigo-200';
+        } else {
+          cls += 'bg-white text-slate-700 border-slate-300';
+        }
+        box.className = cls;
+        box.textContent = num;
+        container.appendChild(box);
+      });
+    }
+
+    function resetRangeLab() {
+      rangeIdx = 0;
+      document.getElementById('range-i-box').textContent = '?';
+      document.getElementById('range-lab-output').innerHTML = '';
+      renderRangeBoxes(-1);
+    }
+
+    function stepRangeLab() {
+      if (rangeSeq.length === 0) return;
+      if (rangeIdx >= rangeSeq.length) {
+        resetRangeLab();
+        return;
+      }
+      const val = rangeSeq[rangeIdx];
+      renderRangeBoxes(rangeIdx);
+
+      const iBox = document.getElementById('range-i-box');
+      iBox.textContent = val;
+      iBox.classList.remove('box-pop');
+      void iBox.offsetWidth;
+      iBox.classList.add('box-pop');
+
+      const outEl = document.getElementById('range-lab-output');
+      const chip = document.createElement('span');
+      chip.className = 'box-pop px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700';
+      chip.textContent = val;
+      outEl.appendChild(chip);
+
+      rangeIdx++;
+    }
+
+    // =========================================================================
+    // 5. STEP 3: リストと連携（配列との対比・type()診断・オリジナルリスト実験室）
+    // =========================================================================
+    const typeInspectorData = {
+      list: {
+        code: 'print(type(favorites))',
+        badge: 'リスト型',
+        output: "&lt;class 'list'&gt;",
+        desc: '複数のデータがまとまった<strong>「リスト型（list）」</strong>です。配列のように複数の箱が連なっているイメージ！'
+      },
+      elem: {
+        code: 'print(type(favorites[0]))',
+        badge: '文字列型',
+        output: "&lt;class 'str'&gt;",
+        desc: 'リストの0番目（<code>"りんご"</code>）を取り出すと、1つの<strong>「文字列型（str）」</strong>になります。'
+      },
+      item: {
+        code: 'print(type(item))',
+        badge: '文字列型',
+        output: "&lt;class 'str'&gt;",
+        desc: '<code>for item in favorites:</code> で1つずつ取り出した変数 <code>item</code> も、中身は<strong>「文字列型（str）」</strong>です！'
+      },
+      len: {
+        code: 'print(type(len(favorites)))',
+        badge: '整数型',
+        output: "&lt;class 'int'&gt;",
+        desc: '<code>len(favorites)</code> は要素の個数（量＝<code>3</code>）を返すので、正体は<strong>「整数型（int）」</strong>です。'
+      },
+      range: {
+        code: 'print(type(range(5)))',
+        badge: 'range型',
+        output: "&lt;class 'range'&gt;",
+        desc: 'STEP 3で使った <code>range(5)</code> は、連続した数字を生み出す専用の<strong>「range型」</strong>です。'
+      }
+    };
+
+    function inspectType(key) {
+      const info = typeInspectorData[key];
+      if (!info) return;
+      document.getElementById('type-inspector-code').textContent = info.code;
+      document.getElementById('type-inspector-badge').textContent = info.badge;
+      const outEl = document.getElementById('type-inspector-output');
+      outEl.innerHTML = info.output;
+      outEl.classList.remove('box-pop');
+      void outEl.offsetWidth;
+      outEl.classList.add('box-pop');
+      document.getElementById('type-inspector-desc').innerHTML = info.desc;
+
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        if (btn.dataset.typeKey === key) {
+          btn.className = 'type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm';
+        } else {
+          btn.className = 'type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-indigo-50';
+        }
+      });
+    }
+
+    function copyTypeDemoCode() {
+      const code = `favorites = ["りんご", "みかん", "バナナ"]\n\n# データの量（要素数）を確認\nprint("データの量:", len(favorites))\n\n# type() 関数でそれぞれの正体（型）を確認\nprint("favoritesの型:", type(favorites))\nprint("favorites[0]の型:", type(favorites[0]))\nprint("len(favorites)の型:", type(len(favorites)))\nprint("range(5)の型:", type(range(5)))`;
+      copyTextToClipboard(code);
+    }
+
+    let listItems = ['りんご', 'みかん', 'バナナ'];
+    let listStepIdx = 0;
+
+    function setListPreset(items, suffix) {
+      listItems = [...items];
+      document.getElementById('list-suffix').value = suffix;
+      updateListLab();
+    }
+
+    function addListItem() {
+      const input = document.getElementById('list-new-item');
+      const val = input.value.trim();
+      if (!val) return;
+      if (listItems.length >= 8) {
+        showToast('リストは最大8個まで追加できます', 'ℹ️');
+        return;
+      }
+      listItems.push(val);
+      input.value = '';
+      updateListLab();
+    }
+
+    function removeListItem(idx) {
+      if (listItems.length <= 1) {
+        showToast('最低1つは要素を残してください', 'ℹ️');
+        return;
+      }
+      listItems.splice(idx, 1);
+      updateListLab();
+    }
+
+    function updateListLab() {
+      const suffix = document.getElementById('list-suffix').value;
+      const includeMeta = document.getElementById('list-include-meta').checked;
+      const listStr = listItems.map(item => `"${item}"`).join(', ');
+      let code = `favorites = [${listStr}]\n`;
+      if (includeMeta) {
+        code += `print("リストの型:", type(favorites))\n`;
+        code += `print("データの量:", len(favorites))\n`;
+      }
+      code += `\nfor item in favorites:\n    print(item + "${suffix}")`;
+      if (includeMeta) {
+        code += `\n    print("  ↑ itemの型:", type(item))`;
+      }
+      document.getElementById('list-lab-code').textContent = code;
+      document.getElementById('list-count-badge').textContent = `len(favorites) = ${listItems.length}（${listItems.length}回繰り返す）`;
+      resetListLab();
+    }
+
+    function renderListVisual(activeIdx) {
+      const container = document.getElementById('list-visual-items');
+      container.innerHTML = '';
+      listItems.forEach((item, idx) => {
+        const chip = document.createElement('div');
+        let cls = 'px-3 py-2 rounded-xl font-bold text-sm flex items-center gap-2 border-2 transition-all ';
+        if (idx === activeIdx) {
+          cls += 'bg-indigo-600 text-white border-indigo-600 scale-105 shadow-md';
+        } else if (idx < activeIdx) {
+          cls += 'bg-indigo-100 text-indigo-400 border-indigo-200';
+        } else {
+          cls += 'bg-white text-slate-800 border-indigo-200 shadow-sm';
+        }
+        chip.className = cls;
+
+        // 配列と同じ0始まりのインデックス番号を表示
+        const idxBadge = document.createElement('span');
+        idxBadge.className = idx === activeIdx
+          ? 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/20 text-white'
+          : 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600';
+        idxBadge.textContent = `[${idx}]`;
+        chip.appendChild(idxBadge);
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = `"${item}"`;
+        chip.appendChild(textSpan);
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '×';
+        delBtn.className = 'w-5 h-5 rounded-full bg-black/10 hover:bg-black/20 flex items-center justify-center text-xs';
+        delBtn.onclick = () => removeListItem(idx);
+        chip.appendChild(delBtn);
+
+        container.appendChild(chip);
+      });
+    }
+
+    function resetListLab() {
+      listStepIdx = 0;
+      document.getElementById('list-current-item').textContent = '（待機中）';
+      document.getElementById('list-current-type').textContent = 'type: -';
+      document.getElementById('list-lab-output').innerHTML = '<span class="text-slate-600 italic">（「1つずつ取り出して実行」を押してみよう）</span>';
+      renderListVisual(-1);
+    }
+
+    function stepListLab() {
+      if (listStepIdx >= listItems.length) {
+        resetListLab();
+        return;
+      }
+      const item = listItems[listStepIdx];
+      const suffix = document.getElementById('list-suffix').value;
+      const includeMeta = document.getElementById('list-include-meta').checked;
+      renderListVisual(listStepIdx);
+
+      const curEl = document.getElementById('list-current-item');
+      curEl.textContent = `"${item}"`;
+      curEl.classList.remove('box-pop');
+      void curEl.offsetWidth;
+      curEl.classList.add('box-pop');
+
+      document.getElementById('list-current-type').textContent = "type: <class 'str'>";
+
+      const outEl = document.getElementById('list-lab-output');
+      if (listStepIdx === 0) {
+        outEl.innerHTML = '';
+        if (includeMeta) {
+          const meta1 = document.createElement('div');
+          meta1.className = 'text-sky-300 text-xs';
+          meta1.textContent = "リストの型: <class 'list'>";
+          const meta2 = document.createElement('div');
+          meta2.className = 'text-sky-300 text-xs mb-1 pb-1 border-b border-slate-800';
+          meta2.textContent = `データの量: ${listItems.length}`;
+          outEl.appendChild(meta1);
+          outEl.appendChild(meta2);
+        }
+      }
+      const line = document.createElement('div');
+      line.className = 'box-pop';
+      line.textContent = `${item}${suffix}`;
+      outEl.appendChild(line);
+
+      if (includeMeta) {
+        const typeLine = document.createElement('div');
+        typeLine.className = 'text-slate-400 text-xs pl-2';
+        typeLine.textContent = "↑ itemの型: <class 'str'>";
+        outEl.appendChild(typeLine);
+      }
+      outEl.scrollTop = outEl.scrollHeight;
+
+      listStepIdx++;
+    }
+
+    // Enterキーでリスト要素追加
+    document.getElementById('list-new-item').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addListItem();
+    });
+
+    // =========================================================================
+    // 6. STEP 4: 理解度チェッククイズ
+    // =========================================================================
+    const quizzes = [
+      {
+        q: 'Q1. 次のコードを実行すると、最後に表示される数字は何でしょう？',
+        code: 'for i in range(4):\n    print(i)',
+        options: ['3', '4', '5'],
+        answer: 0,
+        explain: 'range(4) は 0, 1, 2, 3 の4回繰り返します。0から始まるので最後の数字は「3」です！'
+      },
+      {
+        q: 'Q2. 次のコードを実行するとエラーになります。原因は何でしょう？',
+        code: 'for i in range(3)\n    print("Python")',
+        options: ['range(3) の数字が小さすぎる', '1行目の最後にコロン（:）がない', 'printの文字が英語だから'],
+        answer: 1,
+        explain: 'for文の1行目の最後には必ずコロン（:）が必要です！初心者が一番やりがちなエラーなので覚えておこう。'
+      },
+      {
+        q: 'Q3. 次のコードを実行すると、「ありがとう」は何回表示されるでしょう？',
+        code: 'for i in range(3):\n    print("こんにちは")\nprint("ありがとう")',
+        options: ['1回', '3回', '4回'],
+        answer: 0,
+        explain: '3行目の print("ありがとう") はインデント（字下げ）されていないため、for文の外にあります。よってループが終わったあとに1回だけ表示されます！'
+      }
+    ];
+    const quizAnswered = [false, false, false];
+    let quizScore = 0;
+
+    function renderQuizzes() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      quizzes.forEach((quiz, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3';
+        card.innerHTML = `
+          <p class="font-bold text-slate-900 text-sm sm:text-base">${quiz.q}</p>
+          <pre class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto">${quiz.code}</pre>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="quiz-opts-${qIdx}"></div>
+          <div id="quiz-fb-${qIdx}" class="hidden text-sm p-3 rounded-xl font-medium"></div>
+        `;
+        container.appendChild(card);
+
+        const optsDiv = card.querySelector(`#quiz-opts-${qIdx}`);
+        quiz.options.forEach((opt, oIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'py-2.5 px-4 rounded-xl bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 text-slate-800 font-bold text-sm transition text-left sm:text-center';
+          btn.textContent = opt;
+          btn.onclick = () => checkQuiz(qIdx, oIdx, btn);
+          optsDiv.appendChild(btn);
+        });
+      });
+    }
+
+    function checkQuiz(qIdx, oIdx, clickedBtn) {
+      if (quizAnswered[qIdx]) return;
+      quizAnswered[qIdx] = true;
+      const quiz = quizzes[qIdx];
+      const fb = document.getElementById(`quiz-fb-${qIdx}`);
+      const opts = document.getElementById(`quiz-opts-${qIdx}`).querySelectorAll('button');
+
+      opts.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === quiz.answer) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm border border-emerald-600 text-left sm:text-center';
+        } else if (idx === oIdx) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-rose-500 text-white font-bold text-sm border border-rose-500 text-left sm:text-center';
+        } else {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 font-bold text-sm border border-slate-200 text-left sm:text-center';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (oIdx === quiz.answer) {
+        quizScore++;
+        document.getElementById('quiz-score-badge').textContent = `スコア: ${quizScore} / ${quizzes.length}`;
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `🎉 <strong>正解！</strong> ${quiz.explain}`;
+      } else {
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `💡 <strong>おしい！</strong> ${quiz.explain}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. Google Colab用 .ipynb ファイルの動的生成＆ダウンロード
+    // =========================================================================
+    function downloadColabNotebook() {
+      try {
+        const notebook = {
+          nbformat: 4,
+          nbformat_minor: 0,
+          metadata: {
+            colab: { name: "Python_for構文_40分授業.ipynb", provenance: [] },
+            kernelspec: { name: "python3", display_name: "Python 3" },
+            language_info: { name: "python" }
+          },
+          cells: [
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: [
+                "# Python `for`構文 40分授業ノートブック\n",
+                "左側の再生ボタン（▶）または `Shift + Enter` で各セルを実行してみよう！"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 1〜2：`for`文の基本構文とインデント"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 数字やメッセージを変えて実行してみよう！\n",
+                "for i in range(5):\n",
+                "    print(\"こんにちは\")\n",
+                "print(\"おわり！\")  # 字下げなし＝ループの外"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 3：変数 `i` の中身と `range()`（演習1）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 変数 i の中身がどう変わるか確認しよう\n",
+                "for i in range(5):\n",
+                "    print(i)"
+              ]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 【演習1】1から10までの数字を順番に表示するプログラムを書こう！\n",
+                "# ここにコードを書いて実行してみよう\n"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 4：リストの量（`len`）・型（`type`）を確認して、`for`文と連携しよう＆演習2"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 配列と同じように0番目から並ぶ「リスト」を作ってみよう\n",
+                "favorites = [\"りんご\", \"みかん\", \"バナナ\"]\n",
+                "\n",
+                "# データの量（要素数）と、変数の正体（型）を確認しよう！\n",
+                "print(\"データの量:\", len(favorites))\n",
+                "print(\"favoritesの型:\", type(favorites))\n",
+                "print(\"favorites[0]の型:\", type(favorites[0]))"
+              ]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 【演習2】自分の「好きなものリスト」に書き換えて実行しよう！\n",
+                "favorites = [\"りんご\", \"みかん\", \"バナナ\"]\n",
+                "\n",
+                "for item in favorites:\n",
+                "    print(item + \"が好きです！\")\n",
+                "    print(\"  ↑ itemの型:\", type(item))"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 5：発展チャレンジ（1〜100の合計・★の階段）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 発展①：1から100までの合計\n",
+                "total = 0\n",
+                "for i in range(1, 101):\n",
+                "    total = total + i\n",
+                "print(\"合計は:\", total)\n",
+                "\n",
+                "# 発展②：★で階段を描く\n",
+                "for i in range(1, 6):\n",
+                "    print(\"★\" * i)"
+              ]
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Python_for構文_40分授業.ipynb';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('授業用 .ipynb ファイルをダウンロードしました！', '📓');
+      } catch (err) {
+        console.error('Download error:', err);
+        showToast('ダウンロードに失敗しました', '⚠️');
+      }
+    }
+
+    // HTMLエスケープ用ヘルパー
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 8. 初期化処理
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      goToStep(0);
+      setIntroCount(5);
+      updateSim1Config();
+      updateRangeLab();
+      updateListLab();
+      renderQuizzes();
+    });
+  </script>
+</body>
+</html>

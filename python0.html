@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python はじめての授業｜命令・変数・型・演算・input（40分）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    .code-line {
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .code-line-active {
+      background-color: rgba(16, 185, 129, 0.25);
+      border-left: 4px solid #34d399;
+    }
+    .box-pop {
+      animation: popIn 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.84); opacity: 0.35; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .syntax-token {
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border-bottom: 2px dashed transparent;
+    }
+    .syntax-token:hover, .syntax-token-selected {
+      background-color: rgba(255, 255, 255, 0.16);
+      border-bottom-color: #fbbf24;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-mono font-bold text-base shadow-md">
+          Py1
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            はじめてのPython <span class="text-emerald-600">基本マスターガイド</span>
+          </h1>
+          <p class="text-xs text-slate-500">情報Ⅰ・第1回 40分授業（命令・変数・型・演算・input）</p>
+        </div>
+      </div>
+
+      <!-- アクションボタン群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggle-teacher-btn" onclick="toggleTeacherMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5" title="教員向けの授業進行ヒントを表示します">
+          <span>👨‍🏫</span>
+          <span id="teacher-btn-label">先生用メモ: OFF</span>
+        </button>
+
+        <button onclick="openColabModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
+          <span>📖</span>
+          <span>Colabの使い方</span>
+        </button>
+
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-sm transition flex items-center gap-1.5">
+          <span>🚀</span>
+          <span>Google Colabを開く</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- ステップ・ナビゲーションバー -->
+    <nav class="bg-slate-100/80 border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 min-w-max" id="step-nav">
+        <button onclick="goToStep(0)" data-step="0" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+          <span>命令 print() <span class="font-normal opacity-75">(0-5分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(1)" data-step="1" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+          <span>変数と代入 <span class="font-normal opacity-75">(5-15分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(2)" data-step="2" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+          <span>型と算術演算 <span class="font-normal opacity-75">(15-25分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(3)" data-step="3" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+          <span>inputと型変換 <span class="font-normal opacity-75">(25-35分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(4)" data-step="4" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">5</span>
+          <span>まとめ＆応用 <span class="font-normal opacity-75">(35-40分)</span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== STEP 0: 導入＆命令 print() (0-5分) ==================== -->
+    <section id="step-0" class="step-panel space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 1：0〜5分）</p>
+            <p>「プログラム＝コンピュータへの料理レシピ（上から1行ずつ実行される命令）」と伝えます。まずは <code>print()</code> で画面に文字や計算結果を出させ、「全角カッコ・全角クォーテーションはNG（必ず半角）」のルールを最初に押さえると後のエラーが激減します。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- タイトルバナー -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 1</span>
+          <span>0〜5分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-3">
+          プログラミングの第一歩！「命令」を出してみよう
+        </h2>
+        <p class="text-slate-600 leading-relaxed">
+          プログラムとは、コンピュータにやってほしいことを<strong>「上から順番に書いた命令書（レシピ）」</strong>のことです。<br class="hidden sm:inline">
+          Pythonで一番よく使う命令は、画面に結果を表示する <strong><code class="font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">print()</code></strong> です！
+        </p>
+      </div>
+
+      <!-- print() の解剖（クリックで解説） -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>🔍</span> <code class="font-mono text-emerald-600">print()</code> の書き方をクリックで確認しよう
+        </h3>
+        <div class="bg-slate-900 rounded-2xl p-5 sm:p-6 font-mono text-lg sm:text-2xl text-white overflow-x-auto shadow-inner">
+          <div class="leading-loose whitespace-nowrap">
+            <span onclick="explainPrintToken('func')" id="ptok-func" class="syntax-token text-emerald-400 font-bold px-1">print</span><span onclick="explainPrintToken('paren')" id="ptok-paren" class="syntax-token text-amber-300 font-bold px-0.5">(</span><span onclick="explainPrintToken('quote')" id="ptok-quote" class="syntax-token text-rose-400 font-black px-0.5">"</span><span onclick="explainPrintToken('text')" id="ptok-text" class="syntax-token text-sky-300 px-0.5">こんにちは！Python</span><span onclick="explainPrintToken('quote')" class="syntax-token text-rose-400 font-black px-0.5">"</span><span onclick="explainPrintToken('paren')" class="syntax-token text-amber-300 font-bold px-0.5">)</span>
+          </div>
+        </div>
+        <div id="print-token-exp" class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm sm:text-base text-emerald-950">
+          👆 上のコードの色がついた部分（<code class="font-mono font-bold">print</code> や <code class="font-mono font-bold text-rose-600">"</code> など）をクリックすると意味がわかります！
+        </div>
+      </div>
+
+      <!-- インタラクティブ print() お試しラボ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🧪</span> <code class="font-mono text-emerald-600">print()</code> 実験室：「文字」と「計算」の違い
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">クォーテーション <code class="font-mono">" "</code> をつけるか付けないかで結果が変わるよ！</p>
+          </div>
+          <button onclick="copyCodeById('print-lab-code')" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition flex items-center gap-1.5">
+            <span>📋</span> Colab用にコピー
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setPrintDemo('hello')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">① 文字を表示</button>
+          <button onclick="setPrintDemo('calc')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">② 計算結果を表示 (10 + 20)</button>
+          <button onclick="setPrintDemo('strcalc')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition">③ "10 + 20" と囲むと？</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm sm:text-base text-emerald-300 flex flex-col justify-between">
+            <div class="text-xs text-slate-400 mb-2 border-b border-slate-800 pb-1.5">Pythonコード（上から順番に実行）</div>
+            <pre id="print-lab-code" class="leading-relaxed overflow-x-auto"></pre>
+          </div>
+          <div class="bg-slate-950 rounded-xl p-4 font-mono text-sm sm:text-base border border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="text-xs text-slate-400 mb-2 border-b border-slate-800 pb-1.5">🖥️ 実行結果</div>
+              <pre id="print-lab-output" class="text-amber-300 leading-relaxed"></pre>
+            </div>
+            <p id="print-lab-note" class="text-xs text-slate-300 font-sans mt-3 bg-slate-900 p-2.5 rounded-lg border border-slate-800"></p>
+          </div>
+        </div>
+
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 text-xs sm:text-sm text-rose-900 flex items-start gap-2">
+          <span class="text-base">⚠️</span>
+          <div><strong>鉄則：</strong> プログラムの記号（<code class="font-mono">( )</code> や <code class="font-mono">" "</code> や <code class="font-mono">+</code>）は<strong>必ず半角（英語入力）</strong>で書こう！全角が混ざるとエラーになります。</div>
+        </div>
+      </div>
+
+      <!-- 授業用ノートブック一括ダウンロード -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">📓</span>
+          <div>
+            <h3 class="font-bold text-amber-950 text-sm sm:text-base">Google Colab用 授業ノートブック（.ipynb）</h3>
+            <p class="text-xs sm:text-sm text-amber-800">今日のサンプルコードと演習問題がすべて入ったColab用ファイルです。Colabの「ファイル → ノートブックをアップロード」ですぐに実習できます。</p>
+          </div>
+        </div>
+        <button onclick="downloadColabNotebook()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+          <span>⬇️</span> 授業用 .ipynb をダウンロード
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 1: 変数と代入 (5-15分) ==================== -->
+    <section id="step-1" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 2：5〜15分）</p>
+            <p>初学者が最もつまずくのが「数学の <code>=</code>（等しい）」と「プログラミングの <code>=</code>（代入：右の値を左の箱に入れる）」の違いです。下のステップ実行シミュレーターで、<code>score = score + 20</code>（自分の箱に足して上書きする）を1行ずつ見せて納得させましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 2</span>
+          <span>5〜15分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          データを記憶する「変数」と「代入（<code class="font-mono text-emerald-600">=</code>）」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+          <strong>変数（へんすう）</strong>とは、数字や文字を一時的にしまっておく<strong>「名前つきの箱」</strong>のことです。<br>
+          Pythonの <code class="font-mono bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">=</code> は「等しい」ではなく、<strong>「右側のデータを、左側の箱に入れる（代入する）」</strong>という意味になります！
+        </p>
+      </div>
+
+      <!-- 変数の代入＆上書き ステップ実行シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+              <span>📦</span> 変数の箱シミュレーター（代入と上書きを目で見よう！）
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">「1行進める」を押して、箱の中身がどう書き換わるか観察しよう！</p>
+          </div>
+          <button onclick="copyVarSimCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- 左：コードと操作ボタン -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm sm:text-base text-slate-100 space-y-1">
+              <div id="vsim-line-0" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 mr-3 select-none">1</span><span class="text-sky-300">name</span> <span class="text-amber-400 font-bold">=</span> <span class="text-emerald-300">"太郎"</span>
+              </div>
+              <div id="vsim-line-1" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 mr-3 select-none">2</span><span class="text-sky-300">score</span> <span class="text-amber-400 font-bold">=</span> <span class="text-amber-200">50</span>
+              </div>
+              <div id="vsim-line-2" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 mr-3 select-none">3</span><span class="text-emerald-400">print</span>(<span class="text-sky-300">name</span>, <span class="text-sky-300">score</span>)
+              </div>
+              <div id="vsim-line-3" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 mr-3 select-none">4</span><span class="text-sky-300">score</span> <span class="text-amber-400 font-bold">=</span> <span class="text-sky-300">score</span> + <span class="text-amber-200">20</span> <span class="text-slate-500 text-xs"># 上書き！</span>
+              </div>
+              <div id="vsim-line-4" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
+                <span class="text-slate-500 mr-3 select-none">5</span><span class="text-emerald-400">print</span>(<span class="text-emerald-300">"新しい点数:"</span>, <span class="text-sky-300">score</span>)
+              </div>
+            </div>
+
+            <div id="vsim-status" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-sm text-emerald-950 font-medium min-h-[3.5rem] flex items-center">
+              ▶️ 「1行進める」を押して、変数の箱にデータが入る瞬間を見てみよう！
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="stepVarSim()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+                ⏭️ 1行進める
+              </button>
+              <button onclick="resetVarSim()" class="py-2.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">
+                🔄 リセット
+              </button>
+            </div>
+          </div>
+
+          <!-- 右：メモリ（変数の箱）＋ 出力結果 -->
+          <div class="lg:col-span-6 flex flex-col gap-4">
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+              <p class="text-xs font-bold text-slate-500 mb-3">🧠 コンピュータの記憶（変数の箱）</p>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white rounded-xl p-3.5 border-2 border-sky-200 shadow-sm text-center">
+                  <div class="text-xs font-mono font-bold text-sky-600 mb-1">箱の名前：name</div>
+                  <div id="vsim-box-name" class="h-12 rounded-lg bg-slate-100 text-slate-400 font-mono font-bold text-lg flex items-center justify-center">
+                    （まだ空）
+                  </div>
+                </div>
+                <div class="bg-white rounded-xl p-3.5 border-2 border-amber-200 shadow-sm text-center">
+                  <div class="text-xs font-mono font-bold text-amber-600 mb-1">箱の名前：score</div>
+                  <div id="vsim-box-score" class="h-12 rounded-lg bg-slate-100 text-slate-400 font-mono font-bold text-lg flex items-center justify-center">
+                    （まだ空）
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-slate-950 rounded-xl p-4 border border-slate-800 flex-1">
+              <div class="text-xs font-mono text-slate-400 mb-2 border-b border-slate-800 pb-1.5">🖥️ 実行結果（出力）</div>
+              <div id="vsim-console" class="font-mono text-sm text-emerald-400 space-y-1 min-h-[80px]">
+                <span class="text-slate-600 italic">（ここに出力されます）</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 変数名の命名ルールミニガイド -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h4 class="font-bold text-emerald-700 text-sm mb-2">✅ 良い変数名の例（わかりやすい英語）</h4>
+          <p class="text-xs sm:text-sm text-slate-600 font-mono bg-slate-50 p-3 rounded-xl">
+            price = 150<br>
+            user_name = "ハナ"<br>
+            total_score = 95
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h4 class="font-bold text-rose-600 text-sm mb-2">❌ エラーになる変数名（NGルール）</h4>
+          <ul class="text-xs sm:text-sm text-slate-600 space-y-1">
+            <li>• <strong>数字から始まる名前</strong>はNG（例：<code class="font-mono text-rose-600">1st_score</code> ❌）</li>
+            <li>• <strong>スペース</strong>は入れられない（代わりに <code class="font-mono">_</code> を使う）</li>
+            <li>• <strong>予約語</strong>（<code class="font-mono">for</code>, <code class="font-mono">if</code>, <code class="font-mono">print</code> など）は避ける</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: データ型と算術演算子 (15-25分) ==================== -->
+    <section id="step-2" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 3：15〜25分）</p>
+            <p>コンピュータにとって <code>10</code>（数値）と <code>"10"</code>（文字）はまったく別物であることを <code>type()</code> で見せます。算術演算子では特にプログラミング特有の <code>//</code>（切り捨て割り算）と <code>%</code>（余り：偶数奇数判定や時間計算に大活躍）と <code>**</code>（累乗）を重点的に触らせましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 3</span>
+          <span>15〜25分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          データの種類「型（<code class="font-mono text-emerald-600">type()</code>）」と「算術演算子」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          変数に入れるデータには<strong>「型（データタイプ）」</strong>があります。型が違うと、同じ <code class="font-mono">+</code> でも動きが変わります！
+        </p>
+      </div>
+
+      <!-- type() 診断ラボ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🔍</span> <code class="font-mono text-emerald-600">type()</code> 診断ラボ：このデータの正体は？
+          </h3>
+          <button onclick="copyTypeLabCode()" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="inspectBasicType('int')" data-btype="int" class="btype-btn px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm">
+            100
+          </button>
+          <button onclick="inspectBasicType('float')" data-btype="float" class="btype-btn px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50">
+            3.14
+          </button>
+          <button onclick="inspectBasicType('str')" data-btype="str" class="btype-btn px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50">
+            "Python"
+          </button>
+          <button onclick="inspectBasicType('strnum')" data-btype="strnum" class="btype-btn px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50">
+            "100"（要注意！）
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm space-y-2">
+            <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-1.5">
+              <span>実行コード：<code id="btype-code" class="text-sky-300 font-bold">print(type(100))</code></span>
+              <span id="btype-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-sans font-bold">整数型</span>
+            </div>
+            <div id="btype-output" class="text-emerald-400 text-lg font-bold">&lt;class 'int'&gt;</div>
+            <p id="btype-desc" class="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed bg-slate-800/80 p-3 rounded-lg"></p>
+          </div>
+
+          <!-- 「+」の挙動比較 -->
+          <div class="bg-amber-50 rounded-xl p-4 border border-amber-200 flex flex-col justify-between gap-2">
+            <h4 class="font-bold text-amber-950 text-sm flex items-center gap-1.5">
+              <span>⚡</span> 型による <code class="font-mono">+</code> の違い（超重要！）
+            </h4>
+            <div class="font-mono text-xs sm:text-sm space-y-1.5 bg-white p-3 rounded-lg border border-amber-200">
+              <div><span class="text-emerald-700 font-bold">10 + 20</span> <span class="text-slate-400">→</span> <span class="font-bold text-slate-900">30</span> <span class="text-xs font-sans text-slate-500">（足し算）</span></div>
+              <div><span class="text-indigo-700 font-bold">"10" + "20"</span> <span class="text-slate-400">→</span> <span class="font-bold text-slate-900">"1020"</span> <span class="text-xs font-sans text-slate-500">（文字がつながる！）</span></div>
+              <div><span class="text-rose-600 font-bold">"10" + 20</span> <span class="text-slate-400">→</span> <span class="font-bold text-rose-600">TypeError!</span> <span class="text-xs font-sans text-rose-600">（混ぜるとエラー）</span></div>
+            </div>
+            <p class="text-xs text-amber-900">※ 文字と数字はそのまま足せません！これが次のSTEPの <code class="font-mono">input()</code> につながります。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 算術演算子インタラクティブ計算ラボ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🧮</span> 算術演算子ラボ（7つの計算記号をマスターしよう）
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">a と b の数字を変えて、特に <code class="font-mono text-indigo-600 font-bold">//</code>（商）と <code class="font-mono text-indigo-600 font-bold">%</code>（余り）の動きを確かめよう！</p>
+          </div>
+          <button onclick="copyCalcLabCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 まとめてColab用コピー
+          </button>
+        </div>
+
+        <!-- a と b の入力 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">変数 <code class="font-mono text-emerald-700 text-sm">a</code> の値</label>
+            <input type="number" id="calc-a" value="10" min="-100" max="1000" oninput="updateCalcLab()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">変数 <code class="font-mono text-emerald-700 text-sm">b</code> の値（0以外）</label>
+            <input type="number" id="calc-b" value="3" min="1" max="100" oninput="updateCalcLab()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+
+        <!-- 7つの演算子カード -->
+        <div id="calc-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- 演習1 -->
+        <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-5 border-2 border-emerald-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-black text-emerald-950 text-base flex items-center gap-2">
+              <span>✏️</span> ミニ演習1：150分は「何時間 何分」？
+            </h4>
+            <button onclick="toggleReveal('ex1-ans')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">
+              ✅ 解答例を見る
+            </button>
+          </div>
+          <p class="text-sm text-slate-700">
+            変数 <code class="font-mono bg-white px-1.5 py-0.5 rounded border">minutes = 150</code> を使って、<code class="font-mono font-bold">//</code> と <code class="font-mono font-bold">%</code> で「2時間 30分」と計算して表示してみよう！
+          </p>
+          <div id="ex1-ans" class="hidden bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+            <div class="flex justify-between items-center mb-2 text-xs text-slate-400">
+              <span>解答例（// で時間、% で残りの分！）</span>
+              <button onclick="copyCodeById('ex1-ans-code')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded">📋 コピー</button>
+            </div>
+            <pre id="ex1-ans-code">minutes = 150
+hours = minutes // 60
+rem = minutes % 60
+print(hours, "時間", rem, "分")</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: input() と型変換 (25-35分) ==================== -->
+    <section id="step-3" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 4：25〜35分）</p>
+            <p><code>input()</code> を導入すると一気に「アプリらしさ」が出て生徒が盛り上がります。ただし、<strong><code>input()</code> で受け取ったものは必ず文字列（<code>str</code>）になる</strong>という最大の罠を、下のシミュレーターで「型変換なし（失敗）」と「<code>int()</code>あり（成功）」を比較させてからColabで実習させましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 4</span>
+          <span>25〜35分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          キーボードから入力を受け取る <code class="font-mono text-emerald-600">input()</code> と「型変換」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          使う人がキーボードで入力した文字を受け取る命令が <strong><code class="font-mono bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-bold">input()</code></strong> です。<br>
+          ただし、計算に使うときは<strong>超重要なワナ</strong>があるので、下のシミュレーターで体験してみよう！
+        </p>
+      </div>
+
+      <!-- input() のワナ＆型変換シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🎮</span> 体験ラボ：年齢を入力して「来年の年齢」を計算しよう！
+          </h3>
+          <button onclick="copyInputSimCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 このコードをColab用にコピー
+          </button>
+        </div>
+
+        <!-- モード切替＆疑似入力 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">① ユーザーのキーボード入力をシミュレート</label>
+            <div class="flex gap-2">
+              <input type="text" id="input-sim-val" value="16" maxlength="6" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <button onclick="runInputSim()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+                ▶ 実行する
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">② 型変換 <code class="font-mono text-emerald-700">int()</code> を使う？</label>
+            <div class="flex gap-2">
+              <button id="input-mode-raw" onclick="setInputMode('raw')" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition bg-rose-600 text-white border-rose-600 shadow-sm">
+                変換なし（ワナを体験！）
+              </button>
+              <button id="input-mode-int" onclick="setInputMode('int')" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50">
+                int() で整数に変換！
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- コード＆実行結果 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+            <div class="text-xs text-slate-400 mb-2 border-b border-slate-800 pb-1.5">Pythonコード</div>
+            <pre id="input-sim-code" class="leading-relaxed overflow-x-auto"></pre>
+          </div>
+          <div class="bg-slate-950 rounded-xl p-4 font-mono text-sm border border-slate-800 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between text-xs text-slate-400 mb-2 border-b border-slate-800 pb-1.5">
+                <span>🖥️ 実行結果</span>
+                <span id="input-sim-type-badge" class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">ageの型: str</span>
+              </div>
+              <div id="input-sim-output" class="space-y-1.5 min-h-[84px]"></div>
+            </div>
+            <div id="input-sim-explain" class="text-xs sm:text-sm font-sans p-3 rounded-xl"></div>
+          </div>
+        </div>
+
+        <!-- 型変換まとめ表 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-center">
+            <code class="font-mono font-bold text-emerald-800 text-base">int(データ)</code>
+            <p class="text-xs text-emerald-900 mt-1">整数に変換（例：<code class="font-mono">"16"</code> → <code class="font-mono">16</code>）</p>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-center">
+            <code class="font-mono font-bold text-sky-800 text-base">float(データ)</code>
+            <p class="text-xs text-sky-900 mt-1">小数に変換（例：<code class="font-mono">"1.7"</code> → <code class="font-mono">1.7</code>）</p>
+          </div>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 text-center">
+            <code class="font-mono font-bold text-indigo-800 text-base">str(データ)</code>
+            <p class="text-xs text-indigo-900 mt-1">文字列に変換（例：<code class="font-mono">16</code> → <code class="font-mono">"16"</code>）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 演習2：ミニアプリ作成 -->
+      <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border-2 border-emerald-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg font-black text-emerald-950 flex items-center gap-2">
+            <span>🎯</span> 演習2：Google Colabで「割り勘アプリ」を作ろう！
+          </h3>
+          <span class="text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-full">目標時間：5分</span>
+        </div>
+        <p class="text-sm text-emerald-950">
+          「合計金額」と「人数」を <code class="font-mono bg-white px-1.5 py-0.5 rounded border">input()</code> で入力してもらい、<strong>1人あたりの金額（<code class="font-mono">//</code>）</strong>と<strong>余り（<code class="font-mono">%</code>）</strong>を表示するプログラムを書いて動かしてみよう！
+        </p>
+        <div class="flex gap-2">
+          <button onclick="toggleReveal('ex2-ans')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+            ✅ 解答例を見る
+          </button>
+        </div>
+        <div id="ex2-ans" class="hidden bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+          <div class="flex justify-between items-center mb-2 text-xs text-slate-400">
+            <span>割り勘アプリの解答例</span>
+            <button onclick="copyCodeById('ex2-ans-code')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2.5 py-1 rounded">📋 Colab用にコピー</button>
+          </div>
+          <pre id="ex2-ans-code">total = int(input("合計金額（円）は？ "))
+people = int(input("人数は？ "))
+
+per_person = total // people
+rem = total % people
+
+print("1人あたり:", per_person, "円")
+print("余り:", rem, "円")</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: まとめ＆理解度チェック＆応用 (35-40分) ==================== -->
+    <section id="step-4" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 5：35〜40分）</p>
+            <p>4問のミニクイズで「代入」「型」「演算子」「inputの型変換」を振り返ります。最後に「今日覚えた『入力→計算→出力』がすべてのアプリの基本。次回は『条件分岐（if）』や『繰り返し（for）』でさらに賢くしよう！」と次回への期待感を持たせて締めくくります。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 5</span>
+          <span>35〜40分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          今日のまとめ＆理解度チェッククイズ
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          すべてのプログラムの基本は<strong>「入力（input）→ 記憶＆計算（変数・演算）→ 出力（print）」</strong>！4問のクイズで総仕上げしよう。
+        </p>
+      </div>
+
+      <!-- 今日の4大ポイント -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">1️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">命令 <code class="font-mono text-emerald-600">print()</code></h3>
+          <p class="text-xs text-slate-600">上から順番に実行。文字は <code class="font-mono">" "</code> で囲み、記号は必ず半角！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">2️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">変数と代入 <code class="font-mono text-amber-600">=</code></h3>
+          <p class="text-xs text-slate-600"><code class="font-mono">=</code> は「右を左の箱に入れる」。新しい値で上書きできる。</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">3️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">型と算術演算子</h3>
+          <p class="text-xs text-slate-600"><code class="font-mono">type()</code> で型を確認。<code class="font-mono">//</code>（商）と <code class="font-mono">%</code>（余り）が超便利！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">4️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1"><code class="font-mono text-indigo-600">input()</code> と型変換</h3>
+          <p class="text-xs text-slate-600">入力は必ず <code class="font-mono">str</code> になる。計算するなら <code class="font-mono">int()</code> や <code class="font-mono">float()</code> で変換！</p>
+        </div>
+      </div>
+
+      <!-- インタラクティブ確認クイズ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <span>🏆</span> 理解度チェッククイズ（全4問）
+          </h3>
+          <span id="quiz-score-badge" class="text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">スコア: 0 / 4</span>
+        </div>
+        <div id="quiz-container" class="space-y-5"></div>
+      </div>
+
+      <!-- 発展・応用チャレンジ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>🚀</span> 応用チャレンジ！（Colabで動かして改造してみよう）
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-100 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
+                <span class="text-amber-300 font-bold font-sans">① BMI（体格指数）計算アプリ</span>
+                <button onclick="copyCodeById('adv-code-1')" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-xs font-sans">📋 コピー</button>
+              </div>
+              <pre id="adv-code-1" class="text-emerald-300 leading-relaxed">height_cm = float(input("身長(cm)は？ "))
+weight = float(input("体重(kg)は？ "))
+height_m = height_cm / 100
+bmi = weight / (height_m ** 2)
+print("あなたのBMIは:", round(bmi, 1))</pre>
+            </div>
+            <p class="text-xs text-slate-400 font-sans">※ 小数変換 <code class="font-mono">float()</code> と累乗 <code class="font-mono">**</code> を応用しています！</p>
+          </div>
+
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-100 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
+                <span class="text-amber-300 font-bold font-sans">② 消費税（10%）込みレジアプリ</span>
+                <button onclick="copyCodeById('adv-code-2')" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-xs font-sans">📋 コピー</button>
+              </div>
+              <pre id="adv-code-2" class="text-emerald-300 leading-relaxed">item = input("商品名は？ ")
+price = int(input("税抜価格（円）は？ "))
+tax_in = int(price * 1.1)
+print(item + "の税込価格は", tax_in, "円です！")</pre>
+            </div>
+            <p class="text-xs text-slate-400 font-sans">※ 最後に <code class="font-mono">int()</code> を使うと小数点以下を切り捨てられます！</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ページ下部ナビゲーション ==================== -->
+    <div class="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
+      <button id="prev-step-btn" onclick="changeStep(-1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        ← 前のステップへ
+      </button>
+      <span id="step-indicator-text" class="text-xs sm:text-sm font-bold text-slate-500">1 / 5</span>
+      <button id="next-step-btn" onclick="changeStep(1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+        次のステップへ →
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== Google Colab 使い方モーダル ==================== -->
+  <div id="colab-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+          <span>🚀</span> Google Colab で実行する3ステップ
+        </h3>
+        <button onclick="closeColabModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+      <ol class="space-y-3 text-sm text-slate-700">
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">1</span>
+          <div>
+            <strong>このアプリで「📋 コピー」ボタンを押す</strong><br>
+            <span class="text-xs text-slate-500">実行したいPythonコードがクリップボードにコピーされます。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
+          <div>
+            <strong>右上の「🚀 Google Colabを開く」をクリック</strong><br>
+            <span class="text-xs text-slate-500">新しいタブでGoogle Colabが開きます（Googleアカウントでログインしてください）。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
+          <div>
+            <strong>コード枠に貼り付け（Ctrl+V / Cmd+V）して実行！</strong><br>
+            <span class="text-xs text-slate-500">左側の再生ボタン（▶）を押すか、<code class="font-mono bg-white px-1 rounded border">Shift + Enter</code> で実行できます。</span>
+          </div>
+        </li>
+      </ol>
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">閉じる</button>
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">Colabを開く →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg">コピーしました！</span>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 共通状態・ナビゲーション・UIユーティリティ
+    // =========================================================================
+    let currentStep = 0;
+    const totalSteps = 5;
+    let teacherMode = false;
+    let toastTimer = null;
+
+    function goToStep(stepIdx) {
+      if (stepIdx < 0 || stepIdx >= totalSteps) return;
+      currentStep = stepIdx;
+
+      document.querySelectorAll('.step-panel').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== currentStep);
+      });
+
+      document.querySelectorAll('.step-tab').forEach((tab) => {
+        const idx = Number(tab.dataset.step);
+        const badge = tab.querySelector('.step-badge');
+        if (idx === currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-sm';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-white/20 text-white';
+        } else if (idx < currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-emerald-200 text-emerald-800';
+        } else {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:bg-slate-200/70';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600';
+        }
+      });
+
+      document.getElementById('prev-step-btn').disabled = currentStep === 0;
+      document.getElementById('next-step-btn').disabled = currentStep === totalSteps - 1;
+      document.getElementById('step-indicator-text').textContent = `${currentStep + 1} / ${totalSteps}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function toggleTeacherMode() {
+      teacherMode = !teacherMode;
+      const btn = document.getElementById('toggle-teacher-btn');
+      const label = document.getElementById('teacher-btn-label');
+
+      document.querySelectorAll('.teacher-note').forEach((note) => {
+        note.classList.toggle('hidden', !teacherMode);
+      });
+
+      if (teacherMode) {
+        label.textContent = '先生用メモ: ON';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを表示しました', '👨‍🏫');
+      } else {
+        label.textContent = '先生用メモ: OFF';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを非表示にしました', '👨‍🏫');
+      }
+    }
+
+    function openColabModal() {
+      document.getElementById('colab-modal').classList.remove('hidden');
+    }
+
+    function closeColabModal() {
+      document.getElementById('colab-modal').classList.add('hidden');
+    }
+
+    function toggleReveal(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Colab用にコードをコピーしました！', '📋');
+      } catch (err) {
+        console.error('Copy failed:', err);
+        showToast('コピーに失敗しました', '⚠️');
+      }
+    }
+
+    function copyCodeById(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      copyTextToClipboard(el.textContent.trim());
+    }
+
+    // =========================================================================
+    // 2. STEP 0: print() の解説と実験室
+    // =========================================================================
+    const printTokenDesc = {
+      func: '<strong><code class="font-mono text-emerald-700">print</code></strong>：「画面に表示して！」という命令（関数）の名前です。すべて小文字・半角で書きます。',
+      paren: '<strong><code class="font-mono text-amber-700">( )</code>（半角カッコ）</strong>：命令に渡すデータ（引数）をこのカッコの中に入れます。',
+      quote: '<strong><code class="font-mono text-rose-600">" "</code>（ダブルクォーテーション）</strong>：「ここからここまでが文字だよ！」という目印。シングルクォーテーション <code>\' \'</code> でもOKです。',
+      text: '<strong><code class="font-mono text-sky-700">こんにちは！Python</code></strong>：実際に画面に表示したい文字列です。クォーテーションの中だけは日本語（全角）が使えます！'
+    };
+
+    function explainPrintToken(key) {
+      if (printTokenDesc[key]) {
+        document.getElementById('print-token-exp').innerHTML = '💡 ' + printTokenDesc[key];
+      }
+      document.querySelectorAll('#step-0 .syntax-token').forEach(el => el.classList.remove('syntax-token-selected'));
+      const target = document.getElementById(`ptok-${key}`);
+      if (target) target.classList.add('syntax-token-selected');
+    }
+
+    const printDemos = {
+      hello: {
+        code: 'print("こんにちは！Python")\nprint("今日からプログラミング開始！")',
+        output: 'こんにちは！Python\n今日からプログラミング開始！',
+        note: '💡 命令は上から順番に1行ずつ実行されます。文字は " " で囲みましょう。'
+      },
+      calc: {
+        code: 'print(10 + 20)\nprint(5 * 8)',
+        output: '30\n40',
+        note: '💡 " " で囲まずに数字や式を書くと、コンピュータが自動で計算した答えを表示してくれます！'
+      },
+      strcalc: {
+        code: 'print("10 + 20")',
+        output: '10 + 20',
+        note: '⚠️ " " で囲むと「ただの文字」として扱われるため、計算されずにそのまま表示されます！'
+      }
+    };
+
+    function setPrintDemo(key) {
+      const demo = printDemos[key];
+      if (!demo) return;
+      document.getElementById('print-lab-code').textContent = demo.code;
+      document.getElementById('print-lab-output').textContent = demo.output;
+      document.getElementById('print-lab-note').textContent = demo.note;
+    }
+
+    // =========================================================================
+    // 3. STEP 1: 変数と代入 ステップ実行シミュレーター
+    // =========================================================================
+    let vsimStep = 0;
+
+    function highlightVsimLine(idx) {
+      for (let i = 0; i < 5; i++) {
+        const el = document.getElementById(`vsim-line-${i}`);
+        if (el) el.classList.toggle('code-line-active', i === idx);
+      }
+    }
+
+    function animateBox(el, text, activeClasses) {
+      el.textContent = text;
+      el.className = `h-12 rounded-lg font-mono font-bold text-lg flex items-center justify-center box-pop ${activeClasses}`;
+      void el.offsetWidth;
+    }
+
+    function resetVarSim() {
+      vsimStep = 0;
+      highlightVsimLine(-1);
+      document.getElementById('vsim-box-name').className = 'h-12 rounded-lg bg-slate-100 text-slate-400 font-mono font-bold text-lg flex items-center justify-center';
+      document.getElementById('vsim-box-name').textContent = '（まだ空）';
+      document.getElementById('vsim-box-score').className = 'h-12 rounded-lg bg-slate-100 text-slate-400 font-mono font-bold text-lg flex items-center justify-center';
+      document.getElementById('vsim-box-score').textContent = '（まだ空）';
+      document.getElementById('vsim-console').innerHTML = '<span class="text-slate-600 italic">（ここに出力されます）</span>';
+      document.getElementById('vsim-status').textContent = '▶️ 「1行進める」を押して、変数の箱にデータが入る瞬間を見てみよう！';
+    }
+
+    function stepVarSim() {
+      const consoleEl = document.getElementById('vsim-console');
+      const statusEl = document.getElementById('vsim-status');
+      const nameBox = document.getElementById('vsim-box-name');
+      const scoreBox = document.getElementById('vsim-box-score');
+
+      if (vsimStep >= 5) {
+        resetVarSim();
+        return;
+      }
+
+      highlightVsimLine(vsimStep);
+
+      if (vsimStep === 0) {
+        animateBox(nameBox, '"太郎"', 'bg-sky-600 text-white shadow-inner');
+        statusEl.textContent = '📦 1行目：name という名前の箱に、文字列 "太郎" を入れました（代入）！';
+      } else if (vsimStep === 1) {
+        animateBox(scoreBox, '50', 'bg-amber-500 text-white shadow-inner');
+        statusEl.textContent = '📦 2行目：score という名前の箱に、数字 50 を入れました（代入）！';
+      } else if (vsimStep === 2) {
+        consoleEl.innerHTML = '';
+        const line = document.createElement('div');
+        line.className = 'box-pop';
+        line.textContent = '太郎 50';
+        consoleEl.appendChild(line);
+        statusEl.textContent = '🖨️ 3行目：箱の中身を取り出して「太郎 50」を表示しました（カンマで並べるとスペースが入ります）。';
+      } else if (vsimStep === 3) {
+        animateBox(scoreBox, '70', 'bg-emerald-600 text-white shadow-inner');
+        statusEl.textContent = '✨ 4行目：今の score（50）に 20 を足した 70 を、もう一度 score の箱に入れ直して上書きしました！';
+      } else if (vsimStep === 4) {
+        const line = document.createElement('div');
+        line.className = 'box-pop text-amber-300 font-bold';
+        line.textContent = '新しい点数: 70';
+        consoleEl.appendChild(line);
+        statusEl.textContent = '✅ 5行目：上書きされた 70 が表示されました！これが変数の「代入と更新」です。';
+      }
+
+      vsimStep++;
+    }
+
+    function copyVarSimCode() {
+      const code = `name = "太郎"\nscore = 50\nprint(name, score)\nscore = score + 20\nprint("新しい点数:", score)`;
+      copyTextToClipboard(code);
+    }
+
+    // =========================================================================
+    // 4. STEP 2: type() 診断ラボ ＆ 算術演算子ラボ
+    // =========================================================================
+    const basicTypeInfo = {
+      int: {
+        code: 'print(type(100))',
+        badge: '整数型 (int)',
+        output: "&lt;class 'int'&gt;",
+        desc: '小数点がつかない整数です（integer の略）。個数・点数・年齢などの計算に使います。'
+      },
+      float: {
+        code: 'print(type(3.14))',
+        badge: '浮動小数点数型 (float)',
+        output: "&lt;class 'float'&gt;",
+        desc: '小数点がつく数字です。身長やBMI、割り算（<code>/</code>）の結果などは float 型になります。'
+      },
+      str: {
+        code: 'print(type("Python"))',
+        badge: '文字列型 (str)',
+        output: "&lt;class 'str'&gt;",
+        desc: '<code>" "</code> で囲まれた文字の並びです（string の略）。名前やメッセージに使います。'
+      },
+      strnum: {
+        code: 'print(type("100"))',
+        badge: '文字列型 (str) ⚠️',
+        output: "&lt;class 'str'&gt;",
+        desc: '見た目は数字でも、<strong><code>" "</code> で囲まれていると文字列（str）</strong>になります！そのまま足し算はできないので要注意。'
+      }
+    };
+
+    function inspectBasicType(key) {
+      const info = basicTypeInfo[key];
+      if (!info) return;
+      document.getElementById('btype-code').textContent = info.code;
+      document.getElementById('btype-badge').textContent = info.badge;
+      const outEl = document.getElementById('btype-output');
+      outEl.innerHTML = info.output;
+      outEl.classList.remove('box-pop');
+      void outEl.offsetWidth;
+      outEl.classList.add('box-pop');
+      document.getElementById('btype-desc').innerHTML = info.desc;
+
+      document.querySelectorAll('.btype-btn').forEach(btn => {
+        if (btn.dataset.btype === key) {
+          btn.className = 'btype-btn px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm';
+        } else {
+          btn.className = 'btype-btn px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50';
+        }
+      });
+    }
+
+    function copyTypeLabCode() {
+      const code = `print(type(100))       # int（整数）\nprint(type(3.14))      # float（小数）\nprint(type("Python"))  # str（文字列）\nprint(type("100"))     # クォーテーション付きは str！`;
+      copyTextToClipboard(code);
+    }
+
+    function updateCalcLab() {
+      const a = parseInt(document.getElementById('calc-a').value, 10) || 0;
+      let b = parseInt(document.getElementById('calc-b').value, 10);
+      if (isNaN(b) || b === 0) b = 1;
+
+      const divVal = (a / b);
+      const divStr = Number.isInteger(divVal) ? `${divVal}.0` : Number(divVal.toFixed(4)).toString();
+      const floorDiv = Math.floor(a / b);
+      const modVal = ((a % b) + b) % b;
+      const powVal = Math.abs(b) <= 10 ? Math.pow(a, b) : '（大きすぎます）';
+
+      const ops = [
+        { sym: '+', name: '足し算', expr: `${a} + ${b}`, res: a + b, highlight: false, hint: '普通の足し算' },
+        { sym: '-', name: '引き算', expr: `${a} - ${b}`, res: a - b, highlight: false, hint: '普通の引き算' },
+        { sym: '*', name: '掛け算', expr: `${a} * ${b}`, res: a * b, highlight: false, hint: '× ではなく * を使う' },
+        { sym: '/', name: '割り算', expr: `${a} / ${b}`, res: divStr, highlight: false, hint: '結果は必ず小数(float)' },
+        { sym: '//', name: '切り捨て割り算（商）', expr: `${a} // ${b}`, res: floorDiv, highlight: true, hint: '小数点以下を切り捨て！' },
+        { sym: '%', name: '余り（剰余）', expr: `${a} % ${b}`, res: modVal, highlight: true, hint: '割ったときの余り！' },
+        { sym: '**', name: '累乗（べき乗）', expr: `${a} ** ${b}`, res: powVal, highlight: true, hint: `${a} の ${b} 乗` }
+      ];
+
+      const container = document.getElementById('calc-cards');
+      container.innerHTML = '';
+      ops.forEach(op => {
+        const card = document.createElement('div');
+        card.className = op.highlight
+          ? 'bg-indigo-50/70 rounded-xl p-3.5 border-2 border-indigo-200 flex flex-col justify-between'
+          : 'bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex flex-col justify-between';
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono font-black text-lg ${op.highlight ? 'text-indigo-700' : 'text-emerald-700'}">${op.sym}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${op.highlight ? 'bg-indigo-200 text-indigo-900' : 'bg-slate-200 text-slate-700'}">${op.name}</span>
+          </div>
+          <div class="font-mono text-sm text-slate-600 my-1">${op.expr} = <strong class="text-slate-900 text-base">${op.res}</strong></div>
+          <div class="text-[11px] text-slate-500">${op.hint}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function copyCalcLabCode() {
+      const a = parseInt(document.getElementById('calc-a').value, 10) || 10;
+      const b = parseInt(document.getElementById('calc-b').value, 10) || 3;
+      const code = `a = ${a}\nb = ${b}\nprint("足し算:", a + b)\nprint("引き算:", a - b)\nprint("掛け算:", a * b)\nprint("割り算:", a / b)\nprint("商(//):", a // b)\nprint("余り(%):", a % b)\nprint("累乗(**):", a ** b)`;
+      copyTextToClipboard(code);
+    }
+
+    // =========================================================================
+    // 5. STEP 3: input() と型変換シミュレーター
+    // =========================================================================
+    let inputMode = 'raw'; // 'raw' | 'int'
+
+    function setInputMode(mode) {
+      inputMode = mode;
+      const rawBtn = document.getElementById('input-mode-raw');
+      const intBtn = document.getElementById('input-mode-int');
+
+      if (mode === 'raw') {
+        rawBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition bg-rose-600 text-white border-rose-600 shadow-sm';
+        intBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50';
+      } else {
+        rawBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-rose-50';
+        intBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm';
+      }
+      runInputSim();
+    }
+
+    function runInputSim() {
+      const rawVal = document.getElementById('input-sim-val').value.trim() || '16';
+      const codeEl = document.getElementById('input-sim-code');
+      const outEl = document.getElementById('input-sim-output');
+      const badgeEl = document.getElementById('input-sim-type-badge');
+      const expEl = document.getElementById('input-sim-explain');
+
+      if (inputMode === 'raw') {
+        codeEl.textContent = `age = input("今の年齢は？ ")\nprint("ageの型:", type(age))\nnext_age = age + 1\nprint("来年は", next_age, "歳！")`;
+        badgeEl.textContent = "ageの型: <class 'str'>";
+        badgeEl.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold';
+        outEl.innerHTML = `
+          <div class="text-slate-300">今の年齢は？ <span class="text-amber-300 underline">${escapeHtml(rawVal)}</span></div>
+          <div class="text-sky-300">ageの型: &lt;class 'str'&gt;</div>
+          <div class="text-rose-400 font-bold box-pop">TypeError: can only concatenate str (not "int") to str</div>
+        `;
+        expEl.className = 'text-xs sm:text-sm font-sans p-3 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200';
+        expEl.innerHTML = `💥 <strong>エラー発生！</strong> <code>input()</code> で受け取った <code>"${escapeHtml(rawVal)}"</code> は<strong>文字列（str）</strong>なので、数値の <code>1</code> と足し算できません！右の<strong>「int() で整数に変換！」</strong>を試してみよう。`;
+      } else {
+        codeEl.textContent = `age = int(input("今の年齢は？ "))\nprint("ageの型:", type(age))\nnext_age = age + 1\nprint("来年は", next_age, "歳！")`;
+        const parsed = Number(rawVal);
+        if (Number.isInteger(parsed)) {
+          badgeEl.textContent = "ageの型: <class 'int'>";
+          badgeEl.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold';
+          outEl.innerHTML = `
+            <div class="text-slate-300">今の年齢は？ <span class="text-amber-300 underline">${escapeHtml(rawVal)}</span></div>
+            <div class="text-sky-300">ageの型: &lt;class 'int'&gt;</div>
+            <div class="text-emerald-400 font-bold text-base box-pop">来年は ${parsed + 1} 歳！</div>
+          `;
+          expEl.className = 'text-xs sm:text-sm font-sans p-3 rounded-xl bg-emerald-950/70 border border-emerald-800 text-emerald-200';
+          expEl.innerHTML = `🎉 <strong>成功！</strong> <code>int(...)</code> で包んで整数（int）に変換したおかげで、無事に <code>${parsed} + 1 = ${parsed + 1}</code> が計算できました！`;
+        } else {
+          badgeEl.textContent = "変換エラー！";
+          badgeEl.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold';
+          outEl.innerHTML = `
+            <div class="text-slate-300">今の年齢は？ <span class="text-amber-300 underline">${escapeHtml(rawVal)}</span></div>
+            <div class="text-rose-400 font-bold box-pop">ValueError: invalid literal for int() with base 10: '${escapeHtml(rawVal)}'</div>
+          `;
+          expEl.className = 'text-xs sm:text-sm font-sans p-3 rounded-xl bg-amber-950/70 border border-amber-800 text-amber-200';
+          expEl.innerHTML = `⚠️ <code>"${escapeHtml(rawVal)}"</code> は整数ではないので <code>int()</code> に変換できませんでした！半角の整数（例：16）を入力してみよう。`;
+        }
+      }
+    }
+
+    function copyInputSimCode() {
+      copyCodeById('input-sim-code');
+    }
+
+    // =========================================================================
+    // 6. STEP 4: 理解度チェッククイズ
+    // =========================================================================
+    const quizzes = [
+      {
+        q: 'Q1. 次のコードを実行すると、最後に表示される数字は何でしょう？',
+        code: 'x = 10\nx = x + 5\nprint(x)',
+        options: ['10', '15', 'エラーになる'],
+        answer: 1,
+        explain: 'プログラミングの「=」は代入！今の x（10）に 5 を足した 15 で x の箱を上書きするので「15」になります。'
+      },
+      {
+        q: 'Q2. print(17 % 5) を実行すると、何が表示されるでしょう？',
+        code: 'print(17 % 5)',
+        options: ['2', '3', '3.4'],
+        answer: 0,
+        explain: '「%」は割り算の余り！17 ÷ 5 = 3 余り 2 なので、答えは「2」です（商の 3 を出すのは // です）。'
+      },
+      {
+        q: 'Q3. print("5" + "3") を実行すると、何が表示されるでしょう？',
+        code: 'print("5" + "3")',
+        options: ['8', '53', 'エラーになる'],
+        answer: 1,
+        explain: 'クォーテーションで囲まれていると文字列（str）になります。文字列同士の「+」は文字がつながるので「53」になります！'
+      },
+      {
+        q: 'Q4. input() で入力された値を使って足し算したいとき、最初に必要なことは？',
+        code: 'num = input("数字を入力: ")',
+        options: ['そのまま足し算してよい', 'int() や float() で数値に変換する', 'print() で囲む'],
+        answer: 1,
+        explain: 'input() で受け取ったデータは必ず文字列（str）になります。計算するには int() や float() で型変換が必要です！'
+      }
+    ];
+    const quizAnswered = [false, false, false, false];
+    let quizScore = 0;
+
+    function renderQuizzes() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      quizzes.forEach((quiz, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3';
+        card.innerHTML = `
+          <p class="font-bold text-slate-900 text-sm sm:text-base">${quiz.q}</p>
+          <pre class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto">${quiz.code}</pre>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="quiz-opts-${qIdx}"></div>
+          <div id="quiz-fb-${qIdx}" class="hidden text-sm p-3 rounded-xl font-medium"></div>
+        `;
+        container.appendChild(card);
+
+        const optsDiv = card.querySelector(`#quiz-opts-${qIdx}`);
+        quiz.options.forEach((opt, oIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'py-2.5 px-4 rounded-xl bg-white border border-slate-300 hover:bg-emerald-50 hover:border-emerald-300 text-slate-800 font-bold text-sm transition text-left sm:text-center';
+          btn.textContent = opt;
+          btn.onclick = () => checkQuiz(qIdx, oIdx);
+          optsDiv.appendChild(btn);
+        });
+      });
+    }
+
+    function checkQuiz(qIdx, oIdx) {
+      if (quizAnswered[qIdx]) return;
+      quizAnswered[qIdx] = true;
+      const quiz = quizzes[qIdx];
+      const fb = document.getElementById(`quiz-fb-${qIdx}`);
+      const opts = document.getElementById(`quiz-opts-${qIdx}`).querySelectorAll('button');
+
+      opts.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === quiz.answer) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm border border-emerald-600 text-left sm:text-center';
+        } else if (idx === oIdx) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-rose-500 text-white font-bold text-sm border border-rose-500 text-left sm:text-center';
+        } else {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 font-bold text-sm border border-slate-200 text-left sm:text-center';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (oIdx === quiz.answer) {
+        quizScore++;
+        document.getElementById('quiz-score-badge').textContent = `スコア: ${quizScore} / ${quizzes.length}`;
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `🎉 <strong>正解！</strong> ${quiz.explain}`;
+      } else {
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `💡 <strong>おしい！</strong> ${quiz.explain}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. Google Colab用 .ipynb ファイルの動的生成＆ダウンロード
+    // =========================================================================
+    function downloadColabNotebook() {
+      try {
+        const notebook = {
+          nbformat: 4,
+          nbformat_minor: 0,
+          metadata: {
+            colab: { name: "Python_はじめての授業_40分.ipynb", provenance: [] },
+            kernelspec: { name: "python3", display_name: "Python 3" },
+            language_info: { name: "python" }
+          },
+          cells: [
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: [
+                "# はじめてのPython 40分授業ノートブック\n",
+                "左側の再生ボタン（▶）または `Shift + Enter` で各セルを実行してみよう！"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 1：最初の命令 `print()`"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 文字の表示と計算の違いを確かめよう\n",
+                "print(\"こんにちは！Python\")\n",
+                "print(10 + 20)\n",
+                "print(\"10 + 20\")"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 2：変数と代入（上書き）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "name = \"太郎\"\n",
+                "score = 50\n",
+                "print(name, score)\n",
+                "\n",
+                "# 自分の点数に20を足して上書きしよう！\n",
+                "score = score + 20\n",
+                "print(\"新しい点数:\", score)"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 3：データ型 `type()` と算術演算子（ミニ演習1）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# type() でデータの正体を確認しよう\n",
+                "print(type(100))\n",
+                "print(type(3.14))\n",
+                "print(type(\"100\"))\n",
+                "\n",
+                "# 算術演算子（特に // と % に注目！）\n",
+                "a = 10\n",
+                "b = 3\n",
+                "print(\"商(//):\", a // b)\n",
+                "print(\"余り(%):\", a % b)\n",
+                "print(\"累乗(**):\", a ** b)"
+              ]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 【ミニ演習1】150分は「何時間 何分」か // と % を使って表示しよう！\n",
+                "minutes = 150\n",
+                "# ここにコードを書いて実行してみよう\n"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 4：`input()` と型変換（演習2：割り勘アプリ）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# int() で整数に変換してから計算しよう！\n",
+                "age = int(input(\"今の年齢は？ \"))\n",
+                "print(\"ageの型:\", type(age))\n",
+                "print(\"来年は\", age + 1, \"歳！\")"
+              ]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 【演習2】合計金額と人数を入力して「1人あたりの金額」と「余り」を表示する割り勘アプリを作ろう！\n",
+                "# ここにコードを書いて実行してみよう\n"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 5：応用チャレンジ（BMI計算アプリ）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "height_cm = float(input(\"身長(cm)は？ \"))\n",
+                "weight = float(input(\"体重(kg)は？ \"))\n",
+                "height_m = height_cm / 100\n",
+                "bmi = weight / (height_m ** 2)\n",
+                "print(\"あなたのBMIは:\", round(bmi, 1))"
+              ]
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Python_はじめての授業_40分.ipynb';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('授業用 .ipynb ファイルをダウンロードしました！', '📓');
+      } catch (err) {
+        console.error('Download error:', err);
+        showToast('ダウンロードに失敗しました', '⚠️');
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 8. 初期化処理
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      goToStep(0);
+      setPrintDemo('hello');
+      resetVarSim();
+      inspectBasicType('int');
+      updateCalcLab();
+      setInputMode('raw');
+      renderQuizzes();
+    });
+  </script>
+</body>
+</html>

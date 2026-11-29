@@ -65,6 +65,43 @@
       border-bottom-color: #fbbf24;
       border-radius: 4px;
     }
+    /* フローチャート連動用スタイル */
+    .flow-node {
+      transition: all 0.25s ease;
+    }
+    .flow-node-active rect,
+    .flow-node-active polygon {
+      fill: #4f46e5;
+      stroke: #312e81;
+      stroke-width: 3;
+      filter: drop-shadow(0 4px 10px rgba(79, 70, 229, 0.45));
+    }
+    .flow-node-active text {
+      fill: #ffffff;
+      font-weight: 700;
+    }
+    .flow-node-done rect,
+    .flow-node-done polygon {
+      fill: #059669;
+      stroke: #065f46;
+      stroke-width: 3;
+      filter: drop-shadow(0 4px 10px rgba(5, 150, 105, 0.4));
+    }
+    .flow-node-done text {
+      fill: #ffffff;
+      font-weight: 700;
+    }
+    .flow-edge {
+      transition: stroke 0.25s ease, stroke-width 0.25s ease;
+    }
+    .flow-edge-active {
+      stroke: #4f46e5 !important;
+      stroke-width: 3.5 !important;
+    }
+    .flow-edge-no-active {
+      stroke: #e11d48 !important;
+      stroke-width: 3.5 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -223,7 +260,7 @@
           <span class="text-2xl">📓</span>
           <div>
             <h3 class="font-bold text-amber-950 text-sm sm:text-base">Google Colab用 授業ノートブック（.ipynb）</h3>
-            <p class="text-xs sm:text-sm text-amber-800">今日使うサンプルコードと演習問題がすべて入ったColab用ファイルをダウンロードできます。Colabの「ファイル → ノートブックをアップロード」ですぐに開けます。</p>
+            <p class="text-xs sm:text-sm text-amber-800">今日のサンプルコードと演習問題がすべて入ったファイルです。Colabの「ファイル → ノートブックをアップロード」ですぐ実習できます。</p>
           </div>
         </div>
         <button onclick="downloadColabNotebook()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
@@ -240,67 +277,68 @@
           <span class="text-xl">👨‍🏫</span>
           <div class="text-sm text-emerald-900">
             <p class="font-bold mb-1">先生用メモ（展開1：5〜15分）</p>
-            <p>「コロン（:）」と「インデント（字下げ）」は最初のエラーの8割を占めます。パーツ解説でクリックして見せ、下の「ステップ実行」でループがくるくる回る様子をプロジェクターで実演した後、生徒にColabで数字や文字を変えて試させましょう。</p>
+            <p>エラーの8割は「コロン（<code>:</code>）忘れ」と「インデント（字下げ）忘れ」です。下の構文解剖で各パーツをクリックして確認した後、連動フローチャート付きシミュレーターで「字下げされた行だけが繰り返され、字下げなしの <code>おわり！</code> はNoルートで1回だけ実行される」流れを見せましょう。</p>
           </div>
         </div>
       </div>
 
-      <!-- 構文の解剖（クリックで解説） -->
+      <!-- タイトルバナー -->
       <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
           <span>STEP 2</span>
           <span>5〜15分</span>
         </div>
         <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
-          for文の基本ルールをマスターしよう
+          <code class="font-mono text-indigo-600">for</code>文の基本構文とフローチャート
         </h2>
-        <p class="text-slate-600 text-sm sm:text-base mb-5">
-          下のコードの<strong>色がついたパーツをクリック</strong>すると、それぞれの意味が表示されます。
+        <p class="text-slate-600 text-sm sm:text-base">
+          Pythonの<code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">for</code>文には絶対に守るべき<strong>2つのルール（コロン <code class="font-mono">:</code> とインデント）</strong>があります。下のコードをクリックして確認しよう！
         </p>
+      </div>
 
-        <!-- インタラクティブ構文ブロック -->
-        <div class="bg-slate-900 rounded-2xl p-5 sm:p-6 font-mono text-lg sm:text-2xl text-white overflow-x-auto shadow-inner">
-          <div class="leading-loose whitespace-nowrap">
+      <!-- 構文解剖（クリックで解説） -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>🔍</span> 構文パーツをクリックして意味を確認しよう
+        </h3>
+        <div class="bg-slate-900 rounded-2xl p-5 sm:p-6 font-mono text-lg sm:text-2xl text-white overflow-x-auto shadow-inner space-y-2">
+          <div class="whitespace-nowrap">
             <span onclick="explainToken('for')" id="tok-for" class="syntax-token text-pink-400 font-bold px-1">for</span>
             <span onclick="explainToken('i')" id="tok-i" class="syntax-token text-sky-300 font-bold px-1">i</span>
             <span onclick="explainToken('in')" id="tok-in" class="syntax-token text-pink-400 font-bold px-1">in</span>
-            <span onclick="explainToken('range')" id="tok-range" class="syntax-token text-amber-300 font-bold px-1">range(5)</span><span onclick="explainToken('colon')" id="tok-colon" class="syntax-token text-rose-400 font-black px-1 bg-rose-500/20 rounded">:</span>
+            <span onclick="explainToken('range')" id="tok-range" class="syntax-token text-amber-300 font-bold px-1">range(5)</span><span onclick="explainToken('colon')" id="tok-colon" class="syntax-token text-rose-400 font-black px-1">:</span>
           </div>
-          <div class="leading-loose whitespace-nowrap mt-1">
-            <span onclick="explainToken('indent')" id="tok-indent" class="syntax-token inline-block bg-emerald-500/30 text-emerald-300 text-sm px-2 py-0.5 rounded mr-1 align-middle">⇥ スペース4つ</span><span onclick="explainToken('body')" id="tok-body" class="syntax-token text-emerald-300 px-1">print("こんにちは")</span>
+          <div class="whitespace-nowrap">
+            <span onclick="explainToken('indent')" id="tok-indent" class="syntax-token bg-emerald-500/20 text-emerald-300 text-sm sm:text-base px-2 py-0.5 rounded mr-1">␣␣␣␣</span><span onclick="explainToken('body')" id="tok-body" class="syntax-token text-emerald-300 px-1">print("こんにちは")</span>
           </div>
         </div>
-
-        <!-- トークン解説ボックス -->
-        <div id="token-explanation" class="mt-4 bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-sm sm:text-base text-indigo-950 transition-all">
-          👆 上のコードの好きな部分（例：<code class="font-mono font-bold text-rose-600">:</code> や <code class="font-mono font-bold text-emerald-700">スペース4つ</code>）をクリックして意味を確認しよう！
+        <div id="token-explanation" class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-sm sm:text-base text-indigo-950">
+          👆 上のコードの色がついた部分（<code class="font-mono font-bold text-rose-600">:</code> や <code class="font-mono font-bold text-emerald-700">␣␣␣␣</code> など）をクリックすると詳しい解説が表示されます！
         </div>
       </div>
 
-      <!-- ステップ実行シミュレーター -->
+      <!-- ステップ実行＆連動フローチャートシミュレーター -->
       <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-              <span>🎬</span> 動きを目で見て理解する：ステップ実行シミュレーター
+              <span>🎬</span> ステップ実行 ＆ フローチャート連動シミュレーター
             </h3>
-            <p class="text-xs sm:text-sm text-slate-500">回数やメッセージを変えて、「1ステップ進める」を押してみよう！</p>
+            <p class="text-xs sm:text-sm text-slate-500">回数やメッセージを変えて、コードとフローチャートが1行ずつ動く様子を観察しよう！</p>
           </div>
           <button onclick="copySim1Code()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition flex items-center gap-1.5">
             <span>📋</span> このコードをColab用にコピー
           </button>
         </div>
 
-        <!-- コントロールパネル -->
+        <!-- 設定コントロール -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">
-              繰り返す回数 <code class="font-mono text-indigo-600">range(<span id="sim1-count-val">5</span>)</code>
+            <label class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1.5">
+              <span>繰り返す回数：<code class="font-mono text-indigo-600">range(<span id="sim1-count-val">5</span>)</code></span>
+              <span class="text-slate-400">1〜10回</span>
             </label>
-            <input type="range" id="sim1-count" min="1" max="8" value="5" oninput="updateSim1Config()" class="w-full accent-indigo-600 cursor-pointer">
-            <div class="flex justify-between text-xs text-slate-400 font-mono mt-1">
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
-            </div>
+            <input type="range" id="sim1-count" min="1" max="10" value="5" oninput="updateSim1Config()" class="w-full accent-indigo-600 cursor-pointer">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1.5">表示するメッセージ</label>
@@ -308,10 +346,10 @@
           </div>
         </div>
 
-        <!-- シミュレーター本体 -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <!-- コードと実行ボタン -->
-          <div class="space-y-3">
+        <!-- シミュレーター本体（コード＆コンソール ＋ 連動フローチャート） -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- 左：コード・操作ボタン・実行結果コンソール -->
+          <div class="lg:col-span-6 space-y-4">
             <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm sm:text-base text-slate-100 space-y-1">
               <div id="sim1-line-0" class="code-line px-3 py-1.5 rounded-lg border-l-4 border-transparent">
                 <span class="text-slate-500 select-none mr-3">1</span><span class="text-pink-400">for</span> <span class="text-sky-300">i</span> <span class="text-pink-400">in</span> <span class="text-amber-300">range(<span id="sim1-code-count">5</span>)</span>:
@@ -341,16 +379,102 @@
                 🔄 リセット
               </button>
             </div>
+
+            <!-- 実行結果コンソール -->
+            <div class="bg-slate-950 rounded-xl p-4 flex flex-col border border-slate-800">
+              <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+                <span class="text-xs font-mono font-bold text-slate-400">🖥️ 実行結果（出力）</span>
+                <span id="sim1-loop-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300">待機中</span>
+              </div>
+              <div id="sim1-console" class="font-mono text-sm text-emerald-400 space-y-1 flex-1 min-h-[120px] max-h-[180px] overflow-y-auto">
+                <span class="text-slate-600 italic">（ここに結果が表示されます）</span>
+              </div>
+            </div>
           </div>
 
-          <!-- 実行結果コンソール -->
-          <div class="bg-slate-950 rounded-xl p-4 flex flex-col border border-slate-800">
-            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
-              <span class="text-xs font-mono font-bold text-slate-400">🖥️ 実行結果（出力）</span>
-              <span id="sim1-loop-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300">待機中</span>
+          <!-- 右：コードと連動するフローチャート（流れ図） -->
+          <div class="lg:col-span-6 bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span>🔀</span> 連動フローチャート（流れ図）
+              </span>
+              <span id="flow-i-badge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-indigo-700">
+                i = - / range(5)
+              </span>
             </div>
-            <div id="sim1-console" class="font-mono text-sm text-emerald-400 space-y-1 flex-1 min-h-[160px] max-h-[220px] overflow-y-auto">
-              <span class="text-slate-600 italic">（ここに結果が表示されます）</span>
+
+            <div class="w-full flex justify-center">
+              <svg viewBox="0 0 360 400" class="w-full max-w-[360px] h-auto select-none" aria-label="for文の連動フローチャート">
+                <defs>
+                  <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"></path>
+                  </marker>
+                  <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"></path>
+                  </marker>
+                  <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"></path>
+                  </marker>
+                </defs>
+
+                <!-- 矢印：開始 → 条件判断 -->
+                <line id="flow-edge-start" x1="165" y1="46" x2="165" y2="76" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow-gray)" class="flow-edge" />
+
+                <!-- 矢印：条件判断 → (Yes) 繰り返し処理 -->
+                <line id="flow-edge-yes" x1="165" y1="156" x2="165" y2="196" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow-gray)" class="flow-edge" />
+                <text x="174" y="180" font-size="12" font-weight="700" fill="#059669" font-family="Inter, sans-serif">Yes（残っている）</text>
+
+                <!-- 矢印：繰り返し処理 → 条件判断の上へ戻る（ループ） -->
+                <path id="flow-edge-loop" d="M 85 224 L 32 224 L 32 62 L 161 62" fill="none" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow-gray)" class="flow-edge" />
+                <text x="12" y="146" font-size="11" font-weight="700" fill="#4f46e5" transform="rotate(-90 18 146)" text-anchor="middle">次の i へ戻る</text>
+
+                <!-- 矢印：条件判断 → (No) ループの外へ -->
+                <path id="flow-edge-no" d="M 265 116 L 326 116 L 326 300 L 250 300" fill="none" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow-gray)" class="flow-edge" />
+                <text x="272" y="108" font-size="12" font-weight="700" fill="#e11d48" font-family="Inter, sans-serif">No（終了）</text>
+
+                <!-- 矢印：ループ外処理 → おわり -->
+                <line id="flow-edge-end" x1="165" y1="324" x2="165" y2="352" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow-gray)" class="flow-edge" />
+
+                <!-- ノード1：開始（端子） -->
+                <g id="flow-node-start" class="flow-node">
+                  <rect x="115" y="12" width="100" height="34" rx="17" fill="#ffffff" stroke="#64748b" stroke-width="2"></rect>
+                  <text x="165" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">開始</text>
+                </g>
+
+                <!-- ノード2：繰り返し判断（ひし形） -->
+                <g id="flow-node-cond" class="flow-node">
+                  <polygon points="165,78 265,116 165,154 65,116" fill="#ffffff" stroke="#6366f1" stroke-width="2"></polygon>
+                  <text x="165" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">まだ繰り返す？</text>
+                  <text id="flow-cond-sub" x="165" y="129" text-anchor="middle" font-size="11" fill="#4f46e5" font-family="JetBrains Mono, monospace">i &lt; 5</text>
+                </g>
+
+                <!-- ノード3：繰り返し処理（字下げあり） -->
+                <g id="flow-node-body" class="flow-node">
+                  <rect x="85" y="198" width="160" height="52" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2"></rect>
+                  <text x="165" y="219" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">字下げあり（ループ内）</text>
+                  <text id="flow-body-sub" x="165" y="237" text-anchor="middle" font-size="11.5" fill="#1e293b" font-family="JetBrains Mono, monospace">print("こんにちは")</text>
+                </g>
+
+                <!-- ノード4：ループ外の処理（字下げなし） -->
+                <g id="flow-node-after" class="flow-node">
+                  <rect x="85" y="276" width="160" height="48" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="2"></rect>
+                  <text x="165" y="296" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">字下げなし（ループ外）</text>
+                  <text x="165" y="313" text-anchor="middle" font-size="11.5" fill="#1e293b" font-family="JetBrains Mono, monospace">print("おわり！")</text>
+                </g>
+
+                <!-- ノード5：終了（端子） -->
+                <g id="flow-node-end" class="flow-node">
+                  <rect x="115" y="354" width="100" height="34" rx="17" fill="#ffffff" stroke="#64748b" stroke-width="2"></rect>
+                  <text x="165" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">終了</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 記号ミニ凡例 -->
+            <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-600 bg-white px-3 py-2 rounded-xl border border-slate-200">
+              <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-2.5 rounded-full border-2 border-slate-500"></span> 開始・終了</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rotate-45 border-2 border-indigo-500"></span> 判断（条件）</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-2.5 rounded-sm border-2 border-emerald-500"></span> 処理</span>
             </div>
           </div>
         </div>
@@ -1076,11 +1200,25 @@ print("合計は:", total)</pre>
     let sim1AutoTimer = null;
 
     function updateSim1Config() {
-      sim1Count = Number(document.getElementById('sim1-count').value) || 5;
-      sim1Msg = document.getElementById('sim1-msg').value || 'こんにちは';
-      document.getElementById('sim1-count-val').textContent = sim1Count;
-      document.getElementById('sim1-code-count').textContent = sim1Count;
-      document.getElementById('sim1-code-msg').textContent = sim1Msg;
+      const countEl = document.getElementById('sim1-count');
+      const msgEl = document.getElementById('sim1-msg');
+      sim1Count = countEl ? (Number(countEl.value) || 5) : 5;
+      sim1Msg = msgEl ? (msgEl.value || 'こんにちは') : 'こんにちは';
+
+      const countValEl = document.getElementById('sim1-count-val');
+      const codeCountEl = document.getElementById('sim1-code-count');
+      const codeMsgEl = document.getElementById('sim1-code-msg');
+      if (countValEl) countValEl.textContent = sim1Count;
+      if (codeCountEl) codeCountEl.textContent = sim1Count;
+      if (codeMsgEl) codeMsgEl.textContent = sim1Msg;
+
+      // フローチャート内の表示も同期
+      const shortMsg = sim1Msg.length > 8 ? sim1Msg.slice(0, 7) + '…' : sim1Msg;
+      const flowCondSub = document.getElementById('flow-cond-sub');
+      const flowBodySub = document.getElementById('flow-body-sub');
+      if (flowCondSub) flowCondSub.textContent = `i < ${sim1Count}`;
+      if (flowBodySub) flowBodySub.textContent = `print("${shortMsg}")`;
+
       resetSim1();
     }
 
@@ -1090,49 +1228,76 @@ print("合計は:", total)</pre>
     }
 
     function highlightSim1Line(lineIdx) {
-      for (let i = 0; i <= 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const el = document.getElementById(`sim1-line-${i}`);
-        if (!el) continue;
-        if (i === lineIdx) {
-          el.classList.add('code-line-active');
-        } else {
-          el.classList.remove('code-line-active');
-        }
+        if (el) el.classList.toggle('code-line-active', i === lineIdx);
       }
     }
 
-    function stopAutoSim1() {
-      if (sim1AutoTimer) {
-        clearInterval(sim1AutoTimer);
-        sim1AutoTimer = null;
-      }
-      const btn = document.getElementById('sim1-auto-btn');
-      if (btn) {
-        btn.textContent = '▶️ 自動再生';
-        btn.className = 'py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition';
-      }
-    }
+    function updateSim1Flowchart(state) {
+      const nodeIds = ['start', 'cond', 'body', 'after', 'end'];
+      const edgeIds = ['start', 'yes', 'loop', 'no', 'end'];
 
-    function toggleAutoSim1() {
-      if (sim1AutoTimer) {
-        stopAutoSim1();
-        return;
-      }
-      if (sim1Phase === 'done') {
-        resetSim1();
-      }
-      const btn = document.getElementById('sim1-auto-btn');
-      btn.textContent = '⏸️ 一時停止';
-      btn.className = 'py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition';
-
-      stepSim1();
-      sim1AutoTimer = setInterval(() => {
-        if (sim1Phase === 'done') {
-          stopAutoSim1();
-        } else {
-          stepSim1();
+      // すべてのノード・エッジをリセット
+      nodeIds.forEach((id) => {
+        const el = document.getElementById(`flow-node-${id}`);
+        if (el) {
+          el.classList.remove('flow-node-active', 'flow-node-done');
         }
-      }, 750);
+      });
+      edgeIds.forEach((id) => {
+        const el = document.getElementById(`flow-edge-${id}`);
+        if (el) {
+          el.classList.remove('flow-edge-active', 'flow-edge-no-active');
+          el.setAttribute('marker-end', 'url(#arrow-gray)');
+        }
+      });
+
+      const activateNode = (id, cls = 'flow-node-active') => {
+        const el = document.getElementById(`flow-node-${id}`);
+        if (el) el.classList.add(cls);
+      };
+      const activateEdge = (id, isNo = false) => {
+        const el = document.getElementById(`flow-edge-${id}`);
+        if (el) {
+          el.classList.add(isNo ? 'flow-edge-no-active' : 'flow-edge-active');
+          el.setAttribute('marker-end', isNo ? 'url(#arrow-rose)' : 'url(#arrow-indigo)');
+        }
+      };
+
+      const badge = document.getElementById('flow-i-badge');
+      const condSub = document.getElementById('flow-cond-sub');
+
+      if (state === 'idle') {
+        activateNode('start');
+        if (badge) badge.textContent = `i = - / range(${sim1Count})`;
+        if (condSub) condSub.textContent = `i < ${sim1Count}`;
+      } else if (state === 'header-yes') {
+        if (sim1Index === 0) activateEdge('start');
+        activateNode('cond');
+        activateEdge('yes');
+        if (badge) badge.textContent = `i = ${sim1Index} / range(${sim1Count})`;
+        if (condSub) condSub.textContent = `${sim1Index} < ${sim1Count} → Yes!`;
+      } else if (state === 'body') {
+        activateNode('body');
+        activateEdge('loop');
+        if (badge) badge.textContent = `i = ${sim1Index}（${sim1Index + 1}回目実行中）`;
+        if (condSub) condSub.textContent = `i < ${sim1Count}`;
+      } else if (state === 'header-no') {
+        activateNode('cond');
+        activateEdge('no', true);
+        if (badge) badge.textContent = `全${sim1Count}回 完了！`;
+        if (condSub) condSub.textContent = `${sim1Count} < ${sim1Count} → No!`;
+      } else if (state === 'after') {
+        activateNode('after', 'flow-node-done');
+        activateEdge('end');
+        if (badge) badge.textContent = `ループ脱出`;
+        if (condSub) condSub.textContent = `i < ${sim1Count}`;
+      } else if (state === 'done') {
+        activateNode('end', 'flow-node-done');
+        if (badge) badge.textContent = `実行完了！`;
+        if (condSub) condSub.textContent = `i < ${sim1Count}`;
+      }
     }
 
     function resetSim1() {
@@ -1140,15 +1305,20 @@ print("合計は:", total)</pre>
       sim1Phase = 'idle';
       sim1Index = 0;
       highlightSim1Line(-1);
-      document.getElementById('sim1-status').textContent = '▶️ 「1ステップ進める」または「自動再生」を押してスタート！';
-      document.getElementById('sim1-loop-badge').textContent = '待機中';
-      document.getElementById('sim1-console').innerHTML = '<span class="text-slate-600 italic">（ここに結果が表示されます）</span>';
+      updateSim1Flowchart('idle');
+
+      const statusEl = document.getElementById('sim1-status');
+      const badgeEl = document.getElementById('sim1-loop-badge');
+      const consoleEl = document.getElementById('sim1-console');
+      if (statusEl) statusEl.textContent = '▶️ 「1ステップ進める」または「自動再生」を押してスタート！';
+      if (badgeEl) badgeEl.textContent = '待機中';
+      if (consoleEl) consoleEl.innerHTML = '<span class="text-slate-600 italic">（ここに結果が表示されます）</span>';
     }
 
     function stepSim1() {
-      const consoleEl = document.getElementById('sim1-console');
       const statusEl = document.getElementById('sim1-status');
       const badgeEl = document.getElementById('sim1-loop-badge');
+      const consoleEl = document.getElementById('sim1-console');
 
       if (sim1Phase === 'done') {
         resetSim1();
@@ -1157,176 +1327,210 @@ print("合計は:", total)</pre>
 
       if (sim1Phase === 'idle') {
         consoleEl.innerHTML = '';
-        sim1Index = 0;
         sim1Phase = 'header';
+        sim1Index = 0;
       }
 
       if (sim1Phase === 'header') {
         highlightSim1Line(0);
         if (sim1Index < sim1Count) {
-          badgeEl.textContent = `ループ ${sim1Index + 1} / ${sim1Count} 回目 (i = ${sim1Index})`;
-          statusEl.textContent = `🔁 1行目：変数 i に ${sim1Index} を入れて、繰り返しの処理に入ります（${sim1Index + 1}回目）。`;
+          updateSim1Flowchart('header-yes');
+          badgeEl.textContent = `i = ${sim1Index}（${sim1Index + 1} / ${sim1Count}回目）`;
+          statusEl.textContent = `🔍 1行目（判断）：i に ${sim1Index} が入りました（まだ残っているので Yes ルートへ！）`;
           sim1Phase = 'body';
         } else {
-          badgeEl.textContent = 'ループ終了';
-          statusEl.textContent = `🏁 1行目：${sim1Count}回の繰り返しがすべて終わったので、ループを抜けます！`;
+          updateSim1Flowchart('header-no');
+          badgeEl.textContent = `ループ終了`;
+          statusEl.textContent = `🚪 1行目（判断）：${sim1Count}回すべて終わったので No ルートからループを抜けます！`;
           sim1Phase = 'after';
         }
-        return;
-      }
-
-      if (sim1Phase === 'body') {
+      } else if (sim1Phase === 'body') {
         highlightSim1Line(1);
+        updateSim1Flowchart('body');
         const line = document.createElement('div');
         line.className = 'box-pop';
         line.textContent = sim1Msg;
         consoleEl.appendChild(line);
         consoleEl.scrollTop = consoleEl.scrollHeight;
-        statusEl.textContent = `🖨️ 2行目：字下げされた処理を実行して「${sim1Msg}」を表示しました！1行目に戻ります。`;
+        statusEl.textContent = `🖨️ 2行目（ループ内）："${sim1Msg}" を表示しました。矢印に沿って1行目へ戻ります！`;
         sim1Index++;
         sim1Phase = 'header';
-        return;
-      }
-
-      if (sim1Phase === 'after') {
+      } else if (sim1Phase === 'after') {
         highlightSim1Line(2);
+        updateSim1Flowchart('after');
         const line = document.createElement('div');
         line.className = 'box-pop text-amber-300 font-bold';
         line.textContent = 'おわり！';
         consoleEl.appendChild(line);
         consoleEl.scrollTop = consoleEl.scrollHeight;
-        badgeEl.textContent = '実行完了';
-        statusEl.textContent = '✅ 3行目：字下げがない「おわり！」を1回だけ実行して、プログラム完了！';
+        badgeEl.textContent = '完了！';
+        statusEl.textContent = '🎉 3行目（ループ外）：字下げがないので、最後に1回だけ「おわり！」が表示されて終了！';
         sim1Phase = 'done';
         stopAutoSim1();
+        setTimeout(() => {
+          if (sim1Phase === 'done') updateSim1Flowchart('done');
+        }, 700);
       }
     }
 
+    function toggleAutoSim1() {
+      const btn = document.getElementById('sim1-auto-btn');
+      if (sim1AutoTimer) {
+        stopAutoSim1();
+        return;
+      }
+      if (sim1Phase === 'done') resetSim1();
+      if (btn) btn.textContent = '⏸️ 一時停止';
+      stepSim1();
+      sim1AutoTimer = setInterval(() => {
+        if (sim1Phase === 'done') {
+          stopAutoSim1();
+        } else {
+          stepSim1();
+        }
+      }, 850);
+    }
+
+    function stopAutoSim1() {
+      if (sim1AutoTimer) {
+        clearInterval(sim1AutoTimer);
+        sim1AutoTimer = null;
+      }
+      const btn = document.getElementById('sim1-auto-btn');
+      if (btn) btn.textContent = '▶️ 自動再生';
+    }
+
     // =========================================================================
-    // 4. STEP 2: 変数 i の正体と range() 実験室
+    // 4. STEP 2: 変数 i の正体（range() 実験室）
     // =========================================================================
-    let rangeSeq = [];
-    let rangeIdx = 0;
-    let rangeDisplayMode = 'auto';
+    let rangeSeq = [0, 1, 2, 3, 4];
+    let rangeCursor = -1;
+    let rangeMode = 'single'; // 'single' | 'double' | 'triple'
 
     function setRangePreset(start, stop, step, mode) {
+      rangeMode = mode || 'triple';
       document.getElementById('range-start').value = start;
       document.getElementById('range-stop').value = stop;
       document.getElementById('range-step').value = step;
-      rangeDisplayMode = mode || 'auto';
-      updateRangeLab();
+      updateRangeLab(true);
     }
 
-    function updateRangeLab() {
+    function updateRangeLab(keepMode = false) {
       const start = parseInt(document.getElementById('range-start').value, 10) || 0;
       const stop = parseInt(document.getElementById('range-stop').value, 10) || 5;
       let step = parseInt(document.getElementById('range-step').value, 10) || 1;
       if (step < 1) step = 1;
 
+      if (!keepMode) {
+        if (start === 0 && step === 1) rangeMode = 'single';
+        else if (step === 1) rangeMode = 'double';
+        else rangeMode = 'triple';
+      }
+
       rangeSeq = [];
-      for (let v = start; v < stop && rangeSeq.length < 25; v += step) {
-        rangeSeq.push(v);
+      for (let n = start; n < stop && rangeSeq.length < 25; n += step) {
+        rangeSeq.push(n);
       }
 
-      let rangeCall = `range(${start}, ${stop}, ${step})`;
-      if (step === 1 && start === 0 && rangeDisplayMode !== 'double' && rangeDisplayMode !== 'triple') {
-        rangeCall = `range(${stop})`;
-      } else if (step === 1 && rangeDisplayMode !== 'triple') {
-        rangeCall = `range(${start}, ${stop})`;
+      let rangeExpr = `range(${start}, ${stop}, ${step})`;
+      if (rangeMode === 'single' && start === 0 && step === 1) {
+        rangeExpr = `range(${stop})`;
+      } else if (rangeMode === 'double' && step === 1) {
+        rangeExpr = `range(${start}, ${stop})`;
       }
-      rangeDisplayMode = 'auto';
 
-      document.getElementById('range-lab-code').textContent = `for i in ${rangeCall}:\n    print(i)`;
+      document.getElementById('range-lab-code').textContent = `for i in ${rangeExpr}:\n    print(i)`;
       resetRangeLab();
     }
 
-    function renderRangeBoxes(activeIdx) {
+    function renderRangeSequenceBoxes() {
       const container = document.getElementById('range-sequence-boxes');
       container.innerHTML = '';
       if (rangeSeq.length === 0) {
-        container.innerHTML = '<span class="text-xs text-rose-500 font-bold">（開始が終了以上のため、0回＝空の列になります）</span>';
+        container.innerHTML = '<span class="text-xs text-rose-600 font-bold">※ 開始が終了以上のため、0回（空）になります</span>';
         return;
       }
       rangeSeq.forEach((num, idx) => {
-        const box = document.createElement('div');
-        let cls = 'w-10 h-10 rounded-xl font-mono font-bold text-sm flex items-center justify-center border-2 transition-all ';
-        if (idx === activeIdx) {
-          cls += 'bg-indigo-600 text-white border-indigo-600 scale-110 shadow-md';
-        } else if (idx < activeIdx) {
-          cls += 'bg-indigo-100 text-indigo-400 border-indigo-200';
+        const chip = document.createElement('div');
+        if (idx === rangeCursor) {
+          chip.className = 'w-10 h-10 rounded-xl bg-indigo-600 text-white font-mono font-bold text-base flex items-center justify-center shadow-md scale-110 transition box-pop';
+        } else if (idx < rangeCursor) {
+          chip.className = 'w-10 h-10 rounded-xl bg-indigo-100 text-indigo-400 font-mono font-bold text-base flex items-center justify-center border border-indigo-200 transition';
         } else {
-          cls += 'bg-white text-slate-700 border-slate-300';
+          chip.className = 'w-10 h-10 rounded-xl bg-white text-slate-700 font-mono font-bold text-base flex items-center justify-center border border-slate-300 transition';
         }
-        box.className = cls;
-        box.textContent = num;
-        container.appendChild(box);
+        chip.textContent = num;
+        container.appendChild(chip);
       });
     }
 
     function resetRangeLab() {
-      rangeIdx = 0;
+      rangeCursor = -1;
+      renderRangeSequenceBoxes();
       document.getElementById('range-i-box').textContent = '?';
-      document.getElementById('range-lab-output').innerHTML = '';
-      renderRangeBoxes(-1);
+      document.getElementById('range-lab-output').innerHTML = '<span class="text-slate-600 italic">（ボタンを押してスタート）</span>';
     }
 
     function stepRangeLab() {
       if (rangeSeq.length === 0) return;
-      if (rangeIdx >= rangeSeq.length) {
+      if (rangeCursor >= rangeSeq.length - 1) {
         resetRangeLab();
         return;
       }
-      const val = rangeSeq[rangeIdx];
-      renderRangeBoxes(rangeIdx);
+      rangeCursor++;
+      renderRangeSequenceBoxes();
 
+      const currentVal = rangeSeq[rangeCursor];
       const iBox = document.getElementById('range-i-box');
-      iBox.textContent = val;
+      iBox.textContent = currentVal;
       iBox.classList.remove('box-pop');
       void iBox.offsetWidth;
       iBox.classList.add('box-pop');
 
       const outEl = document.getElementById('range-lab-output');
-      const chip = document.createElement('span');
-      chip.className = 'box-pop px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700';
-      chip.textContent = val;
-      outEl.appendChild(chip);
-
-      rangeIdx++;
+      if (rangeCursor === 0) outEl.innerHTML = '';
+      const span = document.createElement('span');
+      span.className = 'px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold box-pop';
+      span.textContent = currentVal;
+      outEl.appendChild(span);
     }
 
     // =========================================================================
-    // 5. STEP 3: リストと連携（配列との対比・type()診断・オリジナルリスト実験室）
+    // 5. STEP 3: リストと連携（type()診断 ＋ オリジナル・リスト実験室）
     // =========================================================================
+    let listItems = ['りんご', 'みかん', 'バナナ'];
+    let listCursor = -1;
+
     const typeInspectorData = {
       list: {
         code: 'print(type(favorites))',
         badge: 'リスト型',
         output: "&lt;class 'list'&gt;",
-        desc: '複数のデータがまとまった<strong>「リスト型（list）」</strong>です。配列のように複数の箱が連なっているイメージ！'
+        desc: '複数のデータがまとまった<strong>「リスト型（list）」</strong>です。配列のように箱がいくつも連なっているイメージ！'
       },
       elem: {
         code: 'print(type(favorites[0]))',
         badge: '文字列型',
         output: "&lt;class 'str'&gt;",
-        desc: 'リストの0番目（<code>"りんご"</code>）を取り出すと、1つの<strong>「文字列型（str）」</strong>になります。'
+        desc: 'リストの0番目（<code>"りんご"</code>）を取り出すと、中身は1つの<strong>「文字列型（str）」</strong>になります。'
       },
       item: {
         code: 'print(type(item))',
         badge: '文字列型',
         output: "&lt;class 'str'&gt;",
-        desc: '<code>for item in favorites:</code> で1つずつ取り出した変数 <code>item</code> も、中身は<strong>「文字列型（str）」</strong>です！'
+        desc: '<code>for item in favorites:</code> で1つずつ取り出した変数 <code>item</code> も、中身と同じ<strong>「文字列型（str）」</strong>です！'
       },
       len: {
         code: 'print(type(len(favorites)))',
         badge: '整数型',
         output: "&lt;class 'int'&gt;",
-        desc: '<code>len(favorites)</code> は要素の個数（量＝<code>3</code>）を返すので、正体は<strong>「整数型（int）」</strong>です。'
+        desc: '<code>len(favorites)</code> は要素の個数（例：<code>3</code>）を返すので、<strong>「整数型（int）」</strong>になります！'
       },
       range: {
         code: 'print(type(range(5)))',
         badge: 'range型',
         output: "&lt;class 'range'&gt;",
-        desc: 'STEP 3で使った <code>range(5)</code> は、連続した数字を生み出す専用の<strong>「range型」</strong>です。'
+        desc: '<code>range(5)</code> は順番に数字を生み出す専用の<strong>「range型」</strong>です。リストと同じように <code>for</code> 文で回せます！'
       }
     };
 
@@ -1342,7 +1546,7 @@ print("合計は:", total)</pre>
       outEl.classList.add('box-pop');
       document.getElementById('type-inspector-desc').innerHTML = info.desc;
 
-      document.querySelectorAll('.type-btn').forEach(btn => {
+      document.querySelectorAll('.type-btn').forEach((btn) => {
         if (btn.dataset.typeKey === key) {
           btn.className = 'type-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm';
         } else {
@@ -1352,12 +1556,9 @@ print("合計は:", total)</pre>
     }
 
     function copyTypeDemoCode() {
-      const code = `favorites = ["りんご", "みかん", "バナナ"]\n\n# データの量（要素数）を確認\nprint("データの量:", len(favorites))\n\n# type() 関数でそれぞれの正体（型）を確認\nprint("favoritesの型:", type(favorites))\nprint("favorites[0]の型:", type(favorites[0]))\nprint("len(favorites)の型:", type(len(favorites)))\nprint("range(5)の型:", type(range(5)))`;
+      const code = `favorites = ["りんご", "みかん", "バナナ"]\nprint("リスト全体の型:", type(favorites))\nprint("0番目の要素の型:", type(favorites[0]))\nprint("データの量(個数):", len(favorites), "型:", type(len(favorites)))\nprint("range(5)の型:", type(range(5)))`;
       copyTextToClipboard(code);
     }
-
-    let listItems = ['りんご', 'みかん', 'バナナ'];
-    let listStepIdx = 0;
 
     function setListPreset(items, suffix) {
       listItems = [...items];
@@ -1368,140 +1569,120 @@ print("合計は:", total)</pre>
     function addListItem() {
       const input = document.getElementById('list-new-item');
       const val = input.value.trim();
-      if (!val) return;
+      if (!val) {
+        showToast('追加する文字を入力してください', '⚠️');
+        return;
+      }
       if (listItems.length >= 8) {
-        showToast('リストは最大8個まで追加できます', 'ℹ️');
+        showToast('要素は最大8個まで追加できます', '⚠️');
         return;
       }
       listItems.push(val);
       input.value = '';
       updateListLab();
+      showToast(`「${val}」をリストに追加しました（量: ${listItems.length}個）`, '📦');
     }
 
     function removeListItem(idx) {
       if (listItems.length <= 1) {
-        showToast('最低1つは要素を残してください', 'ℹ️');
+        showToast('最低1つは残してください', '⚠️');
         return;
       }
       listItems.splice(idx, 1);
       updateListLab();
     }
 
-    function updateListLab() {
-      const suffix = document.getElementById('list-suffix').value;
-      const includeMeta = document.getElementById('list-include-meta').checked;
-      const listStr = listItems.map(item => `"${item}"`).join(', ');
-      let code = `favorites = [${listStr}]\n`;
-      if (includeMeta) {
-        code += `print("リストの型:", type(favorites))\n`;
-        code += `print("データの量:", len(favorites))\n`;
-      }
-      code += `\nfor item in favorites:\n    print(item + "${suffix}")`;
-      if (includeMeta) {
-        code += `\n    print("  ↑ itemの型:", type(item))`;
-      }
-      document.getElementById('list-lab-code').textContent = code;
-      document.getElementById('list-count-badge').textContent = `len(favorites) = ${listItems.length}（${listItems.length}回繰り返す）`;
-      resetListLab();
-    }
-
-    function renderListVisual(activeIdx) {
+    function renderListVisualItems() {
       const container = document.getElementById('list-visual-items');
       container.innerHTML = '';
       listItems.forEach((item, idx) => {
+        const isCurrent = idx === listCursor;
         const chip = document.createElement('div');
-        let cls = 'px-3 py-2 rounded-xl font-bold text-sm flex items-center gap-2 border-2 transition-all ';
-        if (idx === activeIdx) {
-          cls += 'bg-indigo-600 text-white border-indigo-600 scale-105 shadow-md';
-        } else if (idx < activeIdx) {
-          cls += 'bg-indigo-100 text-indigo-400 border-indigo-200';
-        } else {
-          cls += 'bg-white text-slate-800 border-indigo-200 shadow-sm';
-        }
-        chip.className = cls;
-
-        // 配列と同じ0始まりのインデックス番号を表示
-        const idxBadge = document.createElement('span');
-        idxBadge.className = idx === activeIdx
-          ? 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/20 text-white'
-          : 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600';
-        idxBadge.textContent = `[${idx}]`;
-        chip.appendChild(idxBadge);
-
-        const textSpan = document.createElement('span');
-        textSpan.textContent = `"${item}"`;
-        chip.appendChild(textSpan);
-
-        const delBtn = document.createElement('button');
-        delBtn.textContent = '×';
-        delBtn.className = 'w-5 h-5 rounded-full bg-black/10 hover:bg-black/20 flex items-center justify-center text-xs';
-        delBtn.onclick = () => removeListItem(idx);
-        chip.appendChild(delBtn);
-
+        chip.className = isCurrent
+          ? 'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-md scale-105 transition box-pop'
+          : 'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white text-slate-800 border border-indigo-200 font-bold text-sm shadow-sm transition';
+        chip.innerHTML = `
+          <span class="text-[11px] font-mono ${isCurrent ? 'text-indigo-200' : 'text-indigo-500'}">[${idx}]</span>
+          <span>"${escapeHtml(item)}"</span>
+          <button onclick="removeListItem(${idx})" class="ml-1 w-5 h-5 rounded-full ${isCurrent ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600'} text-xs flex items-center justify-center transition" title="削除">×</button>
+        `;
         container.appendChild(chip);
       });
     }
 
+    function updateListLab() {
+      const suffix = document.getElementById('list-suffix').value || 'が好きです！';
+      const includeMeta = document.getElementById('list-include-meta').checked;
+
+      document.getElementById('list-count-badge').textContent = `len(favorites) = ${listItems.length}（${listItems.length}回繰り返す）`;
+
+      const listLiteral = '[' + listItems.map((s) => `"${s}"`).join(', ') + ']';
+      let code = `favorites = ${listLiteral}\n`;
+      if (includeMeta) {
+        code += `print("量(要素数):", len(favorites))\n`;
+        code += `print("favoritesの型:", type(favorites))\n\n`;
+      }
+      code += `for item in favorites:\n`;
+      if (includeMeta) {
+        code += `    print(item + "${suffix}", "← 型:", type(item))`;
+      } else {
+        code += `    print(item + "${suffix}")`;
+      }
+
+      document.getElementById('list-lab-code').textContent = code;
+      resetListLab();
+    }
+
     function resetListLab() {
-      listStepIdx = 0;
+      listCursor = -1;
+      renderListVisualItems();
       document.getElementById('list-current-item').textContent = '（待機中）';
       document.getElementById('list-current-type').textContent = 'type: -';
       document.getElementById('list-lab-output').innerHTML = '<span class="text-slate-600 italic">（「1つずつ取り出して実行」を押してみよう）</span>';
-      renderListVisual(-1);
     }
 
     function stepListLab() {
-      if (listStepIdx >= listItems.length) {
+      if (listCursor >= listItems.length - 1) {
         resetListLab();
         return;
       }
-      const item = listItems[listStepIdx];
-      const suffix = document.getElementById('list-suffix').value;
+      const suffix = document.getElementById('list-suffix').value || 'が好きです！';
       const includeMeta = document.getElementById('list-include-meta').checked;
-      renderListVisual(listStepIdx);
-
-      const curEl = document.getElementById('list-current-item');
-      curEl.textContent = `"${item}"`;
-      curEl.classList.remove('box-pop');
-      void curEl.offsetWidth;
-      curEl.classList.add('box-pop');
-
-      document.getElementById('list-current-type').textContent = "type: <class 'str'>";
-
       const outEl = document.getElementById('list-lab-output');
-      if (listStepIdx === 0) {
+
+      if (listCursor === -1) {
         outEl.innerHTML = '';
         if (includeMeta) {
           const meta1 = document.createElement('div');
           meta1.className = 'text-sky-300 text-xs';
-          meta1.textContent = "リストの型: <class 'list'>";
+          meta1.textContent = `量(要素数): ${listItems.length}`;
           const meta2 = document.createElement('div');
-          meta2.className = 'text-sky-300 text-xs mb-1 pb-1 border-b border-slate-800';
-          meta2.textContent = `データの量: ${listItems.length}`;
+          meta2.className = 'text-sky-300 text-xs pb-1 mb-1 border-b border-slate-800';
+          meta2.textContent = `favoritesの型: <class 'list'>`;
           outEl.appendChild(meta1);
           outEl.appendChild(meta2);
         }
       }
+
+      listCursor++;
+      renderListVisualItems();
+
+      const currentVal = listItems[listCursor];
+      const itemEl = document.getElementById('list-current-item');
+      itemEl.textContent = `"${currentVal}"`;
+      itemEl.classList.remove('box-pop');
+      void itemEl.offsetWidth;
+      itemEl.classList.add('box-pop');
+      document.getElementById('list-current-type').textContent = "type: <class 'str'>";
+
       const line = document.createElement('div');
       line.className = 'box-pop';
-      line.textContent = `${item}${suffix}`;
+      line.textContent = includeMeta
+        ? `${currentVal}${suffix} ← 型: <class 'str'>`
+        : `${currentVal}${suffix}`;
       outEl.appendChild(line);
-
-      if (includeMeta) {
-        const typeLine = document.createElement('div');
-        typeLine.className = 'text-slate-400 text-xs pl-2';
-        typeLine.textContent = "↑ itemの型: <class 'str'>";
-        outEl.appendChild(typeLine);
-      }
       outEl.scrollTop = outEl.scrollHeight;
-
-      listStepIdx++;
     }
-
-    // Enterキーでリスト要素追加
-    document.getElementById('list-new-item').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') addListItem();
-    });
 
     // =========================================================================
     // 6. STEP 4: 理解度チェッククイズ
@@ -1512,21 +1693,21 @@ print("合計は:", total)</pre>
         code: 'for i in range(4):\n    print(i)',
         options: ['3', '4', '5'],
         answer: 0,
-        explain: 'range(4) は 0, 1, 2, 3 の4回繰り返します。0から始まるので最後の数字は「3」です！'
+        explain: 'range(4) は 0, 1, 2, 3 の4個を生成します。終了の1つ手前で止まるので、最後に表示されるのは「3」です！'
       },
       {
-        q: 'Q2. 次のコードを実行するとエラーになります。原因は何でしょう？',
-        code: 'for i in range(3)\n    print("Python")',
-        options: ['range(3) の数字が小さすぎる', '1行目の最後にコロン（:）がない', 'printの文字が英語だから'],
+        q: 'Q2. 次のコードにはエラーになる間違いがあります。どこでしょう？',
+        code: 'for i in range(5)\n    print("Hello")',
+        options: ['range(5) を range(4) にすべき', '1行目の最後にコロン（:）がない', 'print を Print にすべき'],
         answer: 1,
-        explain: 'for文の1行目の最後には必ずコロン（:）が必要です！初心者が一番やりがちなエラーなので覚えておこう。'
+        explain: 'for文の1行目の最後には必ずコロン（:）が必要です！一番多いエラーなので気をつけよう。'
       },
       {
-        q: 'Q3. 次のコードを実行すると、「ありがとう」は何回表示されるでしょう？',
-        code: 'for i in range(3):\n    print("こんにちは")\nprint("ありがとう")',
-        options: ['1回', '3回', '4回'],
+        q: 'Q3. 次のコードを実行すると、「おわり」は何回表示されるでしょう？',
+        code: 'for i in range(3):\n    print("こんにちは")\nprint("おわり")',
+        options: ['1回', '3回', '0回'],
         answer: 0,
-        explain: '3行目の print("ありがとう") はインデント（字下げ）されていないため、for文の外にあります。よってループが終わったあとに1回だけ表示されます！'
+        explain: '3行目の print("おわり") はインデント（字下げ）されていないためループの外になります。繰り返しが終わったあとに「1回」だけ実行されます！'
       }
     ];
     const quizAnswered = [false, false, false];
@@ -1551,13 +1732,13 @@ print("合計は:", total)</pre>
           const btn = document.createElement('button');
           btn.className = 'py-2.5 px-4 rounded-xl bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 text-slate-800 font-bold text-sm transition text-left sm:text-center';
           btn.textContent = opt;
-          btn.onclick = () => checkQuiz(qIdx, oIdx, btn);
+          btn.onclick = () => checkQuiz(qIdx, oIdx);
           optsDiv.appendChild(btn);
         });
       });
     }
 
-    function checkQuiz(qIdx, oIdx, clickedBtn) {
+    function checkQuiz(qIdx, oIdx) {
       if (quizAnswered[qIdx]) return;
       quizAnswered[qIdx] = true;
       const quiz = quizzes[qIdx];
@@ -1612,7 +1793,7 @@ print("合計は:", total)</pre>
             {
               cell_type: "markdown",
               metadata: {},
-              source: ["## STEP 1〜2：`for`文の基本構文とインデント"]
+              source: ["## STEP 1〜2：基本構文とインデント（字下げ）"]
             },
             {
               cell_type: "code",
@@ -1620,7 +1801,7 @@ print("合計は:", total)</pre>
               metadata: {},
               outputs: [],
               source: [
-                "# 数字やメッセージを変えて実行してみよう！\n",
+                "# コロン(:)とインデント（スペース4つ）に注目しよう！\n",
                 "for i in range(5):\n",
                 "    print(\"こんにちは\")\n",
                 "print(\"おわり！\")  # 字下げなし＝ループの外"
@@ -1629,7 +1810,7 @@ print("合計は:", total)</pre>
             {
               cell_type: "markdown",
               metadata: {},
-              source: ["## STEP 3：変数 `i` の中身と `range()`（演習1）"]
+              source: ["## STEP 3：変数 `i` の正体と演習1（1〜10を表示）"]
             },
             {
               cell_type: "code",
@@ -1637,7 +1818,7 @@ print("合計は:", total)</pre>
               metadata: {},
               outputs: [],
               source: [
-                "# 変数 i の中身がどう変わるか確認しよう\n",
+                "# range(5) は 0 から 4 まで！\n",
                 "for i in range(5):\n",
                 "    print(i)"
               ]
@@ -1648,14 +1829,14 @@ print("合計は:", total)</pre>
               metadata: {},
               outputs: [],
               source: [
-                "# 【演習1】1から10までの数字を順番に表示するプログラムを書こう！\n",
-                "# ここにコードを書いて実行してみよう\n"
+                "# 【演習1】for文を使って、1 から 10 までの数字を順番に表示してみよう！\n",
+                "# ここにコードを書いて実行しよう\n"
               ]
             },
             {
               cell_type: "markdown",
               metadata: {},
-              source: ["## STEP 4：リストの量（`len`）・型（`type`）を確認して、`for`文と連携しよう＆演習2"]
+              source: ["## STEP 4：リストの量 `len()`・型 `type()` と演習2"]
             },
             {
               cell_type: "code",
@@ -1663,33 +1844,14 @@ print("合計は:", total)</pre>
               metadata: {},
               outputs: [],
               source: [
-                "# 配列と同じように0番目から並ぶ「リスト」を作ってみよう\n",
                 "favorites = [\"りんご\", \"みかん\", \"バナナ\"]\n",
-                "\n",
-                "# データの量（要素数）と、変数の正体（型）を確認しよう！\n",
-                "print(\"データの量:\", len(favorites))\n",
+                "print(\"量(要素数):\", len(favorites))\n",
                 "print(\"favoritesの型:\", type(favorites))\n",
-                "print(\"favorites[0]の型:\", type(favorites[0]))"
-              ]
-            },
-            {
-              cell_type: "code",
-              execution_count: null,
-              metadata: {},
-              outputs: [],
-              source: [
-                "# 【演習2】自分の「好きなものリスト」に書き換えて実行しよう！\n",
-                "favorites = [\"りんご\", \"みかん\", \"バナナ\"]\n",
+                "print(\"0番目の型:\", type(favorites[0]))\n",
                 "\n",
                 "for item in favorites:\n",
-                "    print(item + \"が好きです！\")\n",
-                "    print(\"  ↑ itemの型:\", type(item))"
+                "    print(item + \"が好きです！\", \"← 型:\", type(item))"
               ]
-            },
-            {
-              cell_type: "markdown",
-              metadata: {},
-              source: ["## STEP 5：発展チャレンジ（1〜100の合計・★の階段）"]
             },
             {
               cell_type: "code",
@@ -1697,13 +1859,26 @@ print("合計は:", total)</pre>
               metadata: {},
               outputs: [],
               source: [
-                "# 発展①：1から100までの合計\n",
+                "# 【演習2】自分の好きなものリストを作って、「〇〇が好きです！」と順番に表示してみよう！\n",
+                "# ここにコードを書いて実行しよう\n"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 5：発展チャレンジ（1〜100の合計＆★の階段）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
                 "total = 0\n",
                 "for i in range(1, 101):\n",
                 "    total = total + i\n",
-                "print(\"合計は:\", total)\n",
+                "print(\"1〜100の合計は:\", total)\n",
                 "\n",
-                "# 発展②：★で階段を描く\n",
                 "for i in range(1, 6):\n",
                 "    print(\"★\" * i)"
               ]
@@ -1727,9 +1902,8 @@ print("合計は:", total)</pre>
       }
     }
 
-    // HTMLエスケープ用ヘルパー
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (m) => ({
+      return String(str).replace(/[&<>"']/g, (m) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
@@ -1741,9 +1915,18 @@ print("合計は:", total)</pre>
       goToStep(0);
       setIntroCount(5);
       updateSim1Config();
-      updateRangeLab();
+      setRangePreset(0, 5, 1, 'single');
+      inspectType('list');
       updateListLab();
       renderQuizzes();
+
+      // リスト追加欄でEnterキー対応
+      const newItemInput = document.getElementById('list-new-item');
+      if (newItemInput) {
+        newItemInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') addListItem();
+        });
+      }
     });
   </script>
 </body>

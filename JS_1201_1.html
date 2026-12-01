@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>相加相乗平均 視覚シミュレーター｜長方形と正方形で「なぜ？」がわかる</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- KaTeX（正しい数式表記用ライブラリ） -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    /* KaTeX数式を日本語テキストと美しく調和させる調整 */
+    .katex {
+      font-size: 1.08em;
+      color: inherit;
+    }
+    .katex-display {
+      margin: 0.4em 0;
+    }
+    .pop-anim {
+      animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .grid-cell {
+      transition: all 0.35s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-md">
+          \(\sqrt{ab}\)
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            相加相乗平均 <span class="text-violet-600">視覚シミュレーター</span>
+          </h1>
+          <p class="text-xs text-slate-500">「周りの長さが同じ長方形」から公式の意味と使い方まで一直線！</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggle-teacher-btn" onclick="toggleTeacherMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
+          <span>👨‍🏫</span>
+          <span id="teacher-btn-label">先生用メモ: OFF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ステップ・ナビゲーション -->
+    <nav class="bg-slate-100/90 border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 min-w-max">
+        <button onclick="goToStep(0)" data-step="0" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+          <span>なぜ長方形から？</span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(1)" data-step="1" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+          <span>4×6 vs 5×5の方眼</span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(2)" data-step="2" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+          <span>小数とずれ d</span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(3)" data-step="3" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+          <span>公式の正体</span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(4)" data-step="4" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">5</span>
+          <span>使い方＆確認</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== STEP 0: なぜ長方形から入るとわかりやすいの？ ==================== -->
+    <section id="step-0" class="step-panel space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 1：導入のねらい）</p>
+            <p>最初に公式をドンと出すと、数学が苦手な生徒は「なんで足して2で割ったものと、掛けてルートしたものを比べるの？」と置いていかれます。「周りの長さ（＝足し算）が同じなら、正方形（＝たてと横が同じ）がいちばん面積（＝掛け算）が広い！」という直感を先に掴ませることで、公式そのものが「当たり前の図形の話」に変わります。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 核心の解説カード：なぜ長方形から入るのか？ -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-bold">
+          <span>STEP 1</span>
+          <span>まずは疑問をスッキリさせよう！</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">
+          なぜ「周りの長さが同じ長方形」から入ると、<br class="hidden sm:inline">相加相乗平均がわかるの？
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+          相加相乗平均の公式
+          <span class="inline-block bg-slate-100 px-3 py-1 rounded-lg font-bold text-slate-900 align-middle mx-1">
+            \(\dfrac{a+b}{2} \ge \sqrt{ab}\)
+          </span>
+          だけを見ても、文字とルートばかりで何が起きているのかピンときませんよね。<br>
+          でも実は、この公式は<strong>「長方形の周りの長さと面積の勝負」</strong>を式にしただけなんです！
+        </p>
+
+        <!-- 3つのつながり図解 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-1.5">
+            <div class="text-xs font-bold text-sky-700">① 周りの長さ ＝「足し算」</div>
+            <div class="font-bold text-slate-900 text-base">たて <span class="text-sky-700">\(a\)</span> ＋ 横 <span class="text-sky-700">\(b\)</span></div>
+            <p class="text-xs text-slate-600 leading-relaxed">周りの長さを同じにすると、<strong>足し算（\(a+b\)）が固定</strong>されます。これが「相加（足し算の平均）」の正体！</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1.5">
+            <div class="text-xs font-bold text-amber-700">② 面積 ＝「掛け算」</div>
+            <div class="font-bold text-slate-900 text-base">たて <span class="text-amber-700">\(a\)</span> × 横 <span class="text-amber-700">\(b\)</span></div>
+            <p class="text-xs text-slate-600 leading-relaxed">長方形の広さは<strong>掛け算（\(ab\)）</strong>で決まります。これが「相乗（掛け算の平均）」の正体！</p>
+          </div>
+          <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 space-y-1.5">
+            <div class="text-xs font-bold text-violet-700">③ 一番広い ＝「正方形」</div>
+            <div class="font-bold text-slate-900 text-base">たて <span class="text-violet-700">\(a\)</span> ＝ 横 <span class="text-violet-700">\(b\)</span> のとき最大！</div>
+            <p class="text-xs text-slate-600 leading-relaxed">「長方形は、正方形になったとき一番広い」＝そのまま<strong>相加相乗平均の不等式と等号成立（\(a=b\)）</strong>になります！</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- インタラクティブ実験①：周りが20cmの長方形を比べよう -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+              <span>📐</span> 実験1：周りが 20 cm（たて＋横＝10 cm）の長方形を比べよう！
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">スライダーまたはボタンで「たて」の長さを変えて、いちばん広い形を見つけよう。</p>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-full bg-violet-100 text-violet-800 font-mono text-xs sm:text-sm font-bold">
+            たて + 横 = 10 cm（一定）
+          </div>
+        </div>
+
+        <!-- コントロール -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-sm font-bold text-slate-700">
+              たて <span id="s1-h-label" class="font-mono text-violet-700 text-lg">4</span> cm × 横 <span id="s1-w-label" class="font-mono text-sky-700 text-lg">6</span> cm
+            </label>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setStep1Height(1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-violet-50 text-xs font-mono font-bold">1×9</button>
+              <button onclick="setStep1Height(2)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-violet-50 text-xs font-mono font-bold">2×8</button>
+              <button onclick="setStep1Height(3)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-violet-50 text-xs font-mono font-bold">3×7</button>
+              <button onclick="setStep1Height(4)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-violet-50 text-xs font-mono font-bold">4×6</button>
+              <button onclick="setStep1Height(5)" class="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-400 text-amber-900 hover:bg-amber-200 text-xs font-mono font-bold">5×5 ★</button>
+            </div>
+          </div>
+          <input type="range" id="s1-slider" min="1" max="9" step="1" value="4" oninput="updateStep1()" class="w-full accent-violet-600 cursor-pointer">
+        </div>
+
+        <!-- 方眼ビジュアル ＋ 比較表 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 左：方眼図 -->
+          <div class="lg:col-span-6 flex flex-col items-center bg-slate-50 rounded-2xl p-5 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 mb-2">1マス ＝ 1 cm × 1 cm（1 cm²）</div>
+            <svg id="s1-svg" viewBox="0 0 320 320" class="w-full max-w-[290px] h-auto select-none"></svg>
+            <div id="s1-area-badge" class="mt-3 px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition"></div>
+          </div>
+
+          <!-- 右：組み合わせと面積の表 -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="overflow-hidden rounded-xl border border-slate-200">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-100 text-slate-600 text-xs">
+                  <tr>
+                    <th class="px-4 py-2.5">たて × 横</th>
+                    <th class="px-4 py-2.5">周りの長さ</th>
+                    <th class="px-4 py-2.5 text-right">面積</th>
+                  </tr>
+                </thead>
+                <tbody id="s1-table-body" class="divide-y divide-slate-200 bg-white font-mono"></tbody>
+              </table>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs sm:text-sm text-amber-950">
+              🤔 <strong>ここで疑問！</strong> 「4×6（24 cm²）」から「5×5（25 cm²）」にすると、横は1cm短くなって、たては1cm長くなっただけなのに、<strong>どうして面積が 1 cm² 増えるんだろう？</strong> 次のSTEPで方眼を動かして確かめよう！
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 1: 方眼の秘密（4×6 vs 5×5） ==================== -->
+    <section id="step-1" class="step-panel hidden space-y-6">
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 2：板書の視覚化）</p>
+            <p>「横が1減って、たてが1増えたからプラマイゼロじゃないの？」と感じる生徒に、下のステップボタンを押して見せます。「取る列はたて4マス分（-4）」「足す段は横5マス分（+5）」だから差し引き+1になることが、色分けされた方眼で一発で伝わります。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-bold mb-3">
+          <span>STEP 2</span>
+          <span>目で見て納得！</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          「4×6」から「5×5」にすると、なぜ面積が増えるの？
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          横を1cm短くして、たてを1cm長くしただけなのに面積が 24 → 25 に増える理由を、<strong>方眼の色分け</strong>でステップごとに見てみよう！
+        </p>
+      </div>
+
+      <!-- 色分け方眼アニメーション・シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <!-- ステップ切り替えボタン -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button onclick="setGridStep(0)" id="gstep-btn-0" class="py-3 px-4 rounded-xl font-bold text-sm border-2 transition text-left">
+            <div class="text-xs opacity-75">状態①</div>
+            <div>元の長方形（4×6 = 24）</div>
+          </button>
+          <button onclick="setGridStep(1)" id="gstep-btn-1" class="py-3 px-4 rounded-xl font-bold text-sm border-2 transition text-left">
+            <div class="text-xs opacity-75">状態②</div>
+            <div>右の1列を取る（−4マス）</div>
+          </button>
+          <button onclick="setGridStep(2)" id="gstep-btn-2" class="py-3 px-4 rounded-xl font-bold text-sm border-2 transition text-left">
+            <div class="text-xs opacity-75">状態③</div>
+            <div>上に1段足す（＋5マス）</div>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 左：方眼SVG -->
+          <div class="lg:col-span-6 flex flex-col items-center bg-slate-50 rounded-2xl p-5 border border-slate-200">
+            <svg id="s2-svg" viewBox="0 0 320 290" class="w-full max-w-[310px] h-auto select-none"></svg>
+            <!-- 凡例 -->
+            <div class="flex flex-wrap justify-center gap-3 mt-3 text-xs font-bold">
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-indigo-200 border border-indigo-400"></span> 共通部分（20マス）</span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-rose-200 border border-rose-500"></span> 取る列（−4マス）</span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-200 border border-emerald-500"></span> 足す段（＋5マス）</span>
+            </div>
+          </div>
+
+          <!-- 右：解説パネル -->
+          <div class="lg:col-span-6 space-y-4">
+            <div id="s2-explain-box" class="rounded-2xl p-5 border-2 space-y-3 transition"></div>
+
+            <!-- 差し引き計算ビジュアル -->
+            <div class="bg-slate-900 rounded-2xl p-5 text-white font-mono space-y-2">
+              <div class="text-xs text-slate-400 font-sans">面積の変化（差し引き）</div>
+              <div class="flex flex-wrap items-center gap-2 text-lg sm:text-xl font-bold">
+                <span class="text-slate-300">24</span>
+                <span id="s2-calc-minus" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 transition">− 4</span>
+                <span id="s2-calc-plus" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 transition">+ 5</span>
+                <span class="text-slate-400">=</span>
+                <span id="s2-calc-res" class="text-amber-300 text-2xl">24</span>
+              </div>
+              <p id="s2-calc-note" class="text-xs text-slate-300 font-sans pt-1"></p>
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="nextGridStep()" class="flex-1 py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-sm transition">
+                ⏭️ 次の動きを見る
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: 小数でも成り立つ理由（ずれ d） ==================== -->
+    <section id="step-2" class="step-panel hidden space-y-6">
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 3：整数から小数・一般化へ）</p>
+            <p>「じゃあ 4.9 × 5.1 でも 5 × 5 に勝てないの？」と問いかけます。プリセットボタンで <code>d = 0.1</code>（4.9×5.1）を押し、面積が 24.99 になること、そして図形上でも「減る面積 − 増える面積 ＝ 右上の小さな赤い正方形（d²）」になることを見せると、<code>(5-d)(5+d) = 25 - d²</code> が一気に腑に落ちます。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-bold mb-3">
+          <span>STEP 3</span>
+          <span>小数でもゼッタイ勝てない理由</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          じゃあ「4.9 cm × 5.1 cm」でも、5×5 に勝てないの？
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          整数の表だけでは「小数なら25を超えるかも？」と疑えますよね。そこで、5 cm からどれだけずれたかを <strong class="text-rose-600">\(d\)</strong> と置いて実験してみよう！
+        </p>
+      </div>
+
+      <!-- ずれ d シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🔬</span> ずれ <span class="text-rose-600">\(d\)</span> 実験室：<span>\((5-d)(5+d)=25-d^2\)</span>
+          </h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setDValue(0)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100">d = 0（5×5）</button>
+            <button onclick="setDValue(0.1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100">d = 0.1（4.9×5.1）</button>
+            <button onclick="setDValue(0.5)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100">d = 0.5（4.5×5.5）</button>
+            <button onclick="setDValue(1.0)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200">d = 1.0（4×6）</button>
+            <button onclick="setDValue(2.0)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200">d = 2.0（3×7）</button>
+          </div>
+        </div>
+
+        <!-- スライダー -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex justify-between items-center text-sm font-bold">
+            <span>5 cm からのずれ：<code class="font-mono text-rose-600 text-lg">d = <span id="s3-d-val">0.10</span> cm</code></span>
+            <span class="font-mono text-slate-600 text-xs sm:text-sm">たて <span id="s3-h-val" class="text-violet-700 font-bold">4.90</span> × 横 <span id="s3-w-val" class="text-sky-700 font-bold">5.10</span></span>
+          </div>
+          <input type="range" id="s3-slider" min="0" max="4" step="0.05" value="0.1" oninput="updateStep3()" class="w-full accent-rose-600 cursor-pointer">
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 左：正方形(5×5)と長方形(5-d)×(5+d)の重ね合わせ図 -->
+          <div class="lg:col-span-6 flex flex-col items-center bg-slate-50 rounded-2xl p-5 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 mb-2">正方形（5×5）から、長方形（(5−d)×(5+d)）に変形すると…</div>
+            <svg id="s3-svg" viewBox="0 0 340 280" class="w-full max-w-[330px] h-auto select-none"></svg>
+            <div class="flex flex-wrap justify-center gap-3 mt-2 text-xs font-bold">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-200 border border-sky-500"></span> 増えた部分</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-500"></span> 同じだけ減った部分</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500"></span> まるまる損した d²</span>
+            </div>
+          </div>
+
+          <!-- 右：数式との連動表示 -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
+              <div class="text-xs text-slate-400 font-sans">展開公式で計算すると…</div>
+              <div class="text-base sm:text-lg text-sky-300 font-bold">
+                \((5 - d)(5 + d) = 25 - d^2\)
+              </div>
+              <div class="border-t border-slate-800 pt-3 space-y-1.5 text-sm sm:text-base font-mono">
+                <div>(<span id="s3-eq-h" class="text-violet-300">4.90</span>) × (<span id="s3-eq-w" class="text-sky-300">5.10</span>)</div>
+                <div>= 25 − (<span id="s3-eq-d" class="text-rose-400 font-bold">0.10</span>)<sup>2</sup></div>
+                <div>= 25 − <span id="s3-eq-d2" class="text-rose-400 font-bold">0.0100</span></div>
+                <div class="text-xl sm:text-2xl text-amber-300 font-black pt-1">
+                  = <span id="s3-eq-area">24.9900</span> cm²
+                </div>
+              </div>
+            </div>
+
+            <div id="s3-summary-box" class="rounded-2xl p-4 border-2 text-sm leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: 公式の正体（相加平均と相乗平均） ==================== -->
+    <section id="step-3" class="step-panel hidden space-y-6">
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 4：公式への橋渡し）</p>
+            <p>「どうしてルートが出てくるの？」という最大の疑問に、<strong>「面積 ab の正方形の一辺を知りたいから！」</strong>と図形で見せます。下のシミュレーターで <code>a</code> と <code>b</code> を近づけて <code>a = b</code> にした瞬間、2つの正方形（相加平均と相乗平均）がピタッと一致する体験をさせましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-bold">
+          <span>STEP 4</span>
+          <span>いよいよ公式の正体！</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900">
+          2つの「正方形の一辺」を比べるのが、相加相乗平均！
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+          たて <strong class="text-violet-700">\(a\)</strong>、横 <strong class="text-sky-700">\(b\)</strong> の長方形を、<strong>2種類の正方形</strong>に変身させて一辺の長さを比べてみよう！
+        </p>
+
+        <!-- 面積比較 → 長さ比較のストーリー -->
+        <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-around gap-4 text-center">
+          <div>
+            <div class="text-xs font-bold text-violet-700 mb-1.5">① まずは「面積」の比較（STEP 1〜3の結論）</div>
+            <div class="text-lg sm:text-xl font-bold text-slate-900">
+              \(ab \le \left(\dfrac{a+b}{2}\right)^2\)
+            </div>
+            <div class="text-xs text-slate-500 mt-1.5">長方形の面積 ≤ 周りが同じ正方形の面積</div>
+          </div>
+          <div class="text-violet-500 font-black text-xl">⇒ <span class="text-xs block font-sans">両辺の平方根（\(\sqrt{\phantom{x}}\)）をとる！</span></div>
+          <div>
+            <div class="text-xs font-bold text-emerald-700 mb-1.5">② すると「一辺の長さ」の比較に！（公式完成✨）</div>
+            <div class="text-lg sm:text-xl font-bold text-slate-900">
+              \(\sqrt{ab} \le \dfrac{a+b}{2}\)
+            </div>
+            <div class="text-xs text-slate-500 mt-1.5">相乗平均（面積が同じ正方形の辺） ≤ 相加平均（周りが同じ正方形の辺）</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3つの図形リアルタイム比較シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🧩</span> 3つの図形 比較シミュレーター（\(a\) と \(b\) を動かしてみよう！）
+          </h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setAB(2, 8)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">a=2, b=8（きれい！）</button>
+            <button onclick="setAB(1, 9)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">a=1, b=9（細長い）</button>
+            <button onclick="setAB(4, 9)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">a=4, b=9</button>
+            <button onclick="setAB(5, 5)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 border border-amber-400 text-amber-900 hover:bg-amber-200">a=5, b=5（等号成立！）</button>
+          </div>
+        </div>
+
+        <!-- a と b のスライダー -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+              <span>たて <code class="font-mono text-violet-700 text-sm">a</code></span>
+              <span id="s4-a-val" class="font-mono text-violet-700 text-base">2.0</span>
+            </label>
+            <input type="range" id="s4-a" min="1" max="10" step="0.5" value="2" oninput="updateStep4()" class="w-full accent-violet-600 cursor-pointer">
+          </div>
+          <div>
+            <label class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+              <span>横 <code class="font-mono text-sky-700 text-sm">b</code></span>
+              <span id="s4-b-val" class="font-mono text-sky-700 text-base">8.0</span>
+            </label>
+            <input type="range" id="s4-b" min="1" max="10" step="0.5" value="8" oninput="updateStep4()" class="w-full accent-sky-600 cursor-pointer">
+          </div>
+        </div>
+
+        <!-- 3図形カード -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 元の長方形 -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col items-center justify-between gap-2">
+            <div class="text-center">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">元の長方形</span>
+              <div id="s4-orig-dim" class="font-mono font-bold text-sm text-slate-800 mt-1">2.0 × 8.0</div>
+            </div>
+            <svg id="s4-svg-orig" viewBox="0 0 180 180" class="w-40 h-40 select-none"></svg>
+            <div class="w-full bg-white rounded-xl p-2.5 border border-slate-200 text-xs text-center space-y-0.5">
+              <div>周りの半分 \(a+b\): <strong id="s4-orig-sum" class="font-mono">10.0</strong></div>
+              <div>面積 \(ab\): <strong id="s4-orig-area" class="font-mono">16.0</strong></div>
+            </div>
+          </div>
+
+          <!-- 相乗平均の正方形 -->
+          <div class="bg-emerald-50/70 rounded-2xl p-4 border-2 border-emerald-300 flex flex-col items-center justify-between gap-2">
+            <div class="text-center">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">相乗平均 \(\sqrt{ab}\) の正方形</span>
+              <div class="text-[11px] text-emerald-800 font-bold mt-1">「面積が同じ」正方形の一辺！</div>
+            </div>
+            <svg id="s4-svg-gm" viewBox="0 0 180 180" class="w-40 h-40 select-none"></svg>
+            <div class="w-full bg-white rounded-xl p-2.5 border border-emerald-200 text-xs text-center space-y-0.5">
+              <div class="text-emerald-700 font-bold text-sm">一辺 \(\sqrt{ab} =\) <span id="s4-gm-val" class="font-mono">4.00</span></div>
+              <div>面積: <strong id="s4-gm-area" class="font-mono">16.0</strong>（元と同じ！）</div>
+            </div>
+          </div>
+
+          <!-- 相加平均の正方形 -->
+          <div class="bg-violet-50/70 rounded-2xl p-4 border-2 border-violet-300 flex flex-col items-center justify-between gap-2">
+            <div class="text-center">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-violet-600 text-white">相加平均 \(\frac{a+b}{2}\) の正方形</span>
+              <div class="text-[11px] text-violet-800 font-bold mt-1">「周りの長さが同じ」正方形の一辺！</div>
+            </div>
+            <svg id="s4-svg-am" viewBox="0 0 180 180" class="w-40 h-40 select-none"></svg>
+            <div class="w-full bg-white rounded-xl p-2.5 border border-violet-200 text-xs text-center space-y-0.5">
+              <div class="text-violet-700 font-bold text-sm">一辺 \(\frac{a+b}{2} =\) <span id="s4-am-val" class="font-mono">5.00</span></div>
+              <div>面積: <strong id="s4-am-area" class="font-mono">25.0</strong>（元より広い！）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- リアルタイム判定バー -->
+        <div id="s4-verdict" class="rounded-2xl p-4 border-2 text-center font-bold text-sm sm:text-base transition"></div>
+
+        <!-- 「なぜルートが出るの？」Q&Aボックス -->
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs sm:text-sm text-amber-950 flex items-start gap-3">
+          <span class="text-xl">💡</span>
+          <div>
+            <strong>「どうしてルート（\(\sqrt{\phantom{x}}\)）が出てくるの？」への答え：</strong><br>
+            面積が \(ab\) の正方形を作ったとき、その<strong>一辺の長さは「2乗して \(ab\) になる数」＝ \(\sqrt{ab}\)</strong> だからです！<br>
+            たとえば面積が 16 の正方形の一辺は \(\sqrt{16} = 4\)。これで「一辺 4（相乗平均）」と「一辺 5（相加平均）」を長さどうしで比べられます！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: 利用方法＆確認問題 ==================== -->
+    <section id="step-4" class="step-panel hidden space-y-6">
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 5：利用方法と最後の問いかけ）</p>
+            <p>相加相乗平均の使い方は大きく2パターン（①和が一定→積の最大、②積が一定→和の最小）です。最後に「たて＋横が14cmなら最大面積は？」「6.9×7.1でも超えられないのはなぜ？」と問いかけ、「7からずれると、そのずれの2乗だけ面積が減る」と生徒が自分の言葉で言えれば大成功です！</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-bold mb-3">
+          <span>STEP 5</span>
+          <span>実践！どう使うの？</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          相加相乗平均の「2つの利用方法」と確認チャレンジ
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          相加相乗平均は<strong>「最大値・最小値」をあっという間に求める最強ツール</strong>です！（※使う条件は <strong>\(a &gt; 0,\ b &gt; 0\)</strong>：長方形の辺なのでプラスの数！）
+        </p>
+      </div>
+
+      <!-- 2つの利用パターン -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- パターン①：和が一定 → 積の最大 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">利用法①：足し算が一定 → 掛け算の最大値</div>
+          <h3 class="text-lg font-bold text-slate-900">「たて＋横 ＝ 14 cm」の最大面積は？</h3>
+          <p class="text-sm text-slate-600">
+            周りの長さが決まっている（\(a + b = 14\)）とき、面積 \(ab\) の最大値を求めます。
+          </p>
+          <div class="bg-slate-900 text-emerald-300 rounded-xl p-4 text-sm sm:text-base space-y-2">
+            <div>\(\sqrt{ab} \le \dfrac{a+b}{2} = \dfrac{14}{2} = 7\)</div>
+            <div>両辺を2乗すると： <strong class="text-amber-300">\(ab \le 49\)</strong></div>
+            <div class="text-slate-400 font-sans text-xs pt-1">→ 最大値は 49 cm²（\(a = b = 7\) の正方形のとき！）</div>
+          </div>
+
+          <!-- 確認ステップ：6.9 × 7.1 の問いかけ -->
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+            <p class="text-sm font-bold text-amber-950">🤔 考えてみよう：「6.9 cm × 7.1 cm」でも 49 を超えられないのはなぜ？</p>
+            <button onclick="toggleReveal('s5-ans-14')" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+              💡 自分の言葉と比べてみる
+            </button>
+            <div id="s5-ans-14" class="hidden text-xs sm:text-sm text-amber-950 bg-white p-3 rounded-lg border border-amber-200 leading-relaxed">
+              <strong>答え：</strong> 7 から \(0.1\) ずれると、面積は \((7 - 0.1)(7 + 0.1) = 49 - 0.1^2 = 48.99\) になり、<strong>「ずれの2乗（\(0.01\)）」だけ必ず減ってしまう</strong>から！ずれが 0 の正方形（7×7）が一番広いのです。
+            </div>
+          </div>
+        </div>
+
+        <!-- パターン②：積が一定 → 和の最小（高校数学の超頻出！） -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">利用法②：掛け算が一定 → 足し算の最小値（テスト頻出！）</div>
+          <h3 class="text-lg font-bold text-slate-900">
+            <span class="text-violet-700">\(x + \dfrac{9}{x}\)</span>（\(x &gt; 0\)）の最小値シミュレーター
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600">
+            たて \(x\)、横 \(\dfrac{9}{x}\) の長方形と考えると、<strong>面積はいつも \(x \times \dfrac{9}{x} = 9\)（一定）</strong>！面積が9のとき、周りの長さが一番短いのも「正方形（3×3）」です！
+          </p>
+
+          <!-- インタラクティブ x スライダー -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex justify-between items-center text-sm font-bold">
+              <span>\(x =\) <span id="s5-x-val" class="font-mono text-violet-700">1.0</span> のとき</span>
+              <span class="text-xs text-slate-600">\(\dfrac{9}{x} =\) <span id="s5-inv-val" class="font-mono font-bold">9.00</span></span>
+            </div>
+            <input type="range" id="s5-x-slider" min="0.5" max="9" step="0.1" value="1.0" oninput="updateStep5Sim()" class="w-full accent-violet-600 cursor-pointer">
+            <div class="flex gap-1.5">
+              <button onclick="setStep5X(1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold hover:bg-violet-50">x=1</button>
+              <button onclick="setStep5X(2)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold hover:bg-violet-50">x=2</button>
+              <button onclick="setStep5X(3)" class="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-mono font-bold hover:bg-emerald-200">x=3（最小★）</button>
+              <button onclick="setStep5X(6)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold hover:bg-violet-50">x=6</button>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-3.5 text-white flex items-center justify-between">
+              <div>
+                <div class="text-xs text-slate-400 font-sans">和（\(x + \frac{9}{x}\)）の値</div>
+                <div id="s5-sum-val" class="text-2xl font-mono font-black text-amber-300">10.00</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-slate-400 font-sans">公式の下限 \(2\sqrt{x \cdot \frac{9}{x}}\)</div>
+                <div class="text-lg font-bold text-emerald-400">\(\ge 6\)</div>
+              </div>
+            </div>
+            <div id="s5-x-msg" class="text-xs font-bold text-center py-1.5 px-3 rounded-lg"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 理解度チェッククイズ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🏆</span> まとめ理解度チェック（全3問）
+          </h3>
+          <span id="quiz-score-badge" class="text-xs sm:text-sm font-bold bg-violet-50 text-violet-700 px-3 py-1 rounded-full">スコア: 0 / 3</span>
+        </div>
+        <div id="quiz-container" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ページ下部ナビゲーション ==================== -->
+    <div class="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
+      <button id="prev-step-btn" onclick="changeStep(-1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        ← 前のステップへ
+      </button>
+      <span id="step-indicator-text" class="text-xs sm:text-sm font-bold text-slate-500">1 / 5</span>
+      <button id="next-step-btn" onclick="changeStep(1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-violet-600 hover:bg-violet-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+        次のステップへ →
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // =========================================================================
+    // 0. KaTeX 数式レンダリング用ヘルパー
+    // =========================================================================
+    function renderMath(el = document.body) {
+      try {
+        if (typeof renderMathInElement === 'function' && el) {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: '\\(', right: '\\)', display: false },
+              { left: '\\[', right: '\\]', display: true }
+            ],
+            throwOnError: false
+          });
+        }
+      } catch (e) {
+        console.error('KaTeX render error:', e);
+      }
+    }
+
+    // =========================================================================
+    // 1. ナビゲーション・共通UI
+    // =========================================================================
+    let currentStep = 0;
+    const totalSteps = 5;
+    let teacherMode = false;
+
+    function goToStep(stepIdx) {
+      if (stepIdx < 0 || stepIdx >= totalSteps) return;
+      currentStep = stepIdx;
+
+      document.querySelectorAll('.step-panel').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== currentStep);
+      });
+
+      document.querySelectorAll('.step-tab').forEach((tab) => {
+        const idx = Number(tab.dataset.step);
+        const badge = tab.querySelector('.step-badge');
+        if (idx === currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-violet-600 text-white shadow-sm';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-white/20 text-white';
+        } else if (idx < currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-violet-50 text-violet-700 hover:bg-violet-100';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-violet-200 text-violet-800';
+        } else {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:bg-slate-200/70';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600';
+        }
+      });
+
+      document.getElementById('prev-step-btn').disabled = currentStep === 0;
+      document.getElementById('next-step-btn').disabled = currentStep === totalSteps - 1;
+      document.getElementById('step-indicator-text').textContent = `${currentStep + 1} / ${totalSteps}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function toggleTeacherMode() {
+      teacherMode = !teacherMode;
+      const btn = document.getElementById('toggle-teacher-btn');
+      const label = document.getElementById('teacher-btn-label');
+      document.querySelectorAll('.teacher-note').forEach(n => n.classList.toggle('hidden', !teacherMode));
+      if (teacherMode) {
+        label.textContent = '先生用メモ: ON';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5';
+      } else {
+        label.textContent = '先生用メモ: OFF';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5';
+      }
+    }
+
+    function toggleReveal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    // =========================================================================
+    // 2. STEP 0: 周り20cmの長方形シミュレーター
+    // =========================================================================
+    function setStep1Height(h) {
+      document.getElementById('s1-slider').value = h;
+      updateStep1();
+    }
+
+    function updateStep1() {
+      const h = parseInt(document.getElementById('s1-slider').value, 10);
+      const w = 10 - h;
+      const area = h * w;
+      const isMax = h === 5;
+
+      document.getElementById('s1-h-label').textContent = h;
+      document.getElementById('s1-w-label').textContent = w;
+
+      // SVG方眼の描画（10×10グリッド上に h×w の長方形を描画）
+      const svg = document.getElementById('s1-svg');
+      const cell = 28;
+      const ox = 24;
+      const oy = 20;
+      let html = '';
+
+      // 背景方眼（9×9）
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const inRect = r < h && c < w;
+          const fill = inRect ? (isMax ? '#fde68a' : '#ddd6fe') : '#ffffff';
+          const stroke = inRect ? (isMax ? '#d97706' : '#7c3aed') : '#e2e8f0';
+          html += `<rect x="${ox + c * cell}" y="${oy + r * cell}" width="${cell}" height="${cell}" fill="${fill}" stroke="${stroke}" stroke-width="${inRect ? 1.5 : 1}" />`;
+        }
+      }
+
+      // 外枠ハイライト
+      html += `<rect x="${ox}" y="${oy}" width="${w * cell}" height="${h * cell}" fill="none" stroke="${isMax ? '#b45309' : '#4f46e5'}" stroke-width="3" rx="2" />`;
+
+      // 寸法ラベル
+      html += `<text x="${ox + (w * cell) / 2}" y="${oy + h * cell + 20}" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">横 ${w} cm</text>`;
+      html += `<text x="${ox - 8}" y="${oy + (h * cell) / 2 + 4}" text-anchor="end" font-size="13" font-weight="700" fill="#6d28d9">${h}</text>`;
+      html += `<text x="${ox + (w * cell) / 2}" y="${oy + (h * cell) / 2 + 6}" text-anchor="middle" font-size="16" font-weight="900" fill="${isMax ? '#92400e' : '#312e81'}">${area} cm²</text>`;
+
+      svg.innerHTML = html;
+
+      // 面積バッジ
+      const badge = document.getElementById('s1-area-badge');
+      if (isMax) {
+        badge.className = 'mt-3 px-4 py-2 rounded-xl font-bold text-sm sm:text-base bg-amber-100 text-amber-900 border-2 border-amber-400 pop-anim';
+        badge.textContent = `🎉 正方形（5×5）で最大面積 25 cm²！`;
+      } else {
+        badge.className = 'mt-3 px-4 py-2 rounded-xl font-bold text-sm sm:text-base bg-violet-100 text-violet-900 border border-violet-300';
+        badge.textContent = `面積：${h} × ${w} = ${area} cm²（最大まであと ${25 - area} cm²）`;
+      }
+
+      // 表の更新（1×9 〜 5×5）
+      const tbody = document.getElementById('s1-table-body');
+      const rows = [
+        [1, 9], [2, 8], [3, 7], [4, 6], [5, 5]
+      ];
+      const matchH = Math.min(h, w);
+      tbody.innerHTML = rows.map(([rh, rw]) => {
+        const active = rh === matchH;
+        const rowClass = active
+          ? (rh === 5 ? 'bg-amber-50 font-bold text-amber-900' : 'bg-violet-50 font-bold text-violet-900')
+          : 'text-slate-700 hover:bg-slate-50 cursor-pointer';
+        return `
+          <tr onclick="setStep1Height(${rh})" class="${rowClass} transition cursor-pointer">
+            <td class="px-4 py-2.5">${rh} cm × ${rw} cm ${rh === 5 ? '★' : ''}</td>
+            <td class="px-4 py-2.5 text-slate-500">20 cm</td>
+            <td class="px-4 py-2.5 text-right">${rh * rw} cm²</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 3. STEP 1: 4×6 vs 5×5 方眼色分けシミュレーター
+    // =========================================================================
+    let gridStep = 0;
+
+    function nextGridStep() {
+      setGridStep((gridStep + 1) % 3);
+    }
+
+    function setGridStep(step) {
+      gridStep = step;
+
+      // ボタンスタイル
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById(`gstep-btn-${i}`);
+        if (i === step) {
+          btn.className = 'py-3 px-4 rounded-xl font-bold text-sm border-2 border-violet-600 bg-violet-600 text-white shadow-sm transition text-left';
+        } else {
+          btn.className = 'py-3 px-4 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition text-left';
+        }
+      }
+
+      // SVG描画（6列 × 5行、上段 r=0 が新しく足す5マス、r=1..4 が元の4行）
+      const svg = document.getElementById('s2-svg');
+      const cell = 42;
+      const ox = 36;
+      const oy = 24;
+      let html = '';
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 6; c++) {
+          let fill = '#f8fafc';
+          let stroke = '#e2e8f0';
+          let label = '';
+          let opacity = 1;
+
+          const isCommon = r >= 1 && c <= 4;     // 4×5 = 20マス
+          const isRemoveCol = r >= 1 && c === 5; // 右の1列（4マス）
+          const isAddRow = r === 0 && c <= 4;    // 上の1段（5マス）
+
+          if (isCommon) {
+            fill = '#c7d2fe';
+            stroke = '#6366f1';
+          } else if (isRemoveCol) {
+            if (step === 0) {
+              fill = '#c7d2fe';
+              stroke = '#6366f1';
+            } else if (step === 1) {
+              fill = '#fecdd3';
+              stroke = '#e11d48';
+              label = '-1';
+            } else {
+              fill = '#fff1f2';
+              stroke = '#fda4af';
+              opacity = 0.35;
+            }
+          } else if (isAddRow) {
+            if (step === 2) {
+              fill = '#a7f3d0';
+              stroke = '#059669';
+              label = '+1';
+            } else {
+              fill = '#f8fafc';
+              stroke = '#e2e8f0';
+            }
+          } else {
+            // 右上の角（r=0, c=5）は未使用
+            continue;
+          }
+
+          html += `<rect x="${ox + c * cell}" y="${oy + r * cell}" width="${cell}" height="${cell}" fill="${fill}" stroke="${stroke}" stroke-width="2" opacity="${opacity}" class="grid-cell" />`;
+          if (label) {
+            const textColor = label === '-1' ? '#be123c' : '#047857';
+            html += `<text x="${ox + c * cell + cell / 2}" y="${oy + r * cell + cell / 2 + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="${textColor}">${label}</text>`;
+          }
+        }
+      }
+
+      // 現在の形の外枠
+      if (step === 0) {
+        html += `<rect x="${ox}" y="${oy + cell}" width="${6 * cell}" height="${4 * cell}" fill="none" stroke="#312e81" stroke-width="3.5" />`;
+        html += `<text x="${ox + 3 * cell}" y="${oy + 5 * cell + 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#312e81">横 6 マス × たて 4 マス ＝ 24 マス</text>`;
+      } else if (step === 1) {
+        html += `<rect x="${ox}" y="${oy + cell}" width="${5 * cell}" height="${4 * cell}" fill="none" stroke="#312e81" stroke-width="3" />`;
+        html += `<rect x="${ox + 5 * cell}" y="${oy + cell}" width="${cell}" height="${4 * cell}" fill="none" stroke="#e11d48" stroke-width="3" stroke-dasharray="6,4" />`;
+        html += `<text x="${ox + 3 * cell}" y="${oy + 5 * cell + 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">右の1列（たて4マス）を取る → 残り 20 マス</text>`;
+      } else {
+        html += `<rect x="${ox}" y="${oy}" width="${5 * cell}" height="${5 * cell}" fill="none" stroke="#047857" stroke-width="3.5" />`;
+        html += `<text x="${ox + 2.5 * cell}" y="${oy + 5 * cell + 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">上に1段（横5マス）を足す → 5×5 ＝ 25 マス！</text>`;
+      }
+
+      svg.innerHTML = html;
+
+      // 解説と式表示の更新
+      const expBox = document.getElementById('s2-explain-box');
+      const mEl = document.getElementById('s2-calc-minus');
+      const pEl = document.getElementById('s2-calc-plus');
+      const rEl = document.getElementById('s2-calc-res');
+      const nEl = document.getElementById('s2-calc-note');
+
+      if (step === 0) {
+        expBox.className = 'rounded-2xl p-5 border-2 border-indigo-200 bg-indigo-50/70 space-y-2';
+        expBox.innerHTML = `
+          <div class="font-bold text-indigo-950 text-base">① 元の長方形（たて4マス × 横6マス ＝ 24マス）</div>
+          <p class="text-sm text-indigo-900">ここから「横を1マス短くして、たてを1マス長く」してみましょう。本当に面積は増えるのかな？</p>
+        `;
+        mEl.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-500';
+        pEl.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-500';
+        rEl.textContent = '24';
+        nEl.textContent = 'スタート時点の面積は 24 マスです。';
+      } else if (step === 1) {
+        expBox.className = 'rounded-2xl p-5 border-2 border-rose-300 bg-rose-50/80 space-y-2 pop-anim';
+        expBox.innerHTML = `
+          <div class="font-bold text-rose-950 text-base">② 右の1列を切り取る（−4マス）</div>
+          <p class="text-sm text-rose-900">たてが 4 マスなので、右の1列を取ると <strong>4マス減って</strong>、残りは横5×たて4（20マス）になります。</p>
+        `;
+        mEl.className = 'px-2 py-0.5 rounded bg-rose-600 text-white';
+        pEl.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-500';
+        rEl.textContent = '20';
+        nEl.textContent = '取るのは「短いほうの辺（4マス）」ぶんだけ！';
+      } else {
+        expBox.className = 'rounded-2xl p-5 border-2 border-emerald-300 bg-emerald-50/80 space-y-2 pop-anim';
+        expBox.innerHTML = `
+          <div class="font-bold text-emerald-950 text-base">③ 上に1段を足す（＋5マス）→ 差し引き ＋1マス！</div>
+          <p class="text-sm text-emerald-900">残った横5マスの上に1段足すと <strong>5マス増えます</strong>！<br>「4マス減って、5マス増えた」ので、差し引き <strong>＋1マス（25マス）</strong> になったのです！</p>
+        `;
+        mEl.className = 'px-2 py-0.5 rounded bg-rose-500/30 text-rose-300';
+        pEl.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white';
+        rEl.textContent = '25';
+        nEl.textContent = '🎉 減るより増える方が大きいから、正方形に近づくほど広くなる！';
+      }
+    }
+
+    // =========================================================================
+    // 4. STEP 2: ずれ d シミュレーター (5-d)(5+d) = 25 - d^2
+    // =========================================================================
+    function setDValue(d) {
+      document.getElementById('s3-slider').value = d;
+      updateStep3();
+    }
+
+    function updateStep3() {
+      const d = parseFloat(document.getElementById('s3-slider').value);
+      const h = 5 - d;
+      const w = 5 + d;
+      const d2 = d * d;
+      const area = 25 - d2;
+
+      document.getElementById('s3-d-val').textContent = d.toFixed(2);
+      document.getElementById('s3-h-val').textContent = h.toFixed(2);
+      document.getElementById('s3-w-val').textContent = w.toFixed(2);
+
+      document.getElementById('s3-eq-h').textContent = h.toFixed(2);
+      document.getElementById('s3-eq-w').textContent = w.toFixed(2);
+      document.getElementById('s3-eq-d').textContent = d.toFixed(2);
+      document.getElementById('s3-eq-d2').textContent = d2.toFixed(4);
+      document.getElementById('s3-eq-area').textContent = area.toFixed(4);
+
+      // SVG描画：5×5正方形と (5-d)×(5+d)長方形の比較
+      const svg = document.getElementById('s3-svg');
+      const scale = 30; // 1cm = 30px
+      const ox = 36;
+      const oy = 32;
+      const s5 = 5 * scale;
+      const sh = h * scale;
+      const sd = d * scale;
+
+      let html = '';
+
+      // 共通部分 (5-d) × 5（下側）
+      html += `<rect x="${ox}" y="${oy + sd}" width="${s5}" height="${sh}" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5" />`;
+
+      if (d > 0.001) {
+        // 減った部分のうち、増えた部分と同じ面積 d × (5-d)（左上の帯）
+        html += `<rect x="${ox}" y="${oy}" width="${sh}" height="${sd}" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4,2" />`;
+        // まるまる損した d × d の正方形（右上）
+        html += `<rect x="${ox + sh}" y="${oy}" width="${sd}" height="${sd}" fill="#f43f5e" stroke="#9f1239" stroke-width="2" />`;
+        if (sd >= 22) {
+          html += `<text x="${ox + sh + sd / 2}" y="${oy + sd / 2 + 4}" text-anchor="middle" font-size="11" font-weight="900" fill="#ffffff">−d²</text>`;
+        }
+        // 右に増えた部分 (5-d) × d
+        html += `<rect x="${ox + s5}" y="${oy + sd}" width="${sd}" height="${sh}" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5" />`;
+      }
+
+      // 元の5×5正方形の点線枠
+      html += `<rect x="${ox}" y="${oy}" width="${s5}" height="${s5}" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5,4" />`;
+      // 新しい長方形 (5-d)×(5+d) の実線枠
+      html += `<rect x="${ox}" y="${oy + sd}" width="${(5 + d) * scale}" height="${sh}" fill="none" stroke="#4f46e5" stroke-width="3" />`;
+
+      // ラベル
+      html += `<text x="${ox + ((5 + d) * scale) / 2}" y="${oy + s5 + 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">横 5 + d = ${w.toFixed(2)} cm</text>`;
+      html += `<text x="${ox - 8}" y="${oy + sd + sh / 2 + 4}" text-anchor="end" font-size="12" font-weight="700" fill="#6d28d9">${h.toFixed(2)}</text>`;
+      html += `<text x="${ox + s5 / 2}" y="${oy - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">点線：5×5の正方形（面積 25）</text>`;
+
+      svg.innerHTML = html;
+
+      // 解説ボックス
+      const box = document.getElementById('s3-summary-box');
+      if (d === 0) {
+        box.className = 'rounded-2xl p-4 border-2 border-emerald-300 bg-emerald-50 text-emerald-950 text-sm leading-relaxed pop-anim';
+        box.innerHTML = `🎉 <strong>ずれ \\(d = 0\\) のときだけ、面積は最大の 25 cm²！</strong><br>少しでもずれると \\(d^2\\) がプラスになり、25 から引かれてしまいます。`;
+      } else {
+        box.className = 'rounded-2xl p-4 border-2 border-rose-200 bg-rose-50 text-rose-950 text-sm leading-relaxed';
+        box.innerHTML = `📉 5 cm から <strong>${d.toFixed(2)} cm</strong> ずれたため、面積は 25 から <strong>ずれの2乗（${d2.toFixed(4)} cm²）</strong>だけ減って <strong>${area.toFixed(4)} cm²</strong> になりました！<br>どんなに小さい小数でも、\\(d^2 &gt; 0\\) なので絶対に 25 は超えられません！`;
+      }
+      renderMath(box);
+    }
+
+    // =========================================================================
+    // 5. STEP 3: 公式の正体（3つの図形比較シミュレーター）
+    // =========================================================================
+    function setAB(a, b) {
+      document.getElementById('s4-a').value = a;
+      document.getElementById('s4-b').value = b;
+      updateStep4();
+    }
+
+    function updateStep4() {
+      const a = parseFloat(document.getElementById('s4-a').value);
+      const b = parseFloat(document.getElementById('s4-b').value);
+      const am = (a + b) / 2;
+      const area = a * b;
+      const gm = Math.sqrt(area);
+      const isEqual = Math.abs(a - b) < 0.001;
+
+      document.getElementById('s4-a-val').textContent = a.toFixed(1);
+      document.getElementById('s4-b-val').textContent = b.toFixed(1);
+
+      document.getElementById('s4-orig-dim').textContent = `たて ${a.toFixed(1)} × 横 ${b.toFixed(1)}`;
+      document.getElementById('s4-orig-sum').textContent = (a + b).toFixed(1);
+      document.getElementById('s4-orig-area').textContent = area.toFixed(2);
+
+      document.getElementById('s4-gm-val').textContent = gm.toFixed(2);
+      document.getElementById('s4-gm-area').textContent = area.toFixed(2);
+
+      document.getElementById('s4-am-val').textContent = am.toFixed(2);
+      document.getElementById('s4-am-area').textContent = (am * am).toFixed(2);
+
+      // 同じスケール（最大10 → 130px）で3つの図形を描画
+      const sc = 13;
+      const drawRectSvg = (svgId, wVal, hVal, fill, stroke, label) => {
+        const svg = document.getElementById(svgId);
+        const wPx = wVal * sc;
+        const hPx = hVal * sc;
+        const x = (180 - wPx) / 2;
+        const y = (180 - hPx) / 2;
+        svg.innerHTML = `
+          <rect x="${x}" y="${y}" width="${wPx}" height="${hPx}" fill="${fill}" stroke="${stroke}" stroke-width="3" rx="4" />
+          <text x="90" y="${y + hPx + 18}" text-anchor="middle" font-size="12" font-weight="700" fill="${stroke}">${label}</text>
+        `;
+      };
+
+      drawRectSvg('s4-svg-orig', b, a, '#e2e8f0', '#475569', `${b.toFixed(1)} × ${a.toFixed(1)}`);
+      drawRectSvg('s4-svg-gm', gm, gm, '#a7f3d0', '#059669', `辺 ${gm.toFixed(2)}`);
+      drawRectSvg('s4-svg-am', am, am, '#ddd6fe', '#6d28d9', `辺 ${am.toFixed(2)}`);
+
+      const verdict = document.getElementById('s4-verdict');
+      if (isEqual) {
+        verdict.className = 'rounded-2xl p-4 border-2 border-amber-400 bg-amber-50 text-amber-950 text-center font-bold text-sm sm:text-base pop-anim';
+        verdict.innerHTML = `✨ <strong>等号成立（\\(a = b = ${a.toFixed(1)}\\)）！</strong> 元の長方形がすでに正方形なので、相乗平均（${gm.toFixed(2)}）＝ 相加平均（${am.toFixed(2)}）がピタッと一致しました！`;
+      } else {
+        verdict.className = 'rounded-2xl p-4 border-2 border-violet-200 bg-violet-50 text-violet-950 text-center font-bold text-sm sm:text-base';
+        verdict.innerHTML = `相乗平均 <span class="font-mono text-emerald-700">${gm.toFixed(2)}</span> ＜ 相加平均 <span class="font-mono text-violet-700">${am.toFixed(2)}</span>（周りが同じ正方形のほうが一辺が ${(am - gm).toFixed(2)} 長い！）`;
+      }
+      renderMath(verdict);
+    }
+
+    // =========================================================================
+    // 6. STEP 4: 利用法②シミュレーター（x + 9/x）＆ まとめクイズ
+    // =========================================================================
+    function setStep5X(val) {
+      document.getElementById('s5-x-slider').value = val;
+      updateStep5Sim();
+    }
+
+    function updateStep5Sim() {
+      const x = parseFloat(document.getElementById('s5-x-slider').value);
+      const inv = 9 / x;
+      const sum = x + inv;
+      const isMin = Math.abs(x - 3) < 0.05;
+
+      document.getElementById('s5-x-val').textContent = x.toFixed(1);
+      document.getElementById('s5-inv-val').textContent = inv.toFixed(2);
+      document.getElementById('s5-sum-val').textContent = sum.toFixed(2);
+
+      const msg = document.getElementById('s5-x-msg');
+      if (isMin) {
+        msg.className = 'text-xs font-bold text-center py-2 px-3 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 pop-anim';
+        msg.innerHTML = '🎉 \\(x = \\frac{9}{x} = 3\\)（3×3の正方形！）のとき、和が最小値 6 になります！';
+      } else {
+        msg.className = 'text-xs font-bold text-center py-2 px-3 rounded-lg bg-slate-200/70 text-slate-700';
+        msg.innerHTML = `\\(x\\) と \\(\\frac{9}{x}\\) が違う値（細長い長方形）なので、和は 6 より大きく（${sum.toFixed(2)}）なります。`;
+      }
+      renderMath(msg);
+    }
+
+    // 確認クイズ
+    const quizzes = [
+      {
+        q: 'Q1. 相乗平均 \\(\\sqrt{ab}\\) は、図形でいうと何の長さ？',
+        options: ['元の長方形と「面積が同じ」正方形の一辺', '元の長方形と「周りの長さが同じ」正方形の一辺', '長方形の対角線の長さ'],
+        answer: 0,
+        explain: '面積が \\(ab\\) の正方形の一辺だから \\(\\sqrt{ab}\\)（ルート）が出てきます！相加平均 \\(\\dfrac{a+b}{2}\\) が「周りの長さが同じ正方形の一辺」です。'
+      },
+      {
+        q: 'Q2. たて＋横＝14 cm の長方形で、6.9 cm × 7.1 cm の面積は 7×7（49）よりいくつ小さい？',
+        options: ['0.1 cm² 小さい', '0.01 cm² 小さい', '同じ 49 cm²'],
+        answer: 1,
+        explain: '7 からのずれ \\(d = 0.1\\) の2乗（\\(0.1^2 = 0.01\\)）だけ小さくなり、48.99 cm² になります！'
+      },
+      {
+        q: 'Q3. 相加相乗平均の不等式で等号（＝）が成り立つのはどんなとき？',
+        options: ['\\(a + b = 10\\) のとき', '\\(a = b\\)（元の長方形が正方形）のとき', '\\(a = 0\\) のとき'],
+        answer: 1,
+        explain: '元の長方形がすでに正方形（\\(a = b\\)）のとき、2つの正方形が一致して等号が成り立ちます！'
+      }
+    ];
+    const quizAnswered = [false, false, false];
+    let quizScore = 0;
+
+    function renderQuizzes() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      quizzes.forEach((quiz, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3';
+        card.innerHTML = `
+          <p class="font-bold text-slate-900 text-sm sm:text-base">${quiz.q}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="q-opts-${qIdx}"></div>
+          <div id="q-fb-${qIdx}" class="hidden text-xs sm:text-sm p-3 rounded-xl font-medium"></div>
+        `;
+        container.appendChild(card);
+
+        const optsDiv = card.querySelector(`#q-opts-${qIdx}`);
+        quiz.options.forEach((opt, oIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'py-2.5 px-3.5 rounded-xl bg-white border border-slate-300 hover:bg-violet-50 hover:border-violet-300 text-slate-800 font-bold text-xs sm:text-sm transition text-left';
+          btn.innerHTML = opt;
+          btn.onclick = () => checkQuiz(qIdx, oIdx);
+          optsDiv.appendChild(btn);
+        });
+      });
+      renderMath(container);
+    }
+
+    function checkQuiz(qIdx, oIdx) {
+      if (quizAnswered[qIdx]) return;
+      quizAnswered[qIdx] = true;
+      const quiz = quizzes[qIdx];
+      const fb = document.getElementById(`q-fb-${qIdx}`);
+      const opts = document.getElementById(`q-opts-${qIdx}`).querySelectorAll('button');
+
+      opts.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === quiz.answer) {
+          btn.className = 'py-2.5 px-3.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm border border-emerald-600 text-left';
+        } else if (idx === oIdx) {
+          btn.className = 'py-2.5 px-3.5 rounded-xl bg-rose-500 text-white font-bold text-xs sm:text-sm border border-rose-500 text-left';
+        } else {
+          btn.className = 'py-2.5 px-3.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs sm:text-sm border border-slate-200 text-left';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (oIdx === quiz.answer) {
+        quizScore++;
+        document.getElementById('quiz-score-badge').textContent = `スコア: ${quizScore} / ${quizzes.length}`;
+        fb.className = 'text-xs sm:text-sm p-3 rounded-xl font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `🎉 <strong>正解！</strong> ${quiz.explain}`;
+      } else {
+        fb.className = 'text-xs sm:text-sm p-3 rounded-xl font-medium bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `💡 <strong>おしい！</strong> ${quiz.explain}`;
+      }
+      renderMath(fb);
+    }
+
+    // =========================================================================
+    // 7. 初期化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      goToStep(0);
+      updateStep1();
+      setGridStep(0);
+      updateStep3();
+      updateStep4();
+      updateStep5Sim();
+      renderQuizzes();
+      renderMath(document.body);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>情報Ⅰ 体験ラボ｜40分授業＆自習復習インタラクティブ教材</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+    .font-en {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      70% { transform: scale(1.01); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25%, 75% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/40 to-emerald-50/30">
+
+  <!-- =========================================================
+       トップヘッダー（授業タイマー切替＆生徒ステータス）
+  ========================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- タイトル -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center font-black text-base shadow-md shadow-indigo-200">
+          情報Ⅰ
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-black text-slate-800 leading-tight">文化祭プロジェクトで学ぶ！情報Ⅰ 体験ラボ</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">40分授業デモ＆スマホ自習復習対応（表現・管理・セキュリティ・2進法）</p>
+        </div>
+      </div>
+
+      <!-- 右側コントロール群 -->
+      <div class="flex items-center gap-2">
+        <!-- 先生・授業用タイムライン開閉ボタン -->
+        <button type="button" onclick="toggleTeacherBar()" id="btn-teacher-toggle" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center gap-1.5 active:scale-95">
+          <span>⏱️</span> <span>40分授業タイマー</span>
+        </button>
+
+        <!-- 生徒学習進捗バッジ -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+          <span class="text-xs font-black text-indigo-700" id="student-rank">Lv.1 見習い</span>
+          <span class="text-xs font-bold text-slate-500 font-en">|</span>
+          <span class="text-xs font-black text-emerald-700 font-en" id="quest-progress-badge">クエスト 0/20</span>
+        </div>
+
+        <!-- 効果音トグル -->
+        <button type="button" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95" title="効果音 ON/OFF">
+          <span id="sound-icon" class="text-sm">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 40分授業タイムライン＆タイマーバー（開閉式） -->
+    <div id="teacher-bar" class="hidden bg-slate-900 text-white border-t border-slate-700">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+        <!-- 40分授業配分ガイド -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto flex-1 text-xs">
+          <button type="button" onclick="switchStep(1)" class="text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            <div class="text-blue-400 font-black">0〜10分（導入・連絡）</div>
+            <div class="text-slate-200 font-bold truncate">Step1: メール・思考・パス</div>
+          </button>
+          <button type="button" onclick="switchStep(2)" class="text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            <div class="text-emerald-400 font-black">10〜20分（表現・分析）</div>
+            <div class="text-slate-200 font-bold truncate">Step2: 色・文字・グラフ</div>
+          </button>
+          <button type="button" onclick="switchStep(3)" class="text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            <div class="text-amber-400 font-black">20〜30分（安全・権利）</div>
+            <div class="text-slate-200 font-bold truncate">Step3: 暗号・著作権・個人</div>
+          </button>
+          <button type="button" onclick="switchStep(4)" class="text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            <div class="text-rose-400 font-black">30〜40分（演習・復習）</div>
+            <div class="text-slate-200 font-bold truncate">Step4: 2進法＆20問クエスト</div>
+          </button>
+        </div>
+
+        <!-- カウントダウンタイマー -->
+        <div class="flex items-center gap-2 bg-slate-800 px-3.5 py-2 rounded-2xl border border-slate-700 flex-shrink-0">
+          <span class="text-xs text-slate-400 font-bold">残り時間</span>
+          <span id="timer-display" class="text-xl font-black font-mono text-amber-400 w-16 text-center">40:00</span>
+          <button type="button" onclick="startTimer()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-black">開始</button>
+          <button type="button" onclick="pauseTimer()" class="px-2.5 py-1 rounded-lg bg-slate-600 hover:bg-slate-500 text-xs font-black">停止</button>
+          <button type="button" onclick="resetTimer()" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">40分戻す</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4ステップ・ミッションタブ -->
+    <nav class="max-w-6xl mx-auto px-3 sm:px-6 flex gap-1.5 overflow-x-auto py-2">
+      <button type="button" onclick="switchStep(1)" id="nav-step-1" class="step-tab flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition bg-indigo-600 text-white shadow-sm">
+        ① 文化祭連絡＆整理 (0-10分)
+      </button>
+      <button type="button" onclick="switchStep(2)" id="nav-step-2" class="step-tab flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+        ② PRデザイン＆データ分析 (10-20分)
+      </button>
+      <button type="button" onclick="switchStep(3)" id="nav-step-3" class="step-tab flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+        ③ 暗号・権利・SNS防衛 (20-30分)
+      </button>
+      <button type="button" onclick="switchStep(4)" id="nav-step-4" class="step-tab flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+        ④ 2進法＆定着クエスト20問 (30-40分/自習)
+      </button>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       メインコンテンツエリア
+  ========================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- ========================================================
+         STEP 1（0〜10分）：文化祭実行委員の連絡・資料整理ミッション
+    ========================================================= -->
+    <section id="step-view-1" class="space-y-6 animate-pop">
+      <!-- 導入ストーリーバナー -->
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
+        <div class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-black mb-2">STEP 1（目安：0〜10分）｜ 自分事ケース①</div>
+        <h2 class="text-lg sm:text-2xl font-black mb-1.5">🏫 もし君が「文化祭実行委員の広報リーダー」になったら？</h2>
+        <p class="text-xs sm:text-sm text-blue-100 leading-relaxed">
+          他校の生徒や地域の人50人に案内メールを一斉送信したり、共有パソコンのフォルダに会議資料を整理したりする場面を想像しよう。<strong>「ちょっとした知識不足」が「個人情報漏洩」や「ファイル行方不明」の大事故につながる</strong>ことを体験しよう！
+        </p>
+      </div>
+
+      <!-- 体験1-A: メール一斉送信「CC大炎上 vs BCC保護」＋ビジネスマナー体験 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-black">体験① 電子メールの宛先とマナー</span>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">✉️ 外部参加者50名への一斉案内メール実験</h3>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="setMailSim('CC')" id="btn-mail-cc" class="px-3.5 py-2 rounded-xl text-xs font-black bg-rose-600 text-white shadow-xs transition">
+              ❌ CCに入れて送信してみる
+            </button>
+            <button type="button" onclick="setMailSim('BCC')" id="btn-mail-bcc" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              ⭕ BCCに入れて送信してみる
+            </button>
+          </div>
+        </div>
+
+        <div id="mail-sim-box" class="rounded-2xl p-4 bg-rose-50 border-2 border-rose-300 space-y-3">
+          <!-- JSで動的描画 -->
+        </div>
+
+        <!-- 通知文・ビジネスメールの鉄則チェックカード -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm space-y-1">
+            <div class="font-black text-indigo-700">📌 1. 件名と冒頭のルール</div>
+            <p class="text-slate-700">件名は空欄NG！「【文化祭案内】当日スケジュール（〇〇高校・山田）」のように具体的に。本文冒頭に<strong>相手の宛名と自分の名乗り</strong>を書き、末尾に連絡先まとめた<strong>署名</strong>を入れる。</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm space-y-1">
+            <div class="font-black text-rose-700">🚫 2. 機種依存文字は使わない</div>
+            <p class="text-slate-700">丸数字（<strong>①②</strong>）、ローマ数字（<strong>ⅠⅡ</strong>）、<strong>㈱・℡</strong> などはOSが違うと「？」「〓」に文字化けする！必ず「(1)」「1.」「(株)」と書く。</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm space-y-1">
+            <div class="font-black text-emerald-700">📎 3. 添付ファイルと通知文構成</div>
+            <p class="text-slate-700">ファイルを<strong>添付</strong>したら必ず本文にその旨を記載！公式の通知文は上から<strong>「件名 → 前文（拝啓）→ 主文（さて）→ 末文（敬具）→ 別記（記〜以上）→ 後付け（連絡先）」</strong>の順に並べる。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 体験1-B: 階層型ディレクトリ＆絶対パス・相対パス探索機 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-purple-100 text-purple-800 text-xs font-black">体験② 階層構造とパス指定</span>
+          <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">📂 共有ドライブの「絶対パス」と「相対パス」クリック探索</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">同じファイル名「<code class="bg-slate-100 px-1 rounded font-mono">8月議事録.pdf</code>」が2つのフォルダにあるとき、コンピュータはどう区別する？ボタンを切り替えて道順を確かめよう！</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- ツリー図 -->
+          <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+            <svg viewBox="0 0 430 210" class="w-full h-auto" role="img" aria-label="文化祭共有フォルダ階層図">
+              <rect x="4" y="4" width="422" height="202" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+              <rect x="14" y="84" width="80" height="42" rx="7" fill="#1e293b"/>
+              <text x="54" y="102" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">共有ドライブ</text>
+              <text x="54" y="116" text-anchor="middle" font-size="10" font-weight="bold" fill="#93c5fd">(C:)</text>
+
+              <!-- ルートからの分岐線 -->
+              <path d="M94,105 L112,105 L112,54 L128,54" fill="none" stroke="#64748b" stroke-width="1.6"/>
+              <path d="M112,105 L112,156 L128,156" fill="none" stroke="#64748b" stroke-width="1.6"/>
+
+              <!-- 第1階層：生徒会 / 実行委員 -->
+              <rect x="128" y="37" width="68" height="34" rx="6" fill="#2563eb"/>
+              <text x="162" y="58" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#ffffff">生徒会</text>
+
+              <rect x="128" y="139" width="68" height="34" rx="6" fill="#059669"/>
+              <text x="162" y="160" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#ffffff">実行委員</text>
+
+              <!-- 第2階層への線 -->
+              <path d="M196,54 L210,54 L210,33 L224,33" fill="none" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M210,54 L210,76 L224,76" fill="none" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M196,156 L210,156 L210,135 L224,135" fill="none" stroke="#64748b" stroke-width="1.4"/>
+              <path d="M210,156 L210,178 L224,178" fill="none" stroke="#64748b" stroke-width="1.4"/>
+
+              <!-- 第2階層フォルダ -->
+              <rect x="224" y="19" width="58" height="28" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+              <text x="253" y="37" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e3a8a">会議録</text>
+
+              <rect x="224" y="62" width="58" height="28" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+              <text x="253" y="80" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e3a8a">企画書</text>
+
+              <rect x="224" y="121" width="58" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.2"/>
+              <text x="253" y="139" text-anchor="middle" font-size="10" font-weight="bold" fill="#065f46">会議録</text>
+
+              <rect x="224" y="164" width="58" height="28" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.2"/>
+              <text x="253" y="182" text-anchor="middle" font-size="10" font-weight="bold" fill="#065f46">企画書</text>
+
+              <!-- ファイルへの線 -->
+              <path d="M282,33 L296,33 L296,22 L310,22" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+              <path d="M296,33 L296,52 L310,52" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+              <path d="M282,135 L296,135 L296,124 L310,124" fill="none" stroke="#e11d48" stroke-width="1.6"/>
+              <path d="M296,135 L296,154 L310,154" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+
+              <!-- ファイル A, B, C, D -->
+              <rect x="310" y="10" width="108" height="24" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+              <text x="352" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e3a8a">8月議事録.pdf</text>
+              <rect x="396" y="13" width="18" height="18" rx="3" fill="#2563eb"/>
+              <text x="405" y="25" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">A</text>
+
+              <rect x="310" y="40" width="108" height="24" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+              <text x="352" y="55" text-anchor="middle" font-size="9" fill="#334155">9月議事録.pdf</text>
+              <rect x="396" y="43" width="18" height="18" rx="3" fill="#e2e8f0"/>
+              <text x="405" y="55" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1e293b">B</text>
+
+              <rect x="310" y="112" width="108" height="24" rx="4" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5"/>
+              <text x="352" y="127" text-anchor="middle" font-size="9" font-weight="bold" fill="#9f1239">8月議事録.pdf</text>
+              <rect x="396" y="115" width="18" height="18" rx="3" fill="#e11d48"/>
+              <text x="405" y="127" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">C</text>
+
+              <rect x="310" y="142" width="108" height="24" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+              <text x="352" y="157" text-anchor="middle" font-size="9" fill="#334155">9月議事録.pdf</text>
+              <rect x="396" y="145" width="18" height="18" rx="3" fill="#e2e8f0"/>
+              <text x="405" y="157" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1e293b">D</text>
+            </svg>
+          </div>
+
+          <!-- 右側操作パネル -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+              <div class="text-xs font-black text-slate-600">① 開きたい目的ファイルを選ぶ：</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="pl-t-A" onclick="setPathLabTarget('A')" class="pl-t-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700">A：生徒会の8月議事録</button>
+                <button type="button" id="pl-t-C" onclick="setPathLabTarget('C')" class="pl-t-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">C：実行委員の8月議事録</button>
+              </div>
+              <div class="text-xs font-black text-slate-600 pt-1">② 今開いているフォルダ（現在地）：</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" id="pl-c-root" onclick="setPathLabCurr('root')" class="pl-c-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700">C:¥ (ルート)</button>
+                <button type="button" id="pl-c-jikko" onclick="setPathLabCurr('jikko')" class="pl-c-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">C:¥実行委員</button>
+                <button type="button" id="pl-c-seitokai" onclick="setPathLabCurr('seitokai')" class="pl-c-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700">C:¥生徒会</button>
+              </div>
+            </div>
+
+            <div id="path-lab-result" class="bg-slate-900 text-white rounded-2xl p-3.5 text-xs sm:text-sm space-y-1.5">
+              <!-- JSで動的描画 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 体験1-C: 問題解決の3大思考ツール体験 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-black">体験③ 問題解決の3大思考ツール＆MECE</span>
+          <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">🧠 企画会議で使う3つの思考フレームワーク切替</h3>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="tt-9masu" onclick="setThinkTool('9masu')" class="px-3.5 py-2 rounded-xl text-xs font-black bg-indigo-600 text-white">① 9マスブロック（アイデア発散）</button>
+          <button type="button" id="tt-fish" onclick="setThinkTool('fish')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">② フィッシュボーン図（原因分析）</button>
+          <button type="button" id="tt-tree" onclick="setThinkTool('tree')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">③ ロジックツリー×MECE（論理分解）</button>
+        </div>
+
+        <div id="think-tool-box" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700">
+          <!-- JSで動的描画 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         STEP 2（10〜20分）：模擬店ポスター＆データ分析ラボ
+    ========================================================= -->
+    <section id="step-view-2" class="hidden space-y-6 animate-pop">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
+        <div class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-black mb-2">STEP 2（目安：10〜20分）｜ 自分事ケース②</div>
+        <h2 class="text-lg sm:text-2xl font-black mb-1.5">🎨 クラスの模擬店ポスター制作＆売上データ分析！</h2>
+        <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+          「遠くからでも読めるポスターの配色・文字サイズ」と、「アンケートや売上データから次の作戦を立てるグラフ選択・工程管理」を実際に動かして体感しよう！
+        </p>
+      </div>
+
+      <!-- 体験2-A: 色の三属性（明度差・彩度）＆ Webセーフカラー216色 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-black">体験④ 色の三属性とWebセーフカラー</span>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">🌈 遠くからでもパッと読める模擬店ポスター配色実験</h3>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="setColorDemo('bad')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+              ❌ 読みにくいNG配色
+            </button>
+            <button type="button" onclick="setColorDemo('good')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-indigo-600 text-white shadow-xs transition">
+              ✨ 読みやすい黄金配色
+            </button>
+          </div>
+        </div>
+
+        <div id="poster-preview-card" class="rounded-3xl p-6 text-center shadow-inner transition-all duration-300 bg-slate-900 text-white border-4 border-indigo-400">
+          <!-- JSで動的描画 -->
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="font-black text-indigo-800 mb-1">🎨 色の三属性 ＝「色相」「明度」「彩度」</div>
+            <p class="text-slate-700 leading-relaxed">
+              <strong>色相</strong>（赤・青などの色み）、<strong>明度</strong>（明るさ）、<strong>彩度</strong>（鮮やかさ）。文字の読みやすさを決める最大のカギは背景と文字の<strong>明度差</strong>！
+            </p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="font-black text-emerald-900 mb-1">💻 Webセーフカラー ＝ 216色（6×6×6）</div>
+            <p class="text-slate-700 leading-relaxed">
+              OSやモニター環境に関係なく共通で再現される<strong>216色</strong>。光の三原色（R・G・B）をそれぞれ6段階ずつ組み合わせた（6×6×6＝216通り）共通カラーパレット。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 体験2-B: フォント（等幅 vs プロポーショナル）＆ 行送り1.5倍ビューア -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-xs font-black">体験⑤ 書体（フォント）と行送りの黄金比</span>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">🔤 チラシや案内文が劇的に読みやすくなる「行送り 1.5倍」体験</h3>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="btn-ls-10" onclick="setLineSpacingDemo(1.0)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">
+              行送り 1.0倍（ぎゅうぎゅう）
+            </button>
+            <button type="button" id="btn-ls-15" onclick="setLineSpacingDemo(1.5)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-600 text-white">
+              行送り 1.5倍（読みやすい！）
+            </button>
+          </div>
+        </div>
+
+        <div id="ls-demo-box" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800" style="line-height: 1.5;">
+          2年3組の模擬店では、地元のさつまいもを使った特製大学いもを販売します。カリッと揚げたお芋に特製蜜をたっぷり絡め、仕上げに黒ごまをトッピングしました。お昼休みは混雑が予想されますので、ぜひ午前中のうちにお越しください！
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="font-black text-slate-800 mb-1">📏 等幅フォント vs プロポーショナルフォント</div>
+            <p class="text-slate-700 leading-relaxed">
+              ・<strong>等幅フォント：</strong>全文字の幅が一定（表の数値揃え・プログラム向き）。<br>
+              ・<strong>プロポーショナルフォント：</strong>「i」は狭く「W」は広く文字ごとに幅を調整（文章が読みやすい）。
+            </p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="font-black text-amber-900 mb-1">✒️ 明朝体とゴシック体 ／ HTMLとCSS</div>
+            <p class="text-slate-700 leading-relaxed">
+              長文には<strong>明朝体</strong>、見出し・看板には<strong>ゴシック体</strong>。Webページでは<strong>HTML</strong>が骨組みを作り、<strong>CSS</strong>（3文字）が色やレイアウトなどの装飾を行う！
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 体験2-C: 目的から選ぶ4種類の情報分析グラフ＆ガントチャート -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-teal-100 text-teal-800 text-xs font-black">体験⑥ データ分析グラフ4種＆工程管理表</span>
+          <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">📊 「何を知りたいか（目的）」で切り替える4つの分析グラフ</h3>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" id="cp-radar" onclick="setChartPurpose('radar')" class="p-2.5 rounded-xl text-xs font-black bg-teal-600 text-white text-left">
+            ① 複数項目のバランス<br><span class="text-[10px] opacity-85">→ レーダーチャート</span>
+          </button>
+          <button type="button" id="cp-scatter" onclick="setChartPurpose('scatter')" class="p-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left">
+            ② 2つのデータの相関<br><span class="text-[10px] opacity-85">→ 散布図</span>
+          </button>
+          <button type="button" id="cp-line" onclick="setChartPurpose('line')" class="p-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left">
+            ③ 時間経過の変化推移<br><span class="text-[10px] opacity-85">→ 折れ線グラフ</span>
+          </button>
+          <button type="button" id="cp-band" onclick="setChartPurpose('band')" class="p-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left">
+            ④ 全体100%の内訳割合<br><span class="text-[10px] opacity-85">→ 帯グラフ</span>
+          </button>
+        </div>
+
+        <div id="chart-purpose-box" class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <!-- JS描画（サンプルグラフSVG＋データ例＋解説） -->
+        </div>
+
+        <!-- ガントチャート図解サンプル -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm sm:text-base font-black text-indigo-900">📅 プロジェクト工程管理表 ＝「ガントチャート」のサンプル例</div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">文化祭模擬店 準備スケジュール</span>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-indigo-200 overflow-x-auto">
+            <svg viewBox="0 0 640 198" class="w-full min-w-[540px] h-auto" role="img" aria-label="文化祭模擬店ガントチャートサンプル図">
+              <rect x="2" y="2" width="636" height="194" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+              <!-- ヘッダー背景 -->
+              <rect x="2" y="2" width="636" height="30" rx="8" fill="#1e3a8a"/>
+              <rect x="2" y="20" width="636" height="12" fill="#1e3a8a"/>
+
+              <!-- ヘッダー文字（列ごとに中央・左揃え配置） -->
+              <text x="14" y="21" font-size="11" font-weight="bold" fill="#ffffff">作業項目（何を）</text>
+              <text x="206" y="21" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">担当（誰が）</text>
+
+              <!-- 日付ヘッダー（x=250から38px間隔で10列、各列中央に配置） -->
+              <text x="269" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/1</text>
+              <text x="307" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/2</text>
+              <text x="345" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/3</text>
+              <text x="383" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/4</text>
+              <text x="421" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/5</text>
+              <text x="459" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/6</text>
+              <text x="497" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/7</text>
+              <text x="535" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#93c5fd">9/8</text>
+              <text x="573" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#fde68a">9/9</text>
+              <text x="611" y="21" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#fda4af">9/10</text>
+
+              <!-- 縦グリッド線 -->
+              <line x1="162" y1="2" x2="162" y2="196" stroke="#cbd5e1" stroke-width="1"/>
+              <line x1="250" y1="2" x2="250" y2="196" stroke="#94a3b8" stroke-width="1.2"/>
+              <line x1="288" y1="32" x2="288" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="326" y1="32" x2="326" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="364" y1="32" x2="364" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="402" y1="32" x2="402" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="440" y1="32" x2="440" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="478" y1="32" x2="478" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="516" y1="32" x2="516" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="554" y1="32" x2="554" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="592" y1="32" x2="592" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+
+              <!-- 横区切り線（行高さ27px） -->
+              <line x1="2" y1="59" x2="638" y2="59" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="2" y1="86" x2="638" y2="86" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="2" y1="113" x2="638" y2="113" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="2" y1="140" x2="638" y2="140" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="2" y1="167" x2="638" y2="167" stroke="#e2e8f0" stroke-width="1"/>
+
+              <!-- タスク1（9/1〜9/2：2日間） -->
+              <text x="12" y="49" font-size="10.5" font-weight="bold" fill="#1e293b">① 企画・メニュー決定</text>
+              <text x="206" y="49" text-anchor="middle" font-size="10.5" fill="#475569">佐藤（班長）</text>
+              <rect x="253" y="38" width="70" height="15" rx="4" fill="#f59e0b"/>
+              <text x="288" y="49" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">2日間</text>
+
+              <!-- タスク2（9/3〜9/5：3日間） -->
+              <text x="12" y="76" font-size="10.5" font-weight="bold" fill="#1e293b">② ポスターデザイン</text>
+              <text x="206" y="76" text-anchor="middle" font-size="10.5" fill="#475569">鈴木（広報）</text>
+              <rect x="329" y="65" width="108" height="15" rx="4" fill="#10b981"/>
+              <text x="383" y="76" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">3日間</text>
+
+              <!-- タスク3（9/5〜9/7：3日間・並行作業） -->
+              <text x="12" y="103" font-size="10.5" font-weight="bold" fill="#1e293b">③ 材料の買い出し</text>
+              <text x="206" y="103" text-anchor="middle" font-size="10.5" fill="#475569">高橋（会計）</text>
+              <rect x="405" y="92" width="108" height="15" rx="4" fill="#0ea5e9"/>
+              <text x="459" y="103" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">3日間（並行）</text>
+
+              <!-- タスク4（9/8：1日） -->
+              <text x="12" y="130" font-size="10.5" font-weight="bold" fill="#1e293b">④ 試作・リハーサル</text>
+              <text x="206" y="130" text-anchor="middle" font-size="10.5" fill="#475569">全員</text>
+              <rect x="519" y="119" width="32" height="15" rx="4" fill="#6366f1"/>
+              <text x="535" y="130" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">1日</text>
+
+              <!-- タスク5（9/9：予備日） -->
+              <text x="12" y="157" font-size="10.5" font-weight="bold" fill="#b45309">⑤ 予備日（遅れ調整）</text>
+              <text x="206" y="157" text-anchor="middle" font-size="10.5" fill="#475569">全員</text>
+              <rect x="557" y="146" width="32" height="15" rx="4" fill="#94a3b8"/>
+              <text x="573" y="157" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">1日</text>
+
+              <!-- タスク6（9/10：本番） -->
+              <text x="12" y="184" font-size="10.5" font-weight="bold" fill="#be123c">⑥ 文化祭当日・開店！</text>
+              <text x="206" y="184" text-anchor="middle" font-size="10.5" fill="#475569">全員</text>
+              <rect x="595" y="173" width="32" height="15" rx="4" fill="#e11d48"/>
+              <text x="611" y="184" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">本番</text>
+            </svg>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            縦軸に<strong>「作業項目（何を）・担当者（誰が）」</strong>、横軸に<strong>「日付（いつまでに）」</strong>を並べ、横棒の長さで期間と進捗状況を一目で把握する表。締切前に<strong>予備日</strong>を入れておくのが遅延防止のコツ！
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         STEP 3（20〜30分）：SNS・暗号・権利防衛ミッション
+    ========================================================= -->
+    <section id="step-view-3" class="hidden space-y-6 animate-pop">
+      <div class="bg-gradient-to-r from-amber-600 to-orange-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
+        <div class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-black mb-2">STEP 3（目安：20〜30分）｜ 自分事ケース③</div>
+        <h2 class="text-lg sm:text-2xl font-black mb-1.5">🛡️ スマホ決済の暗号・SNSの著作権・個人情報を守れ！</h2>
+        <p class="text-xs sm:text-sm text-amber-100 leading-relaxed">
+          ネット通販でカード番号を送るときの暗号化や、文化祭ポスター・SNS投稿でうっかりやってしまいがちな著作権・個人情報トラブルをリアルなケースで判定しよう！
+        </p>
+      </div>
+
+      <!-- 体験3-A: 共通鍵暗号・公開鍵暗号・デジタル署名 鍵ペア実験室 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-black">体験⑦ 暗号化とデジタル署名の仕組み</span>
+          <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">🔐 誰のどの鍵を使う？3つの通信セキュリティモード切替</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="setStep3Crypto('sym')" id="s3-c-sym" class="py-2.5 px-3 rounded-xl text-xs font-black bg-blue-600 text-white">① 共通鍵暗号（秘密鍵暗号）</button>
+          <button type="button" onclick="setStep3Crypto('pub')" id="s3-c-pub" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">② 公開鍵暗号方式</button>
+          <button type="button" onclick="setStep3Crypto('sig')" id="s3-c-sig" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">③ デジタル署名（鍵が逆！）</button>
+        </div>
+
+        <div id="s3-crypto-box" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+          <!-- JS描画 -->
+        </div>
+
+        <!-- CIA & 危機管理3用語まとめ -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="font-black text-emerald-900 mb-1">🛡️ 情報セキュリティの3要素（CIA）</div>
+            <ul class="space-y-1 text-slate-700">
+              <li>・<strong>機密性：</strong>正当な権利を持つ人だけが使える状態（パスワード等）</li>
+              <li>・<strong>完全性：</strong>不正に破損・改ざん・損失されない状態（バックアップ等）</li>
+              <li>・<strong>可用性：</strong>必要な人が必要なときに直ちに利用できる状態（二重化等）</li>
+            </ul>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+            <div class="font-black text-rose-900 mb-1">⏱️ 時間軸で分ける危機管理の3用語</div>
+            <ul class="space-y-1 text-slate-700">
+              <li>・<strong>リスクマネジメント：</strong>危機を発生させない平常時の予防管理</li>
+              <li>・<strong>コンティンジェンシープラン：</strong>危機に備えて事前に定める行動計画</li>
+              <li>・<strong>クライシスマネジメント：</strong>危機に直面したときの緊急対処管理</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 体験3-B: 高校生のための権利＆個人情報リアルケース判定ゲーム（全6問） -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-purple-100 text-purple-800 text-xs font-black">体験⑧ 著作権・産業財産権・個人情報保護法</span>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">⚖️ これってアリ？ナシ？高校生リアルケース6連発</h3>
+          </div>
+          <span class="text-xs font-black text-purple-700 bg-purple-50 px-3 py-1 rounded-xl border border-purple-200" id="case-score-text">判定クリア：0 / 6</span>
+        </div>
+
+        <div id="real-cases-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- JSで6つのリアルケースカードを生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         STEP 4（30〜40分＆自習復習）：2進法体験＆定着クエスト20問
+    ========================================================= -->
+    <section id="step-view-4" class="hidden space-y-6 animate-pop">
+      <div class="bg-gradient-to-r from-slate-800 to-indigo-900 rounded-3xl p-5 sm:p-6 text-white shadow-md">
+        <div class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-black mb-2">STEP 4（目安：30〜40分 ＆ 帰宅後の自習復習）</div>
+        <h2 class="text-lg sm:text-2xl font-black mb-1.5">💻 コンピュータの仕組み（2進法）＆ 20問定着クエスト</h2>
+        <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          まずはビットスイッチをポチポチ押して「2進法」の計算を体感！その後、全20問の定着クエスト（弱点復習機能付き）に挑戦して知識を完璧に仕上げよう！
+        </p>
+      </div>
+
+      <!-- 体験4-A: 2進法ビットスイッチ体験機 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-xs font-black">体験⑨ 2進法 ⇔ 10進法 変換メカニズム</span>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">🔢 7ビットスイッチを押して2進数を10進数に変えよう！</h3>
+          </div>
+          <button type="button" onclick="setBinaryPreset([1,0,1,0,1,0,1])" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+            課題の「1010101」をセット
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-3 max-w-2xl mx-auto" id="lab-binary-switches">
+          <!-- JS生成 -->
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 text-center space-y-1.5">
+          <div class="text-xs text-slate-400 font-bold">「1」がONになっている桁の重みをすべて足す！</div>
+          <div id="lab-binary-formula" class="text-sm sm:text-base font-mono text-cyan-300">64 + 16 + 4 + 1</div>
+          <div class="pt-2 border-t border-slate-700 flex items-center justify-center gap-4">
+            <div>
+              <span class="text-[11px] text-slate-400 block">2進法</span>
+              <span id="lab-binary-out" class="text-xl sm:text-2xl font-black font-mono text-amber-400">1010101</span>
+            </div>
+            <span class="text-xl font-black text-slate-500">=</span>
+            <div>
+              <span class="text-[11px] text-slate-400 block">10進法</span>
+              <span id="lab-decimal-out" class="text-2xl sm:text-3xl font-black font-en text-emerald-400">85</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 体験4-B: 自習復習用・厳選20問定着クエスト -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-md space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-black">自習・復習クエスト（全20問）</span>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">🎯 授業の総まとめ＆テスト対策 実践演習</h3>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setQuestMode('all')" id="qm-all" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-800 text-white">全20問</button>
+            <button type="button" onclick="setQuestMode('weak')" id="qm-weak" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+              🔥 苦手だけ復習 (<span id="q-weak-badge">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- クエスト問題カード -->
+        <div id="quest-box" class="space-y-4">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span id="quest-cat-tag" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-black">分野</span>
+            <span id="quest-counter" class="font-en">1 / 20</span>
+          </div>
+
+          <div id="quest-question-text" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed"></div>
+
+          <!-- ヒントボタン -->
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-amber-800">🧭 考えるヒント</span>
+              <button type="button" onclick="showQuestHint()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-800 hover:bg-amber-100">
+                💡 ヒントを表示
+              </button>
+            </div>
+            <p id="quest-hint-text" class="hidden mt-2 pt-2 border-t border-amber-200/70 text-xs sm:text-sm text-slate-700"></p>
+          </div>
+
+          <!-- 選択肢エリア -->
+          <div id="quest-choices-area" class="space-y-2"></div>
+
+          <!-- 解説エリア -->
+          <div id="quest-feedback-area" class="hidden p-4 rounded-2xl border space-y-2 animate-pop">
+            <div id="quest-fb-title" class="text-base font-black"></div>
+            <p id="quest-fb-desc" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></p>
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70">
+              <span class="text-xs font-bold text-slate-600">この問題の理解度は？</span>
+              <div class="flex gap-2">
+                <button type="button" onclick="markQuestStatus(false)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-rose-300 text-rose-700 hover:bg-rose-50">🔄 苦手リストへ残す</button>
+                <button type="button" onclick="markQuestStatus(true)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white hover:bg-emerald-700">✨ 納得！クリア</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 前後ボタン -->
+          <div class="pt-3 border-t border-slate-100 flex justify-between">
+            <button type="button" onclick="prevQuest()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-bold text-slate-700">← 前の問題</button>
+            <button type="button" onclick="nextQuest()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-black text-white shadow-sm">次の問題へ →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+    <div id="toast-msg" class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. サウンド＆トースト通知
+    ========================================================================= */
+    let soundOn = true;
+    let audioCtx = null;
+    let toastTimeout = null;
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('sound-icon').textContent = soundOn ? '🔊' : '🔇';
+      showToast(soundOn ? '🔊 効果音を ON にしました' : '🔇 効果音を OFF にしました');
+    }
+
+    function playTone(type) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'ok') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.setValueAtTime(165, now + 0.12);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(text) {
+      const box = document.getElementById('toast-box');
+      const msg = document.getElementById('toast-msg');
+      msg.textContent = text;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-4');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    /* =========================================================================
+       2. 40分授業タイマー＆ステップ切替
+    ========================================================================= */
+    let timerSeconds = 40 * 60;
+    let timerInterval = null;
+
+    function toggleTeacherBar() {
+      const bar = document.getElementById('teacher-bar');
+      bar.classList.toggle('hidden');
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds -= 1;
+          updateTimerUI();
+        } else {
+          pauseTimer();
+          showToast('⏰ 40分が経過しました！');
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timerSeconds = 40 * 60;
+      updateTimerUI();
+    }
+
+    function switchStep(stepNum) {
+      [1, 2, 3, 4].forEach(n => {
+        const view = document.getElementById(`step-view-${n}`);
+        const tab = document.getElementById(`nav-step-${n}`);
+        if (n === stepNum) {
+          view.classList.remove('hidden');
+          tab.className = 'step-tab flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition bg-indigo-600 text-white shadow-sm';
+        } else {
+          view.classList.add('hidden');
+          tab.className = 'step-tab flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       3. STEP 1 シミュレーター（メールCC/BCC・パス探索・思考ツール）
+    ========================================================================= */
+    function setMailSim(mode) {
+      const btnCC = document.getElementById('btn-mail-cc');
+      const btnBCC = document.getElementById('btn-mail-bcc');
+      const box = document.getElementById('mail-sim-box');
+
+      if (mode === 'CC') {
+        btnCC.className = 'px-3.5 py-2 rounded-xl text-xs font-black bg-rose-600 text-white shadow-xs transition';
+        btnBCC.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        box.className = 'rounded-2xl p-4 bg-rose-50 border-2 border-rose-300 space-y-2 text-xs sm:text-sm text-rose-950';
+        box.innerHTML = `
+          <div class="font-black text-rose-700 text-base">🚨 大炎上！50人全員に他人のメールアドレスが丸見えに！</div>
+          <div class="bg-white p-3 rounded-xl border border-rose-200 font-mono text-xs space-y-1">
+            <div><strong>差出人：</strong>bunkasai-pr@school.example.jp</div>
+            <div><strong>CC（全員に表示）：</strong><span class="text-rose-600 font-bold">hanako@example.com, taro@example.com, kenji@example.com ... (他47名)</span></div>
+          </div>
+          <p><strong>なぜダメ？：</strong>CCに入れたアドレスは受信者全員の画面に表示されます。互いに知らない外部参加者へ一斉送信でCCを使うと<strong>重大な個人情報漏洩事故</strong>になります！</p>
+        `;
+      } else {
+        btnBCC.className = 'px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white shadow-xs transition';
+        btnCC.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        box.className = 'rounded-2xl p-4 bg-emerald-50 border-2 border-emerald-300 space-y-2 text-xs sm:text-sm text-emerald-950';
+        box.innerHTML = `
+          <div class="font-black text-emerald-700 text-base">✅ 大正解！BCC（ブラインドCC）なら他の人のアドレスが完全に隠れる！</div>
+          <div class="bg-white p-3 rounded-xl border border-emerald-200 font-mono text-xs space-y-1">
+            <div><strong>差出人：</strong>bunkasai-pr@school.example.jp</div>
+            <div><strong>To：</strong>bunkasai-pr@school.example.jp（自分のアドレス）</div>
+            <div><strong>BCC：</strong><span class="text-emerald-700 font-bold">（他の受信者には一切表示されない！）</span></div>
+          </div>
+          <p><strong>ここがポイント：</strong>互いにメールアドレスを知らない複数人に一斉送信するときは、必ず <strong>BCC</strong> を使うのが鉄則です！</p>
+        `;
+      }
+    }
+
+    let pathTarget = 'C';
+    let pathCurr = 'jikko';
+
+    function setPathLabTarget(t) {
+      pathTarget = t;
+      ['A', 'C'].forEach(k => {
+        const b = document.getElementById(`pl-t-${k}`);
+        b.className = k === t
+          ? 'pl-t-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
+          : 'pl-t-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700';
+      });
+      renderPathLab();
+    }
+
+    function setPathLabCurr(c) {
+      pathCurr = c;
+      ['root', 'jikko', 'seitokai'].forEach(k => {
+        const b = document.getElementById(`pl-c-${k}`);
+        b.className = k === c
+          ? 'pl-c-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white'
+          : 'pl-c-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700';
+      });
+      renderPathLab();
+    }
+
+    function renderPathLab() {
+      const abs = pathTarget === 'A'
+        ? 'C:¥生徒会¥会議録¥8月議事録.pdf'
+        : 'C:¥実行委員¥会議録¥8月議事録.pdf';
+      let rel = '';
+      let tip = '';
+
+      if (pathCurr === 'root') {
+        rel = pathTarget === 'A' ? '.¥生徒会¥会議録¥8月議事録.pdf' : '.¥実行委員¥会議録¥8月議事録.pdf';
+        tip = '今ルート(C:)にいるので、そのまま下のフォルダへ降りていきます。';
+      } else if (pathCurr === 'jikko') {
+        if (pathTarget === 'C') {
+          rel = '.¥会議録¥8月議事録.pdf';
+          tip = '同じ「実行委員」フォルダの中にいるので、「会議録」に入るだけで到着！';
+        } else {
+          rel = '..¥生徒会¥会議録¥8月議事録.pdf';
+          tip = '別の枝（生徒会）へ行くため、「..」で1つ上の親フォルダ(C:)に戻ってから進みます！';
+        }
+      } else {
+        if (pathTarget === 'A') {
+          rel = '.¥会議録¥8月議事録.pdf';
+          tip = '同じ「生徒会」フォルダの中にいるので、「会議録」に入るだけで到着！';
+        } else {
+          rel = '..¥実行委員¥会議録¥8月議事録.pdf';
+          tip = '別の枝（実行委員）へ行くため、「..」で1つ上の親フォルダ(C:)に戻ってから進みます！';
+        }
+      }
+
+      document.getElementById('path-lab-result').innerHTML = `
+        <div><span class="text-blue-300 font-bold text-xs">① 絶対パス（ルート C: からの全経路）：</span><br><code class="text-amber-400 font-mono font-black">${abs}</code></div>
+        <div class="pt-1 border-t border-slate-700"><span class="text-emerald-300 font-bold text-xs">② 相対パス（選択中の現在地からの道順）：</span><br><code class="text-emerald-400 font-mono font-black">${rel}</code></div>
+        <div class="text-xs text-slate-300 pt-1">💡 ${tip}</div>
+        <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">※日本のWindowsや教科書では階層の区切りに円記号「¥」を使います（英語フォントでは「\\」と表示されますがコンピュータ内部では同じ文字コードです）。</div>
+      `;
+    }
+
+    function setThinkTool(type) {
+      ['9masu', 'fish', 'tree'].forEach(k => {
+        const btn = document.getElementById(`tt-${k}`);
+        btn.className = k === type
+          ? 'px-3.5 py-2 rounded-xl text-xs font-black bg-indigo-600 text-white'
+          : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      });
+      const box = document.getElementById('think-tool-box');
+      if (type === '9masu') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-6 grid grid-cols-3 gap-1.5 bg-white p-3 rounded-2xl border border-indigo-200 text-center text-[11px] sm:text-xs font-bold">
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">① SNS動画宣伝</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">② 立体看板</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">③ セット割引</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">⑧ 試食配り</div>
+              <div class="p-2 rounded-xl bg-indigo-600 text-white font-black shadow-xs">模擬店を<br>大盛況にする</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">④ フォトスポット</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">⑦ 呼び込み隊</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">⑥ タイムセール</div>
+              <div class="p-2 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100">⑤ 限定フレーバー</div>
+            </div>
+            <div class="md:col-span-6 space-y-1.5">
+              <div class="font-black text-indigo-900 text-sm sm:text-base">🔢 9マスブロック（マンダラート）サンプル</div>
+              <p class="leading-relaxed">中央にテーマを書き、周囲8マスに連想語を埋めてアイデアを広げる発想法。さらに周囲8マスの言葉を次の3×3マスの中心にすると <strong>8×8＝64個</strong> のアイデアへ増殖できます！</p>
+            </div>
+          </div>`;
+      } else if (type === 'fish') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-7 bg-white p-3 rounded-2xl border border-emerald-200">
+              <svg viewBox="0 0 380 155" class="w-full h-auto" role="img" aria-label="フィッシュボーン図サンプル">
+                <!-- 背骨 -->
+                <line x1="16" y1="78" x2="275" y2="78" stroke="#059669" stroke-width="3"/>
+                <polygon points="275,72 285,78 275,84" fill="#059669"/>
+                <!-- 頭（結果・問題） -->
+                <rect x="287" y="54" width="86" height="48" rx="8" fill="#059669"/>
+                <text x="330" y="75" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">問題・結果</text>
+                <text x="330" y="89" text-anchor="middle" font-size="8.5" fill="#d1fae5">長蛇の列で離脱</text>
+                <!-- 大骨（上2本） -->
+                <line x1="75" y1="24" x2="115" y2="78" stroke="#10b981" stroke-width="2.2"/>
+                <rect x="31" y="8" width="84" height="20" rx="5" fill="#d1fae5" stroke="#10b981"/>
+                <text x="73" y="21" text-anchor="middle" font-size="9" font-weight="bold" fill="#065f46">大骨：調理設備</text>
+                <line x1="52" y1="45" x2="90" y2="45" stroke="#34d399" stroke-width="1.5"/>
+                <text x="48" y="48" text-anchor="end" font-size="8" fill="#047857">鉄板が1台</text>
+
+                <line x1="185" y1="24" x2="225" y2="78" stroke="#10b981" stroke-width="2.2"/>
+                <rect x="141" y="8" width="84" height="20" rx="5" fill="#d1fae5" stroke="#10b981"/>
+                <text x="183" y="21" text-anchor="middle" font-size="9" font-weight="bold" fill="#065f46">大骨：レジ会計</text>
+                <line x1="162" y1="45" x2="200" y2="45" stroke="#34d399" stroke-width="1.5"/>
+                <text x="158" y="48" text-anchor="end" font-size="8" fill="#047857">お釣り計算</text>
+
+                <!-- 大骨（下2本） -->
+                <line x1="75" y1="132" x2="115" y2="78" stroke="#10b981" stroke-width="2.2"/>
+                <rect x="31" y="128" width="84" height="20" rx="5" fill="#d1fae5" stroke="#10b981"/>
+                <text x="73" y="141" text-anchor="middle" font-size="9" font-weight="bold" fill="#065f46">大骨：メニュー数</text>
+
+                <line x1="185" y1="132" x2="225" y2="78" stroke="#10b981" stroke-width="2.2"/>
+                <rect x="141" y="128" width="84" height="20" rx="5" fill="#d1fae5" stroke="#10b981"/>
+                <text x="183" y="141" text-anchor="middle" font-size="9" font-weight="bold" fill="#065f46">大骨：役割分担</text>
+              </svg>
+            </div>
+            <div class="md:col-span-5 space-y-1.5">
+              <div class="font-black text-emerald-900 text-sm sm:text-base">🐟 フィッシュボーン図（特性要因図）サンプル</div>
+              <p class="leading-relaxed">「昼休みに模擬店の行列が長すぎて離脱客が出た」という結果に対し、魚の骨のように<strong>背骨・大骨・小骨</strong>へと構造化して根本原因を深掘りするツールです。</p>
+            </div>
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-7 bg-white p-3 rounded-2xl border border-amber-200">
+              <svg viewBox="0 0 380 155" class="w-full h-auto" role="img" aria-label="ロジックツリーサンプル">
+                <!-- 大分類 -->
+                <rect x="8" y="56" width="86" height="42" rx="7" fill="#ea580c"/>
+                <text x="51" y="74" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">大分類</text>
+                <text x="51" y="88" text-anchor="middle" font-size="8.5" fill="#ffedd5">模擬店の売上UP</text>
+
+                <!-- 線 大→中 -->
+                <path d="M94,77 L116,77 L116,42 L134,42" fill="none" stroke="#f97316" stroke-width="2"/>
+                <path d="M116,77 L116,112 L134,112" fill="none" stroke="#f97316" stroke-width="2"/>
+
+                <!-- 中分類 -->
+                <rect x="134" y="24" width="90" height="36" rx="6" fill="#ffedd5" stroke="#f97316" stroke-width="1.4"/>
+                <text x="179" y="40" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#9a3412">中分類①</text>
+                <text x="179" y="52" text-anchor="middle" font-size="8.5" fill="#7c2d12">客数を増やす</text>
+
+                <rect x="134" y="94" width="90" height="36" rx="6" fill="#ffedd5" stroke="#f97316" stroke-width="1.4"/>
+                <text x="179" y="110" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#9a3412">中分類②</text>
+                <text x="179" y="122" text-anchor="middle" font-size="8.5" fill="#7c2d12">客単価を上げる</text>
+
+                <!-- 線 中→小 -->
+                <path d="M224,42 L242,42 L242,22 L258,22" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+                <path d="M242,42 L242,60 L258,60" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+                <path d="M224,112 L242,112 L242,94 L258,94" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+                <path d="M242,112 L242,132 L258,132" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+
+                <!-- 小分類 -->
+                <rect x="258" y="10" width="112" height="24" rx="5" fill="#fff7ed" stroke="#fb923c"/>
+                <text x="314" y="25" text-anchor="middle" font-size="8.5" fill="#7c2d12">小分類：SNSリール宣伝</text>
+
+                <rect x="258" y="48" width="112" height="24" rx="5" fill="#fff7ed" stroke="#fb923c"/>
+                <text x="314" y="63" text-anchor="middle" font-size="8.5" fill="#7c2d12">小分類：中庭での呼び込み</text>
+
+                <rect x="258" y="82" width="112" height="24" rx="5" fill="#fff7ed" stroke="#fb923c"/>
+                <text x="314" y="97" text-anchor="middle" font-size="8.5" fill="#7c2d12">小分類：ドリンクセット割</text>
+
+                <rect x="258" y="120" width="112" height="24" rx="5" fill="#fff7ed" stroke="#fb923c"/>
+                <text x="314" y="135" text-anchor="middle" font-size="8.5" fill="#7c2d12">小分類：限定トッピング</text>
+              </svg>
+            </div>
+            <div class="md:col-span-5 space-y-1.5">
+              <div class="font-black text-amber-900 text-sm sm:text-base">🌳 ロジックツリー × MECE サンプル</div>
+              <p class="leading-relaxed">必ず<strong>大分類 → 中分類 → 小分類</strong>の順に分解！このとき <strong>MECE（漏れなく・重複なく）</strong> で切り分けることで、抜け漏れのない作戦が立てられます。</p>
+            </div>
+          </div>`;
+      }
+    }
+
+    /* =========================================================================
+       4. STEP 2 シミュレーター（配色・行送り・グラフ選択）
+    ========================================================================= */
+    function setColorDemo(mode) {
+      const card = document.getElementById('poster-preview-card');
+      if (mode === 'bad') {
+        card.className = 'rounded-3xl p-6 text-center shadow-inner transition-all duration-300 bg-red-600 text-blue-700 border-4 border-red-700';
+        card.innerHTML = `
+          <div class="text-xs font-black mb-1">⚠️ 明度差が小さくて目がチカチカする例</div>
+          <div class="text-2xl font-black mb-2">2年3組 手作り大学いも！</div>
+          <p class="text-sm font-bold">場所：中庭テント ／ 価格：1パック200円</p>
+          <div class="mt-3 text-xs bg-white/80 text-slate-800 p-2 rounded-xl">色相（赤と青）は違うのに、明るさ（明度）が近いため文字の輪郭がぼやけて読めません！</div>
+        `;
+      } else {
+        card.className = 'rounded-3xl p-6 text-center shadow-inner transition-all duration-300 bg-slate-900 text-white border-4 border-indigo-400';
+        card.innerHTML = `
+          <div class="text-xs font-black text-indigo-300 mb-1">✨ 明度差が大きく、アクセント彩度が効いた例</div>
+          <div class="text-2xl font-black text-amber-400 mb-2">2年3組 手作り大学いも！</div>
+          <p class="text-sm font-bold text-slate-100">場所：中庭テント ／ 価格：1パック200円</p>
+          <div class="mt-3 text-xs bg-slate-800 text-emerald-300 p-2 rounded-xl">濃紺（低明度）×白文字（高明度）でクッキリ読め、一番伝えたいタイトルだけ高彩度の黄色で強調！</div>
+        `;
+      }
+    }
+
+    function setLineSpacingDemo(mult) {
+      const box = document.getElementById('ls-demo-box');
+      const b10 = document.getElementById('btn-ls-10');
+      const b15 = document.getElementById('btn-ls-15');
+      box.style.lineHeight = String(mult);
+      if (mult === 1.0) {
+        b10.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 text-white';
+        b15.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      } else {
+        b15.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-blue-600 text-white';
+        b10.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      }
+    }
+
+    function setChartPurpose(type) {
+      ['radar', 'scatter', 'line', 'band'].forEach(k => {
+        const b = document.getElementById(`cp-${k}`);
+        b.className = k === type
+          ? 'p-2.5 rounded-xl text-xs font-black bg-teal-600 text-white text-left'
+          : 'p-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left';
+      });
+      const box = document.getElementById('chart-purpose-box');
+      const data = {
+        radar: {
+          title: '① レーダーチャート（クモの巣状の多角形グラフ）',
+          sampleTag: 'サンプル：試食アンケート5項目評価（100点満点）',
+          desc: '「味(90点)・価格(75点)・量(85点)・映え(60点)・提供速度(70点)」のように、複数項目のバランスや強み・弱みを図形の形で一目で比較したいときに最適！',
+          svg: `
+            <svg viewBox="0 0 260 190" class="w-full max-w-xs mx-auto h-auto" role="img" aria-label="レーダーチャートサンプル図">
+              <g transform="translate(130,98)">
+                <!-- 5角形グリッド -->
+                <polygon points="0,-68 65,-21 40,55 -40,55 -65,-21" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+                <polygon points="0,-45 43,-14 27,37 -27,37 -43,-14" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>
+                <polygon points="0,-22 21,-7 13,18 -13,18 -21,-7" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>
+                <!-- 5軸 -->
+                <line x1="0" y1="0" x2="0" y2="-68" stroke="#64748b" stroke-width="1"/>
+                <line x1="0" y1="0" x2="65" y2="-21" stroke="#64748b" stroke-width="1"/>
+                <line x1="0" y1="0" x2="40" y2="55" stroke="#64748b" stroke-width="1"/>
+                <line x1="0" y1="0" x2="-40" y2="55" stroke="#64748b" stroke-width="1"/>
+                <line x1="0" y1="0" x2="-65" y2="-21" stroke="#64748b" stroke-width="1"/>
+                <!-- データ領域 (味90%, 価格75%, 量85%, 映え60%, 速度70%) -->
+                <polygon points="0,-61 49,-16 34,47 -24,33 -46,-15" fill="rgba(13,148,136,0.22)" stroke="#0d9488" stroke-width="2.2"/>
+                <circle cx="0" cy="-61" r="3" fill="#0d9488"/>
+                <circle cx="49" cy="-16" r="3" fill="#0d9488"/>
+                <circle cx="34" cy="47" r="3" fill="#0d9488"/>
+                <circle cx="-24" cy="33" r="3" fill="#0d9488"/>
+                <circle cx="-46" cy="-15" r="3" fill="#0d9488"/>
+                <!-- ラベル -->
+                <text x="0" y="-75" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f766e">味 (90)</text>
+                <text x="72" y="-18" text-anchor="start" font-size="9.5" font-weight="bold" fill="#334155">価格(75)</text>
+                <text x="45" y="67" text-anchor="start" font-size="9.5" font-weight="bold" fill="#334155">量(85)</text>
+                <text x="-45" y="67" text-anchor="end" font-size="9.5" font-weight="bold" fill="#e11d48">映え(60)</text>
+                <text x="-72" y="-18" text-anchor="end" font-size="9.5" font-weight="bold" fill="#334155">速度(70)</text>
+              </g>
+            </svg>`
+        },
+        scatter: {
+          title: '② 散布図（縦軸と横軸に点をプロットするグラフ）',
+          sampleTag: 'サンプル：過去の文化祭14日分の「気温」と「ジュース売上」',
+          desc: '「当日の最高気温（横軸）」と「冷たいジュースの売上数（縦軸）」のように、2つのデータに関係（正の相関・負の相関）があるか調べるときに最適！',
+          svg: `
+            <svg viewBox="0 0 280 185" class="w-full max-w-xs mx-auto h-auto" role="img" aria-label="散布図サンプル図">
+              <!-- 軸 -->
+              <line x1="42" y1="18" x2="42" y2="148" stroke="#475569" stroke-width="1.5"/>
+              <line x1="42" y1="148" x2="262" y2="148" stroke="#475569" stroke-width="1.5"/>
+              <!-- 補助線 -->
+              <line x1="42" y1="48" x2="262" y2="48" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+              <line x1="42" y1="82" x2="262" y2="82" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+              <line x1="42" y1="115" x2="262" y2="115" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+              <!-- 傾向線（破線） -->
+              <line x1="55" y1="136" x2="248" y2="30" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="4,3"/>
+              <!-- データ点 -->
+              <circle cx="58" cy="134" r="3.5" fill="#e11d48"/>
+              <circle cx="72" cy="122" r="3.5" fill="#e11d48"/>
+              <circle cx="85" cy="128" r="3.5" fill="#e11d48"/>
+              <circle cx="98" cy="108" r="3.5" fill="#e11d48"/>
+              <circle cx="114" cy="112" r="3.5" fill="#e11d48"/>
+              <circle cx="128" cy="92" r="3.5" fill="#e11d48"/>
+              <circle cx="142" cy="96" r="3.5" fill="#e11d48"/>
+              <circle cx="158" cy="76" r="3.5" fill="#e11d48"/>
+              <circle cx="174" cy="80" r="3.5" fill="#e11d48"/>
+              <circle cx="188" cy="60" r="3.5" fill="#e11d48"/>
+              <circle cx="204" cy="64" r="3.5" fill="#e11d48"/>
+              <circle cx="220" cy="44" r="3.5" fill="#e11d48"/>
+              <circle cx="235" cy="38" r="3.5" fill="#e11d48"/>
+              <circle cx="248" cy="28" r="3.5" fill="#e11d48"/>
+              <!-- 軸ラベル -->
+              <text x="152" y="174" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155">最高気温（20℃ → 32℃）</text>
+              <text x="14" y="85" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155" transform="rotate(-90, 14, 85)">売上杯数（杯）</text>
+              <text x="36" y="51" text-anchor="end" font-size="8" fill="#64748b">150</text>
+              <text x="36" y="118" text-anchor="end" font-size="8" fill="#64748b">50</text>
+            </svg>`
+        },
+        line: {
+          title: '③ 折れ線グラフ（時間経過の推移を表すグラフ）',
+          sampleTag: 'サンプル：9時〜15時の1時間ごとの売上個数推移（1日目 vs 2日目）',
+          desc: '「9時・10時・11時・12時・13時…」と時間の経過とともに売上がどう増減したか（昼休みのピークや変化の傾き）を見るときに最適！',
+          svg: `
+            <svg viewBox="0 0 280 185" class="w-full max-w-xs mx-auto h-auto" role="img" aria-label="折れ線グラフサンプル図">
+              <line x1="38" y1="20" x2="38" y2="145" stroke="#475569" stroke-width="1.5"/>
+              <line x1="38" y1="145" x2="262" y2="145" stroke="#475569" stroke-width="1.5"/>
+              <line x1="38" y1="50" x2="262" y2="50" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+              <line x1="38" y1="98" x2="262" y2="98" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+              <!-- 2日目（ティール線） -->
+              <polyline points="50,125 84,102 118,65 152,32 186,58 220,85 250,115" fill="none" stroke="#0d9488" stroke-width="2.4"/>
+              <circle cx="50" cy="125" r="3" fill="#0d9488"/>
+              <circle cx="84" cy="102" r="3" fill="#0d9488"/>
+              <circle cx="118" cy="65" r="3" fill="#0d9488"/>
+              <circle cx="152" cy="32" r="3.5" fill="#0d9488"/>
+              <circle cx="186" cy="58" r="3" fill="#0d9488"/>
+              <circle cx="220" cy="85" r="3" fill="#0d9488"/>
+              <circle cx="250" cy="115" r="3" fill="#0d9488"/>
+              <!-- 1日目（ローズ線） -->
+              <polyline points="50,132 84,116 118,86 152,55 186,78 220,104 250,128" fill="none" stroke="#f43f5e" stroke-width="2.2"/>
+              <rect x="47" y="129" width="6" height="6" fill="#f43f5e"/>
+              <rect x="81" y="113" width="6" height="6" fill="#f43f5e"/>
+              <rect x="115" y="83" width="6" height="6" fill="#f43f5e"/>
+              <rect x="149" y="52" width="6" height="6" fill="#f43f5e"/>
+              <rect x="183" y="75" width="6" height="6" fill="#f43f5e"/>
+              <rect x="217" y="101" width="6" height="6" fill="#f43f5e"/>
+              <rect x="247" y="125" width="6" height="6" fill="#f43f5e"/>
+              <!-- X軸時刻 -->
+              <text x="50" y="160" text-anchor="middle" font-size="8" fill="#475569">9時</text>
+              <text x="84" y="160" text-anchor="middle" font-size="8" fill="#475569">10時</text>
+              <text x="118" y="160" text-anchor="middle" font-size="8" fill="#475569">11時</text>
+              <text x="152" y="160" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f766e">12時</text>
+              <text x="186" y="160" text-anchor="middle" font-size="8" fill="#475569">13時</text>
+              <text x="220" y="160" text-anchor="middle" font-size="8" fill="#475569">14時</text>
+              <text x="250" y="160" text-anchor="middle" font-size="8" fill="#475569">15時</text>
+              <!-- 凡例 -->
+              <text x="195" y="25" font-size="8.5" font-weight="bold" fill="#0d9488">● 2日目</text>
+              <text x="195" y="38" font-size="8.5" font-weight="bold" fill="#f43f5e">■ 1日目</text>
+            </svg>`
+        },
+        band: {
+          title: '④ 帯グラフ（全体を100%とする横長の構成比バー）',
+          sampleTag: 'サンプル：学年別の「購入メニュー割合（合計100%）」比較',
+          desc: '「1年生・2年生・3年生それぞれの購入者の割合（合計100%）」のように、全体に対する内訳・構成比をグループ間で比較するときに最適！',
+          svg: `
+            <svg viewBox="0 0 290 185" class="w-full max-w-xs mx-auto h-auto" role="img" aria-label="帯グラフサンプル図">
+              <!-- 1年生 -->
+              <text x="8" y="42" font-size="9.5" font-weight="bold" fill="#1e293b">1年生</text>
+              <rect x="46" y="26" width="92" height="24" fill="#2563eb"/>
+              <text x="92" y="41" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">いも 40%</text>
+              <rect x="138" y="26" width="80" height="24" fill="#10b981"/>
+              <text x="178" y="41" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">飲料 35%</text>
+              <rect x="218" y="26" width="58" height="24" fill="#f59e0b"/>
+              <text x="247" y="41" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">他 25%</text>
+
+              <!-- 2年生 -->
+              <text x="8" y="82" font-size="9.5" font-weight="bold" fill="#1e293b">2年生</text>
+              <rect x="46" y="66" width="115" height="24" fill="#2563eb"/>
+              <text x="103" y="81" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">大学いも 50%</text>
+              <rect x="161" y="66" width="69" height="24" fill="#10b981"/>
+              <text x="195" y="81" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">飲料 30%</text>
+              <rect x="230" y="66" width="46" height="24" fill="#f59e0b"/>
+              <text x="253" y="81" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">20%</text>
+
+              <!-- 3年生 -->
+              <text x="8" y="122" font-size="9.5" font-weight="bold" fill="#1e293b">3年生</text>
+              <rect x="46" y="106" width="69" height="24" fill="#2563eb"/>
+              <text x="80" y="121" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">いも 30%</text>
+              <rect x="115" y="106" width="103" height="24" fill="#10b981"/>
+              <text x="166" y="121" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">タピオカ飲料 45%</text>
+              <rect x="218" y="106" width="58" height="24" fill="#f59e0b"/>
+              <text x="247" y="121" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">他 25%</text>
+
+              <!-- 目盛り -->
+              <line x1="46" y1="142" x2="276" y2="142" stroke="#475569" stroke-width="1.2"/>
+              <text x="46" y="156" text-anchor="middle" font-size="8" fill="#64748b">0%</text>
+              <text x="161" y="156" text-anchor="middle" font-size="8" fill="#64748b">50%</text>
+              <text x="276" y="156" text-anchor="middle" font-size="8" fill="#64748b">100%</text>
+            </svg>`
+        }
+      };
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-6 bg-white p-3 rounded-2xl border border-teal-200">
+            <div class="text-[11px] font-black text-teal-700 text-center mb-1">${data[type].sampleTag}</div>
+            ${data[type].svg}
+          </div>
+          <div class="md:col-span-6 space-y-2">
+            <div class="font-black text-teal-800 text-sm sm:text-base">${data[type].title}</div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${data[type].desc}</p>
+          </div>
+        </div>
+      `;
+    }
+    function setStep3Crypto(mode) {
+      ['sym', 'pub', 'sig'].forEach(k => {
+        const b = document.getElementById(`s3-c-${k}`);
+        b.className = k === mode
+          ? 'py-2.5 px-3 rounded-xl text-xs font-black bg-blue-600 text-white'
+          : 'py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      });
+      const box = document.getElementById('s3-crypto-box');
+      if (mode === 'sym') {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="font-black text-blue-800 text-sm sm:text-base">① 共通鍵暗号方式（別名：秘密鍵暗号方式）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+              <div class="p-3 rounded-xl bg-white border border-blue-200">
+                <div class="text-[11px] font-bold text-blue-600">送信者（あなた）</div>
+                <div class="font-black text-slate-800 mt-0.5">🔑「共通鍵 K」で暗号化</div>
+              </div>
+              <div class="p-3 rounded-xl bg-blue-600 text-white flex flex-col justify-center">
+                <div class="text-xs font-black">➡️ 暗号データを送信</div>
+                <div class="text-[10px] text-blue-100 mt-0.5">同じ鍵 K を事前に安全に渡す必要あり</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-blue-200">
+                <div class="text-[11px] font-bold text-blue-600">受信者（相手）</div>
+                <div class="font-black text-slate-800 mt-0.5">🔑「同じ共通鍵 K」で復号</div>
+              </div>
+            </div>
+            <p class="text-slate-700 leading-relaxed">暗号化も復号も<strong>「まったく同じ1つの共通鍵」</strong>を使う方式。プログラムが単純で処理がとても速い反面、最初にどうやって相手に安全に鍵を渡すか（鍵の配送問題）や、相手が増えると鍵管理が大変になる弱点がある。</p>
+          </div>
+        `;
+      } else if (mode === 'pub') {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="font-black text-emerald-800 text-sm sm:text-base">② 公開鍵暗号方式（受信者の公開鍵で暗号化 → 受信者の秘密鍵で復号）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+              <div class="p-3 rounded-xl bg-white border border-emerald-200">
+                <div class="text-[11px] font-bold text-emerald-600">送信者（購入者）</div>
+                <div class="font-black text-slate-800 mt-0.5">🔓「通販サイトの公開鍵」で暗号化</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-600 text-white flex flex-col justify-center">
+                <div class="text-xs font-black">➡️ カード番号を安全に送信</div>
+                <div class="text-[10px] text-emerald-100 mt-0.5">公開鍵は誰でも使えるため事前配送不要！</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-emerald-200">
+                <div class="text-[11px] font-bold text-emerald-600">受信者（通販サイト）</div>
+                <div class="font-black text-slate-800 mt-0.5">🔐「通販サイトの秘密鍵」で復号</div>
+              </div>
+            </div>
+            <p class="text-slate-700 leading-relaxed">ネット通販サイト（受信者）が配っている<strong>「公開鍵」</strong>でカード番号を暗号化し、サイトだけが持つ<strong>「秘密鍵」</strong>で復号する。鍵を安全に送る手間が省けるが、計算が複雑で処理時間は遅い。</p>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="font-black text-amber-800 text-sm sm:text-base">③ デジタル署名（送信者の秘密鍵で作成 → 送信者の公開鍵で検証）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+              <div class="p-3 rounded-xl bg-white border border-amber-300">
+                <div class="text-[11px] font-bold text-amber-700">送信者（Aさん本人）</div>
+                <div class="font-black text-slate-800 mt-0.5">✍️「Aさんの秘密鍵」で署名作成</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-600 text-white flex flex-col justify-center">
+                <div class="text-xs font-black">➡️ 文書＋デジタル署名を送信</div>
+                <div class="text-[10px] text-amber-100 mt-0.5">公開鍵暗号方式と「鍵の使う順番」が逆！</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-amber-300">
+                <div class="text-[11px] font-bold text-amber-700">受信者（Bさん）</div>
+                <div class="font-black text-slate-800 mt-0.5">🔍「Aさんの公開鍵」で署名検証</div>
+              </div>
+            </div>
+            <p class="text-slate-700 leading-relaxed">公開鍵暗号方式と<strong>鍵の使い方が逆</strong>！送信者本人にしか持てない「秘密鍵」で署名を作り、送信者の「公開鍵」で検証することで、<strong>本人確認（なりすまし防止）と改ざん検知</strong>ができる。</p>
+          </div>
+        `;
+      }
+    }
+
+    // STEP 3 リアルケース6連発判定ゲーム
+    const REAL_CASES = [
+      {
+        id: 1,
+        scene: 'ケース①：人気漫画のキャラ画像をクラスの公式SNSアイコンに無断設定した。',
+        ok: false,
+        answerText: '❌ ナシ（著作権侵害）',
+        reason: '無断転載は著作権（複製権・公衆送信権）の侵害！非営利でもネット公開はNGです。'
+      },
+      {
+        id: 2,
+        scene: 'ケース②：保育園の弟がクレヨンで描いた絵を、企業の広告チラシに無断で使われた。',
+        ok: false,
+        answerText: '❌ ナシ（幼児にも著作権あり）',
+        reason: '著作権は創作した瞬間に自動発生し、3歳・4歳の幼児の作品にも大人と同じく適用されます！'
+      },
+      {
+        id: 3,
+        scene: 'ケース③：55年前に亡くなった作家の小説を「50年過ぎたから自由」と全文公開した。',
+        ok: false,
+        answerText: '❌ ナシ（保護期間は死後70年）',
+        reason: '2018年の法改正で保護期間は原則「著作者の死後70年」に延長されました！まだ保護期間内です。'
+      },
+      {
+        id: 4,
+        scene: 'ケース④：文化祭実行委員のオリジナルロゴマークを特許庁へ出願して独占登録したい。',
+        ok: true,
+        answerText: '⭕ アリ（商標権を出願）',
+        reason: 'ブランドやサービスのマーク・アイコンを守る産業財産権は「商標権」（外観デザインは意匠権、発明は特許権）です。'
+      },
+      {
+        id: 5,
+        scene: 'ケース⑤：江戸時代に亡くなった歴史上の偉人の本名と出身地を文化祭の展示パネルに書いた。',
+        ok: true,
+        answerText: '⭕ アリ（個人情報保護法の対象外）',
+        reason: '個人情報保護法（正式名：個人情報の保護に関する法律）の保護対象は「生存する個人」に限られます。'
+      },
+      {
+        id: 6,
+        scene: 'ケース⑥：来場者アンケートで集めた氏名・電話番号の名簿を鍵なし机の上に放置した。',
+        ok: false,
+        answerText: '❌ ナシ（安全管理措置違反）',
+        reason: '生存する個人の氏名や連絡先は個人情報保護法の対象。アクセス制限や施錠管理が必須です。'
+      }
+    ];
+    const solvedCases = new Set();
+
+    function renderRealCases() {
+      const grid = document.getElementById('real-cases-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      REAL_CASES.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 flex flex-col justify-between';
+        card.innerHTML = `
+          <div class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">${item.scene}</div>
+          <div class="flex gap-2" id="case-btns-${item.id}">
+            <button type="button" onclick="judgeRealCase(${item.id}, true)" class="flex-1 py-2 rounded-xl text-xs font-black bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 transition">⭕ アリ（適法）</button>
+            <button type="button" onclick="judgeRealCase(${item.id}, false)" class="flex-1 py-2 rounded-xl text-xs font-black bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 transition">❌ ナシ（違反・NG）</button>
+          </div>
+          <div id="case-res-${item.id}" class="hidden p-2.5 rounded-xl text-xs leading-relaxed"></div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function judgeRealCase(id, userSaysOk) {
+      const item = REAL_CASES.find(c => c.id === id);
+      if (!item) return;
+      const isCorrect = userSaysOk === item.ok;
+      const resBox = document.getElementById(`case-res-${id}`);
+      resBox.classList.remove('hidden');
+
+      if (isCorrect) {
+        playTone('ok');
+        solvedCases.add(id);
+        resBox.className = 'p-2.5 rounded-xl text-xs leading-relaxed bg-emerald-100 text-emerald-950 border border-emerald-300';
+        resBox.innerHTML = `<strong>🎉 正解！ ${item.answerText}</strong><br>${item.reason}`;
+      } else {
+        playTone('ng');
+        resBox.className = 'p-2.5 rounded-xl text-xs leading-relaxed bg-rose-100 text-rose-950 border border-rose-300';
+        resBox.innerHTML = `<strong>💡 おしい！正解は ${item.answerText}</strong><br>${item.reason}`;
+      }
+      document.getElementById('case-score-text').textContent = `判定クリア：${solvedCases.size} / ${REAL_CASES.length}`;
+    }
+
+    // STEP 4 2進法ビットスイッチ体験機
+    const LAB_WEIGHTS = [64, 32, 16, 8, 4, 2, 1];
+    let labBits = [1, 0, 1, 0, 1, 0, 1];
+
+    function setBinaryPreset(bits) {
+      labBits = [...bits];
+      playTone('ok');
+      renderLabBinary();
+      showToast('🔢 2進数「1010101（＝85）」をセットしました！');
+    }
+
+    function renderLabBinary() {
+      const wrap = document.getElementById('lab-binary-switches');
+      wrap.innerHTML = '';
+      labBits.forEach((b, i) => {
+        const isOn = b === 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          labBits[i] = labBits[i] === 1 ? 0 : 1;
+          playTone('ok');
+          renderLabBinary();
+        };
+        btn.className = `p-2 sm:p-3 rounded-2xl border-2 flex flex-col items-center transition active:scale-95 ${
+          isOn ? 'bg-indigo-600 border-indigo-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-500'
+        }`;
+        btn.innerHTML = `
+          <span class="text-[10px] font-bold opacity-80">${LAB_WEIGHTS[i]}の位</span>
+          <span class="text-lg sm:text-2xl font-black font-mono my-0.5">${b}</span>
+          <span class="text-[10px] px-1.5 rounded ${isOn ? 'bg-amber-400 text-slate-900 font-black' : 'bg-slate-200 text-slate-500'}">${isOn ? 'ON' : 'OFF'}</span>
+        `;
+        wrap.appendChild(btn);
+      });
+
+      let sum = 0;
+      const active = [];
+      labBits.forEach((b, i) => {
+        if (b === 1) {
+          sum += LAB_WEIGHTS[i];
+          active.push(LAB_WEIGHTS[i]);
+        }
+      });
+      document.getElementById('lab-binary-formula').textContent = active.length ? active.join(' + ') : '0';
+      document.getElementById('lab-binary-out').textContent = labBits.join('');
+      document.getElementById('lab-decimal-out').textContent = sum;
+    }
+
+    // 自習復習用・厳選20問データベース
+    const QUEST_DATA = [
+      {
+        id: 1, cat: '文書・通知文',
+        q: '情報を文書（ドキュメント）として表したり、分類・整理・管理したりする一連の活動を何というか。',
+        choices: ['ドキュメンテーション', 'テンプレート', 'コンテキストツール', 'プロトコル'],
+        ans: 'ドキュメンテーション',
+        hint: '文書そのものは「ドキュメント」、文書化して整理・管理する活動は「〜ーション」がつくよ！',
+        desc: '文書全般を「ドキュメント」、それを整理・共有する活動を「ドキュメンテーション」、項目や位置を定めたひな形を「テンプレート」といいます。'
+      },
+      {
+        id: 2, cat: '文書・通知文',
+        q: '社外通知文において、中央に「記」、右下に「以上」と書いて開催日時や会場を箇条書きする部分を何というか。',
+        choices: ['別記', '後付け', '前文', '末文'],
+        hint: '本文とは「別」に箇条書きで「記」す部分を表す漢字2文字だよ！',
+        desc: '通知文は上から「件名 → 前文（拝啓）→ 主文（さて）→ 末文（敬具）→ 別記（記〜以上）→ 後付け（連絡先・日付）」の順に並びます。'
+      },
+      {
+        id: 3, cat: '電子メール',
+        q: '互いにメールアドレスを知らない外部参加者50名に案内メールを一斉送信するとき、相手のアドレスを入れるべき欄はどこか。',
+        choices: ['BCC', 'CC', 'To', '件名'],
+        hint: '他の受信者からメールアドレスが見えないように隠す（Blind）機能を使おう！',
+        desc: 'ToやCCに一斉送信すると受信者全員に他人のアドレスが表示され個人情報漏洩になります。一斉送信は必ずBCCを使用します。'
+      },
+      {
+        id: 4, cat: '電子メール',
+        q: 'ビジネスメールの注意事項として「誤っているもの」はどれか。',
+        choices: [
+          '件名には余計なことを書かず、空欄のまま送信するのが望ましい。',
+          '本文の冒頭に、送信相手の所属と名前を記載する。',
+          '①や㈱などの機種依存文字は使用しない。',
+          '添付ファイルがある場合は、本文にその旨を記載する。'
+        ],
+        ans: '件名には余計なことを書かず、空欄のまま送信するのが望ましい。',
+        hint: '件名が空欄だと、相手は開く前に何の用事か分からず迷惑メールと間違えてしまうよ！',
+        desc: '件名は短く具体的に書くのが鉄則です。また、末尾の署名だけでなく本文冒頭でも宛名と自分の名乗りを書きます。'
+      },
+      {
+        id: 5, cat: 'ソフト操作',
+        q: '文書処理ソフト（Wordなど）で表や図を挿入して選択したときに、リボンに新しく現れる専用タブを何というか。',
+        choices: ['コンテキストツール', 'プレースホルダー', 'テーブル', 'セル'],
+        hint: '「状況（文脈＝コンテキスト）に応じて出現するツール」という意味だよ！',
+        desc: '表計算ソフトの1つ1つのマス目は「セル」、プレゼンソフトの初期入力枠は「プレースホルダー」です。'
+      },
+      {
+        id: 6, cat: '思考ツール',
+        q: '問題解決の思考ツールのうち、「大分類 → 中分類 → 小分類」の順に枝分かれさせて論理的に分解していくツールはどれか。',
+        choices: ['ロジックツリー', 'フィッシュボーン図', '9マスブロック', 'ガントチャート'],
+        hint: '木の幹から枝、葉へと分かれていく構造のツールだよ！（小分類から始めるのは誤り）',
+        desc: 'ロジックツリーは必ず「大分類→中分類→小分類」の順に分解します。魚の骨で要因を探るのがフィッシュボーン図、3×3マスで発想を広げるのが9マスブロックです。'
+      },
+      {
+        id: 7, cat: '文字とフォント',
+        q: '文字ごとの形に合わせて横幅が自動調整されるフォント（例：MS Pゴシックなど）を何というか。',
+        choices: ['プロポーショナルフォント', '等幅フォント', '明朝体', 'ビットマップフォント'],
+        hint: '「i」は細く「W」は広く調整されるため、文章が読みやすくなるフォントだよ！',
+        desc: 'すべての文字幅を一定にそろえたものが「等幅フォント」、文字幅を最適化したものが「プロポーショナルフォント」です。また、読みやすい行送りは文字サイズの1.5倍程度です。'
+      },
+      {
+        id: 8, cat: 'グラフと管理',
+        q: '「勉強時間とテストの点数」のように、2つのデータの関係性（相関）を調べるのに最も適したグラフはどれか。',
+        choices: ['散布図', 'レーダーチャート', '折れ線グラフ', '帯グラフ'],
+        hint: '縦軸と横軸の平面上に「点」を打って散らばり具合を見るグラフだよ！',
+        desc: '複数項目のバランス比較＝レーダーチャート、時間推移＝折れ線グラフ、全体の割合比較＝帯グラフ、プロジェクトの進捗管理表＝ガントチャートです。'
+      },
+      {
+        id: 9, cat: '色彩とWeb',
+        q: '色の三属性は「色相」「明度」とあと1つは何か。',
+        choices: ['彩度', '輝度', '濃度', '透明度'],
+        hint: '色の「鮮やかさ」を表す漢字2文字だよ！',
+        desc: '色の三属性は「色相（色合い）・明度（明るさ）・彩度（鮮やかさ）」です。また、環境に依存せず再現される216色をWebセーフカラーといいます。'
+      },
+      {
+        id: 10, cat: 'Web言語・思考',
+        q: 'HTML文書の装飾（文字色やレイアウトなど）を行う言語をアルファベット3字で何というか。',
+        choices: ['CSS', 'XML', 'PHP', 'SQL'],
+        hint: 'Cascading Style Sheets の略称3文字だよ！',
+        desc: 'HTMLが文書構造を作り、CSSがデザイン・装飾を担当します。また、漏れや重複なく全体を網羅する考え方はMECE（ミーシー）です。'
+      },
+      {
+        id: 11, cat: 'ファイル形式',
+        q: '次のファイル形式のうち、「動画」のファイル形式はどれか。',
+        choices: ['MPEG', 'JPEG', 'WMA', 'PNG'],
+        hint: 'Moving Picture Experts Group（動く映像）の略だよ！',
+        desc: 'MPEGは動画、JPEG・PNGは静止画像、WMAは音声のファイル形式です。'
+      },
+      {
+        id: 12, cat: '情報セキュリティ',
+        q: '情報セキュリティの3要素（CIA）のうち、「情報資産を必要な人が必要なときに直ちに利用できる状態にしておくこと」を何というか。',
+        choices: ['可用性', '機密性', '完全性', '匿名性'],
+        hint: 'システムが停止せず「利用が可能」な状態を保つことだよ！',
+        desc: '正当な権利者だけが使えるのが「機密性」、破損・改ざんされないのが「完全性」、いつでも利用できるのが「可用性」です。'
+      },
+      {
+        id: 13, cat: '危機管理',
+        q: '危機管理の用語のうち、「危機に直面することに備えて、あらかじめ定めておく対応や行動の計画」を何というか。',
+        choices: ['コンティンジェンシープラン', 'リスクマネジメント', 'クライシスマネジメント', 'ハイブリッド暗号'],
+        hint: '英語で「不測の事態の計画（Plan）」を意味する用語だよ！',
+        desc: '発生させない予防管理＝リスクマネジメント、事前計画＝コンティンジェンシープラン、発生時の緊急対処＝クライシスマネジメントです。'
+      },
+      {
+        id: 14, cat: '暗号と署名',
+        q: '公開鍵暗号方式の鍵の使い方を逆にし（送信者の秘密鍵で作成し、送信者の公開鍵で検証する）、本人確認や改ざん検知を行う技術はどれか。',
+        choices: ['デジタル署名', '共通鍵暗号方式', 'シーザー暗号', 'パブリックドメイン'],
+        hint: '本人にしか作れない秘密鍵でサインを作る仕組みだよ！',
+        desc: '暗号化と復号に同じ鍵を使うのが「共通鍵暗号（秘密鍵暗号）」、受信者の公開鍵で暗号化し受信者の秘密鍵で復号するのが「公開鍵暗号」、その逆が「デジタル署名」です。'
+      },
+      {
+        id: 15, cat: '知的財産権',
+        q: '工業的に量産可能な製品の美しい外観デザインを保護するために特許庁へ出願する産業財産権はどれか。',
+        choices: ['意匠権', '特許権', '商標権', '著作権'],
+        hint: '製品の外観デザインを表す漢字2文字の権利だよ！',
+        desc: '技術的発明＝特許権、外観デザイン＝意匠権、商品マーク・アイコン＝商標権、創作物（申請不要・自動発生）＝著作権です。'
+      },
+      {
+        id: 16, cat: '著作権法',
+        q: '日本の現行著作権法において、別段の定めがない場合、著作権は原則として著作者の死後何年間存続するか。',
+        choices: ['70年間', '50年間', '20年間', '10年間'],
+        hint: '2018年の法改正で50年から延長された現在の年数だよ！',
+        desc: '著作権は創作した瞬間に自動発生し（3歳児の絵にも適用）、著作者の死後70年間存続します。目的は「文化の発展」です。'
+      },
+      {
+        id: 17, cat: '個人情報保護',
+        q: '「個人情報保護法」の正式名称として正しいものはどれか。',
+        choices: [
+          '個人情報の保護に関する法律',
+          '個人情報の保護に係る法律',
+          '個人情報の保護に関わる法律',
+          '個人情報保護に関わる法律'
+        ],
+        hint: '助詞は「〜に関する」だよ！また、保護対象は「生存する個人」に限られる点も重要！',
+        desc: '正式名称は「個人情報の保護に関する法律」です。亡くなった人の情報は原則として対象外となります。'
+      },
+      {
+        id: 18, cat: '階層とパス',
+        q: '最上位の階層（ルート C:¥）から目的のファイルまでの全経路を省略せずに記述する表し方を何というか。',
+        choices: ['絶対パス', '相対パス', '絶対ルートパス', 'ツリーパス'],
+        ans: '絶対パス',
+        hint: 'どこにいても場所が一意に「絶対」に決まる全経路の呼び方だよ！',
+        desc: 'ルート（C:¥）からの全経路が「絶対パス」、現在開いているフォルダを基準に「.」や「..」で表すのが「相対パス」です。'
+      },
+      {
+        id: 19, cat: '2進法計算',
+        q: '2進法の「1010101」を10進法に直した値として正しいものはどれか。',
+        choices: ['85', '84', '69', '105'],
+        hint: '左から「64, 32, 16, 8, 4, 2, 1」の重みを振ると、1が立っているのは 64 + 16 + 4 + 1 だよ！',
+        desc: '64 + 16 + 4 + 1 ＝ 85 になります。上のビットスイッチ体験機でも確認してみよう！'
+      },
+      {
+        id: 20, cat: '偉人と言語',
+        q: '「WWW」を開発したティム・バーナーズ=リーや「TCP/IP」を開発したヴィントン・サーフとともに学んだ「コンピュータの父」は誰か。',
+        choices: ['ジョン・フォン・ノイマン', 'アラン・チューリング', '江崎玲於奈', '白川英樹'],
+        hint: 'プログラム内蔵方式を提唱した科学者だよ！（人工知能の父はアラン・チューリング）',
+        desc: 'ノイマン＝コンピュータの父、チューリング＝人工知能の父、バーナーズ=リー＝WWW、サーフ＝TCP/IP。日本人は西澤潤一（ダイオード）、石田晴久（UNIX）、江崎玲於奈（トンネル現象）、白川英樹（導電性ポリマー）を押さえよう！'
+      }
+    ];
+
+    let questMode = 'all';
+    let questIndices = QUEST_DATA.map((_, i) => i);
+    let questPos = 0;
+    let questAnswered = false;
+    const clearedQuests = new Set();
+    const weakQuests = new Set();
+
+    function updateQuestHeaderUI() {
+      const count = clearedQuests.size;
+      const lv = Math.floor(count / 4) + 1;
+      const titles = ['見習い', 'ビギナー', 'チャレンジャー', '情報マスター', '達人', '完全制覇！'];
+      document.getElementById('student-rank').textContent = `Lv.${lv} ${titles[Math.min(lv - 1, titles.length - 1)]}`;
+      document.getElementById('quest-progress-badge').textContent = `クエスト ${count}/20`;
+      document.getElementById('q-weak-badge').textContent = weakQuests.size;
+    }
+
+    function setQuestMode(mode) {
+      if (mode === 'weak' && weakQuests.size === 0) {
+        showToast('🎉 現在、苦手リストに問題はありません！');
+        return;
+      }
+      questMode = mode;
+      document.getElementById('qm-all').className = mode === 'all'
+        ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-800 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('qm-weak').className = mode === 'weak'
+        ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
+
+      questIndices = mode === 'all'
+        ? QUEST_DATA.map((_, i) => i)
+        : QUEST_DATA.map((q, i) => weakQuests.has(q.id) ? i : -1).filter(i => i !== -1);
+      questPos = 0;
+      renderQuest();
+    }
+
+    function showQuestHint() {
+      const q = QUEST_DATA[questIndices[questPos]];
+      const hEl = document.getElementById('quest-hint-text');
+      hEl.textContent = q.hint;
+      hEl.classList.remove('hidden');
+    }
+
+    function renderQuest() {
+      if (questIndices.length === 0) {
+        setQuestMode('all');
+        return;
+      }
+      const q = QUEST_DATA[questIndices[questPos]];
+      questAnswered = false;
+
+      document.getElementById('quest-cat-tag').textContent = q.cat;
+      document.getElementById('quest-counter').textContent = `Q${q.id}（${questPos + 1} / ${questIndices.length}）`;
+      document.getElementById('quest-question-text').textContent = `Q${q.id}. ${q.q}`;
+      document.getElementById('quest-hint-text').classList.add('hidden');
+      document.getElementById('quest-feedback-area').classList.add('hidden');
+
+      const area = document.getElementById('quest-choices-area');
+      area.innerHTML = '';
+      const kana = ['ア', 'イ', 'ウ', 'エ'];
+      const shuffled = [...q.choices].sort(() => Math.random() - 0.5);
+
+      shuffled.forEach((label, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'q-choice-btn w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 font-bold text-sm text-slate-800 transition flex items-center gap-3 active:scale-[0.99]';
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-black flex items-center justify-center flex-shrink-0 text-xs">${kana[idx]}</span>
+          <span>${label}</span>
+        `;
+        btn.onclick = () => answerQuest(label, btn);
+        area.appendChild(btn);
+      });
+    }
+
+    function answerQuest(selectedLabel, clickedBtn) {
+      if (questAnswered) return;
+      questAnswered = true;
+      const q = QUEST_DATA[questIndices[questPos]];
+      const correctAns = q.ans || q.answer || (Array.isArray(q.choices) ? q.choices[0] : '');
+      const isOk = selectedLabel === correctAns;
+
+      document.querySelectorAll('.q-choice-btn').forEach(b => {
+        b.disabled = true;
+        const txt = b.querySelector('span:last-child').textContent;
+        if (txt === correctAns) {
+          b.className = 'q-choice-btn w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-sm text-emerald-900 flex items-center gap-3';
+        } else if (b === clickedBtn && !isOk) {
+          b.className = 'q-choice-btn w-full text-left p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 font-bold text-sm text-rose-900 flex items-center gap-3 animate-shake';
+        } else {
+          b.classList.add('opacity-50');
+        }
+      });
+
+      const fb = document.getElementById('quest-feedback-area');
+      const title = document.getElementById('quest-fb-title');
+      const desc = document.getElementById('quest-fb-desc');
+      fb.classList.remove('hidden');
+
+      if (isOk) {
+        playTone('ok');
+        clearedQuests.add(q.id);
+        weakQuests.delete(q.id);
+        fb.className = 'p-4 rounded-2xl border border-emerald-300 bg-emerald-50/90 space-y-2 animate-pop';
+        title.className = 'text-base font-black text-emerald-800';
+        title.textContent = `🎉 大正解！（正解：${correctAns}）`;
+      } else {
+        playTone('ng');
+        weakQuests.add(q.id);
+        fb.className = 'p-4 rounded-2xl border border-rose-300 bg-rose-50/90 space-y-2 animate-pop';
+        title.className = 'text-base font-black text-rose-800';
+        title.textContent = `💡 おしい！正解は「${correctAns}」です`;
+      }
+      desc.textContent = q.desc;
+      updateQuestHeaderUI();
+    }
+
+    function markQuestStatus(isClear) {
+      const q = QUEST_DATA[questIndices[questPos]];
+      if (isClear) {
+        clearedQuests.add(q.id);
+        weakQuests.delete(q.id);
+        showToast(`✨ Q${q.id} をクリア済みにしました！`);
+      } else {
+        clearedQuests.delete(q.id);
+        weakQuests.add(q.id);
+        showToast(`🔄 Q${q.id} を苦手リストに残しました！`);
+      }
+      updateQuestHeaderUI();
+    }
+
+    function nextQuest() {
+      if (questMode === 'weak') {
+        const rem = QUEST_DATA.map((q, i) => weakQuests.has(q.id) ? i : -1).filter(i => i !== -1);
+        if (rem.length === 0) {
+          showToast('🎉 苦手問題をすべて克服しました！全20問モードに戻ります');
+          setQuestMode('all');
+          return;
+        }
+        questIndices = rem;
+      }
+      questPos = (questPos + 1) % questIndices.length;
+      renderQuest();
+    }
+
+    function prevQuest() {
+      questPos = (questPos - 1 + questIndices.length) % questIndices.length;
+      renderQuest();
+    }
+
+    /* =========================================================================
+       7. 初期化（DOMContentLoaded / window.onload 両対応で確実に描画）
+    ========================================================================= */
+    function initLessonApp() {
+      if (window.__lessonAppInitialized) return;
+      window.__lessonAppInitialized = true;
+      updateTimerUI();
+      setMailSim('CC');
+      renderPathLab();
+      setThinkTool('9masu');
+      setColorDemo('good');
+      setLineSpacingDemo(1.5);
+      setChartPurpose('radar');
+      setStep3Crypto('sym');
+      renderRealCases();
+      renderLabBinary();
+      updateQuestHeaderUI();
+      renderQuest();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initLessonApp);
+    } else {
+      initLessonApp();
+    }
+
+    window.onload = function () {
+      initLessonApp();
+    };
+  </script>
+</body>
+</html>

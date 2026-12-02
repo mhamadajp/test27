@@ -19,34 +19,20 @@
     };
   </script>
   <style>
-    /* 数式組版（正確なMathMLルート・分数・変数表記） */
+    /* 数式組版（ネイティブMathMLルート・分数・変数表記） */
     .math-var {
       font-family: 'Times New Roman', serif;
       font-style: italic;
       font-weight: 700;
       padding: 0 1.5px;
     }
-    .math-frac {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      vertical-align: middle;
-      margin: 0 0.18em;
-      font-family: 'Times New Roman', serif;
-      line-height: 1.05;
-      font-size: 0.92em;
-    }
-    .math-frac > .num {
-      border-bottom: 1.5px solid currentColor;
-      padding: 0 0.25em 0.08em;
-    }
-    .math-frac > .den {
-      padding: 0.08em 0.25em 0;
-    }
     math {
       font-family: 'Times New Roman', serif;
-      font-size: 1.08em;
-      vertical-align: baseline;
+      font-size: 1.12em;
+      vertical-align: middle;
+    }
+    mfrac {
+      font-size: 0.96em;
     }
     input[type="range"] {
       accent-color: #2563eb;
@@ -183,13 +169,13 @@
             <tbody id="cosTableBody">
               <tr class="bg-white dark:bg-slate-900">
                 <td class="border border-slate-200 dark:border-slate-700 p-2">cos &theta;</td>
-                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300"><span class="math-frac"><span class="num">&radic;3</span><span class="den">2</span></span></td>
-                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300"><span class="math-frac"><span class="num">&radic;2</span><span class="den">2</span></span></td>
-                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300"><span class="math-frac"><span class="num">1</span><span class="den">2</span></span></td>
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300"><math display="inline"><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math></td>
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300"><math display="inline"><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math></td>
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300"><math display="inline"><mfrac><mn>1</mn><mn>2</mn></mfrac></math></td>
                 <td class="border border-slate-200 dark:border-slate-700 p-2 text-emerald-700 dark:text-emerald-300 text-base">0</td>
-                <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300">&minus;<span class="math-frac"><span class="num">1</span><span class="den">2</span></span></td>
-                <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300">&minus;<span class="math-frac"><span class="num">&radic;2</span><span class="den">2</span></span></td>
-                <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300">&minus;<span class="math-frac"><span class="num">&radic;3</span><span class="den">2</span></span></td>
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300"><math display="inline"><mo>&minus;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></math></td>
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300"><math display="inline"><mo>&minus;</mo><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math></td>
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300"><math display="inline"><mo>&minus;</mo><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math></td>
               </tr>
               <tr class="bg-slate-50 dark:bg-slate-800/60">
                 <td class="border border-slate-200 dark:border-slate-700 p-2">補正の向き</td>
@@ -210,12 +196,14 @@
 
   <script>
     /* =========================================================================
-       数式オブジェクト（MathML）フォーマッタ
+       数式オブジェクト（ネイティブ MathML）フォーマッタ
+       ・すべてのルート（√）と分数（a/b）を <math><msqrt>・<mfrac> で厳密に描画
        ========================================================================= */
     function formatMathRoots(str) {
       if (!str) return '';
-      // 二重根号 √(13 - 6√3) などに対応
       let s = String(str);
+
+      // 1. 二重根号 √(13 - 6√3) などに対応
       s = s.replace(/√\(([^)]+)\)/g, (_, inner) => {
         const innerMath = inner
           .replace(/(\d+)√(\d+)/g, '<mn>$1</mn><msqrt><mn>$2</mn></msqrt>')
@@ -225,20 +213,87 @@
           .replace(/^(\d+)/, '<mn>$1</mn>');
         return `<math display="inline"><msqrt>${innerMath}</msqrt></math>`;
       });
-      // 通常のルート &radic;数字 または √数字 を <math><msqrt><mn>...</mn></msqrt></math> へ
+
+      // 2. 符号付きルート分数（例: -√3/2, -√2/2, √3/2, √2/2）
+      s = s.replace(/([−\-]?)(?:&radic;|√)(\d+)\s*\/\s*(\d+)/g, (_, sign, rad, den) => {
+        const signNode = sign ? '<mo>&minus;</mo>' : '';
+        return `<math display="inline">${signNode}<mfrac><msqrt><mn>${rad}</mn></msqrt><mn>${den}</mn></mfrac></math>`;
+      });
+
+      // 3. 符号付き整数分数（例: -1/2, 1/2）
+      s = s.replace(/([−\-]?)(\d+)\s*\/\s*(\d+)/g, (_, sign, num, den) => {
+        const signNode = sign ? '<mo>&minus;</mo>' : '';
+        return `<math display="inline">${signNode}<mfrac><mn>${num}</mn><mn>${den}</mn></mfrac></math>`;
+      });
+
+      // 4. 通常のルート &radic;数字 または √数字 を <math><msqrt><mn>...</mn></msqrt></math> へ
       s = s.replace(/(?:&radic;|√)(\d+)/g, '<math display="inline"><msqrt><mn>$1</mn></msqrt></math>');
+
       return s;
     }
 
-    // 角度に対する cos の正確情報
+    // 角度に対する cos の正確情報（ネイティブ MathML 分数・ルートオブジェクト）
     const COS_INFO = {
-      30:  { frac: '<span class="math-frac"><span class="num">&radic;3</span><span class="den">2</span></span>', signType: 'sub', signText: '鋭角 → 引く', val: Math.sqrt(3) / 2 },
-      45:  { frac: '<span class="math-frac"><span class="num">&radic;2</span><span class="den">2</span></span>', signType: 'sub', signText: '鋭角 → 引く', val: Math.SQRT2 / 2 },
-      60:  { frac: '<span class="math-frac"><span class="num">1</span><span class="den">2</span></span>', signType: 'sub', signText: '鋭角 → 引く', val: 0.5 },
-      90:  { frac: '0', signType: 'zero', signText: '直角 → 補正なし (0)', val: 0 },
-      120: { frac: '(&minus;<span class="math-frac"><span class="num">1</span><span class="den">2</span></span>)', signType: 'add', signText: '鈍角 → 足す', val: -0.5 },
-      135: { frac: '(&minus;<span class="math-frac"><span class="num">&radic;2</span><span class="den">2</span></span>)', signType: 'add', signText: '鈍角 → 足す', val: -Math.SQRT2 / 2 },
-      150: { frac: '(&minus;<span class="math-frac"><span class="num">&radic;3</span><span class="den">2</span></span>)', signType: 'add', signText: '鈍角 → 足す', val: -Math.sqrt(3) / 2 }
+      30:  { frac: '<math display="inline"><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math>', signType: 'sub', signText: '鋭角 → 引く', val: Math.sqrt(3) / 2 },
+      45:  { frac: '<math display="inline"><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math>', signType: 'sub', signText: '鋭角 → 引く', val: Math.SQRT2 / 2 },
+      60:  { frac: '<math display="inline"><mfrac><mn>1</mn><mn>2</mn></mfrac></math>', signType: 'sub', signText: '鋭角 → 引く', val: 0.5 },
+      90:  { frac: '<math display="inline"><mn>0</mn></math>', signType: 'zero', signText: '直角 → 補正なし (0)', val: 0 },
+      120: { frac: '<math display="inline"><mo>(</mo><mo>&minus;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>)</mo></math>', signType: 'add', signText: '鈍角 → 足す', val: -0.5 },
+      135: { frac: '<math display="inline"><mo>(</mo><mo>&minus;</mo><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac><mo>)</mo></math>', signType: 'add', signText: '鈍角 → 足す', val: -Math.SQRT2 / 2 },
+      150: { frac: '<math display="inline"><mo>(</mo><mo>&minus;</mo><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac><mo>)</mo></math>', signType: 'add', signText: '鈍角 → 足す', val: -Math.sqrt(3) / 2 }
+    };
+
+    // 導入実験用の有名角（30°〜150°）の厳密な数式データ（小数ではなくルート・分数オブジェクトで表示）
+    const INTRO_SPECIAL_DATA = {
+      30: {
+        cosMath: '<math display="inline"><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math>',
+        corrSignedHtml: '&minus; <math display="inline"><mn>24</mn><msqrt><mn>3</mn></msqrt></math>',
+        cSqHtml: '<math display="inline"><mn>52</mn><mo>&minus;</mo><mn>24</mn><msqrt><mn>3</mn></msqrt></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>13</mn><mo>&minus;</mo><mn>6</mn><msqrt><mn>3</mn></msqrt></msqrt></math>',
+        badgeText: '鋭角（cos 30° = <math display="inline"><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math>）：52 から <math display="inline"><mn>24</mn><msqrt><mn>3</mn></msqrt></math> を引く'
+      },
+      45: {
+        cosMath: '<math display="inline"><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math>',
+        corrSignedHtml: '&minus; <math display="inline"><mn>24</mn><msqrt><mn>2</mn></msqrt></math>',
+        cSqHtml: '<math display="inline"><mn>52</mn><mo>&minus;</mo><mn>24</mn><msqrt><mn>2</mn></msqrt></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>13</mn><mo>&minus;</mo><mn>6</mn><msqrt><mn>2</mn></msqrt></msqrt></math>',
+        badgeText: '鋭角（cos 45° = <math display="inline"><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math>）：52 から <math display="inline"><mn>24</mn><msqrt><mn>2</mn></msqrt></math> を引く'
+      },
+      60: {
+        cosMath: '<math display="inline"><mfrac><mn>1</mn><mn>2</mn></mfrac></math>',
+        corrSignedHtml: '&minus; <math display="inline"><mn>24</mn></math>',
+        cSqHtml: '<math display="inline"><mn>28</mn></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>7</mn></msqrt></math>',
+        badgeText: '鋭角（cos 60° = <math display="inline"><mfrac><mn>1</mn><mn>2</mn></mfrac></math>）：52 から <math display="inline"><mn>24</mn></math> を引く'
+      },
+      90: {
+        cosMath: '<math display="inline"><mn>0</mn></math>',
+        corrSignedHtml: '± <math display="inline"><mn>0</mn></math>',
+        cSqHtml: '<math display="inline"><mn>52</mn></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>13</mn></msqrt></math>',
+        badgeText: '直角（cos 90° = <math display="inline"><mn>0</mn></math>）：補正 <math display="inline"><mn>0</mn></math>（三平方の定理そのまま！）'
+      },
+      120: {
+        cosMath: '<math display="inline"><mo>&minus;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></math>',
+        corrSignedHtml: '＋ <math display="inline"><mn>24</mn></math>',
+        cSqHtml: '<math display="inline"><mn>76</mn></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>19</mn></msqrt></math>',
+        badgeText: '鈍角（cos 120° = <math display="inline"><mo>&minus;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></math>）：52 に <math display="inline"><mn>24</mn></math> を足す'
+      },
+      135: {
+        cosMath: '<math display="inline"><mo>&minus;</mo><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math>',
+        corrSignedHtml: '＋ <math display="inline"><mn>24</mn><msqrt><mn>2</mn></msqrt></math>',
+        cSqHtml: '<math display="inline"><mn>52</mn><mo>+</mo><mn>24</mn><msqrt><mn>2</mn></msqrt></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>13</mn><mo>+</mo><mn>6</mn><msqrt><mn>2</mn></msqrt></msqrt></math>',
+        badgeText: '鈍角（cos 135° = <math display="inline"><mo>&minus;</mo><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math>）：52 に <math display="inline"><mn>24</mn><msqrt><mn>2</mn></msqrt></math> を足す'
+      },
+      150: {
+        cosMath: '<math display="inline"><mo>&minus;</mo><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math>',
+        corrSignedHtml: '＋ <math display="inline"><mn>24</mn><msqrt><mn>3</mn></msqrt></math>',
+        cSqHtml: '<math display="inline"><mn>52</mn><mo>+</mo><mn>24</mn><msqrt><mn>3</mn></msqrt></math>',
+        cLenHtml: '<math display="inline"><mn>2</mn><msqrt><mn>13</mn><mo>+</mo><mn>6</mn><msqrt><mn>3</mn></msqrt></msqrt></math>',
+        badgeText: '鈍角（cos 150° = <math display="inline"><mo>&minus;</mo><mfrac><msqrt><mn>3</mn></msqrt><mn>2</mn></mfrac></math>）：52 に <math display="inline"><mn>24</mn><msqrt><mn>3</mn></msqrt></math> を足す'
+      }
     };
 
     /* =========================================================================
@@ -510,7 +565,7 @@
         s1Name: 'a', s1Label: '6', s1Val: 6, s1Sq: 36,
         s2Name: 'b', s2Label: '4', s2Val: 4, s2Sq: 16,
         corrRaw: '24√3', corrOp: '- 24√3', sqExpr: '52 - 24√3', ansLabel: '2√(13 - 6√3)',
-        simplifyNote: '52 - 24√3 = 4(13 - 6√3) なので、4をルートの外に出すと 2√(13 - 6√3)（約 3.23）になります！（※二重根号を外すと 3√3 − 1 ≒ 4.20 ではなく、√(52-41.57)=√10.43 ≒ 3.23）',
+        simplifyNote: '52 - 24√3 = 4(13 - 6√3) なので、4をルートの外に出すと 2√(13 - 6√3) になります！（90°のときの 2√13 より短くなります！）',
         choices: [
           { text: '2√(13 - 6√3)', ok: true },
           { text: '2√(13 + 6√3)', ok: false, diag: '【符号の逆転ミス！】<br>30°は<strong>鋭角</strong>なので、52 から 24√3 を<strong>引きます</strong>！（足すのは 150° の問20です！）' },
@@ -524,7 +579,7 @@
         s1Name: 'b', s1Label: '6', s1Val: 6, s1Sq: 36,
         s2Name: 'c', s2Label: '4', s2Val: 4, s2Sq: 16,
         corrRaw: '-24√3', corrOp: '+ 24√3', sqExpr: '52 + 24√3', ansLabel: '2√(13 + 6√3)',
-        simplifyNote: '150°は鈍角なので +24√3 になり、52 + 24√3 = 4(13 + 6√3) → 2√(13 + 6√3)（約 9.67）！ 問19（約3.23）より圧倒的に長くなります！',
+        simplifyNote: '150°は鈍角なので +24√3 になり、52 + 24√3 = 4(13 + 6√3) → 2√(13 + 6√3)！ 問19の 2√(13 - 6√3) より圧倒的に長くなります！',
         choices: [
           { text: '2√(13 + 6√3)', ok: true },
           { text: '2√(13 - 6√3)', ok: false, diag: '【符号の逆転ミス！】<br>150°は<strong>鈍角</strong>（cos 150° = −√3/2）なので、52 に 24√3 を<strong>足します</strong>！' },
@@ -556,7 +611,7 @@
     let combo = 0;
     let clearedIds = new Set();
 
-    // 導入タブ状態
+    // 導入タブ状態（初期値は有名角 60°）
     let introAngle = 60; // 15°〜165°
     let introShowRightRef = true; // 90°基準線の重ね表示
     let introQuizDone = null;
@@ -605,14 +660,17 @@
     function measureBadgeSize(ctx, text, fontSize = 24) {
       ctx.save();
       const str = String(text);
-      const m = str.match(/^(\d*)√(\d+)$/);
+      const m = str.match(/^([a-zA-Z]\s*=\s*)?(\d*)√(\d+)$/);
       let textW = 0;
       if (m) {
+        const prefix = m[1] || '';
+        ctx.font = `800 ${fontSize}px Inter, "Hiragino Sans", sans-serif`;
+        const preW = prefix ? ctx.measureText(prefix).width : 0;
         ctx.font = `800 ${fontSize}px "Times New Roman", serif`;
-        const coeffW = m[1] ? ctx.measureText(m[1]).width + 2 : 0;
-        const radW = ctx.measureText(m[2]).width;
+        const coeffW = m[2] ? ctx.measureText(m[2]).width + 2 : 0;
+        const radW = ctx.measureText(m[3]).width;
         const symW = fontSize * 0.58;
-        textW = coeffW + symW + radW + 6;
+        textW = preW + coeffW + symW + radW + 6;
       } else {
         ctx.font = `800 ${fontSize}px Inter, "Hiragino Sans", sans-serif`;
         textW = ctx.measureText(str).width;
@@ -631,7 +689,7 @@
       ctx.textBaseline = 'middle';
 
       const str = String(text);
-      const m = str.match(/^(\d*)√(\d+)$/);
+      const m = str.match(/^([a-zA-Z]\s*=\s*)?(\d*)√(\d+)$/);
       if (!m) {
         ctx.font = `800 ${fontSize}px Inter, "Hiragino Sans", sans-serif`;
         ctx.textAlign = 'center';
@@ -640,17 +698,26 @@
         return;
       }
 
-      // 係数 + 正確な屋根付きルートを手描き描画
-      const coeff = m[1];
-      const rad = m[2];
+      // 接頭辞（c = など）+ 係数 + 正確な屋根付きルートを手描き描画
+      const prefix = m[1] || '';
+      const coeff = m[2];
+      const rad = m[3];
+      ctx.font = `800 ${fontSize}px Inter, "Hiragino Sans", sans-serif`;
+      const preW = prefix ? ctx.measureText(prefix).width : 0;
       ctx.font = `800 ${fontSize}px "Times New Roman", serif`;
       ctx.textAlign = 'left';
       const coeffW = coeff ? ctx.measureText(coeff).width + 2 : 0;
       const radW = ctx.measureText(rad).width;
       const symW = fontSize * 0.58;
-      const totalW = coeffW + symW + radW + 4;
+      const totalW = preW + coeffW + symW + radW + 4;
       let x = cx - totalW / 2;
 
+      if (prefix) {
+        ctx.font = `800 ${fontSize}px Inter, "Hiragino Sans", sans-serif`;
+        ctx.fillText(prefix, x, cy);
+        x += preW;
+        ctx.font = `800 ${fontSize}px "Times New Roman", serif`;
+      }
       if (coeff) {
         ctx.fillText(coeff, x, cy + 1);
         x += coeffW;
@@ -900,16 +967,12 @@
 
       const side1Init = edgeOutInfo(O, P1, 46);
       const side2Init = edgeOutInfo(O, P2, 50);
-      // 鈍角で対辺が近い場合は、求める辺バッジをさらに外向きへ配置
       const targetDist = hO < 90 ? 58 : 48;
       const targetInit = edgeOutInfo(P1, P2, targetDist);
 
-      // 角度バッジの初期座標：
-      // 対辺との隙間 hO が狭い鈍角・極小鋭角の場合は、対辺と干渉しないよう頂点 O の外向き（下側）へ引き出し線付きで配置
       let angInit;
       let angUseLeader = false;
       if (hO < 92) {
-        // 頂点 O の二等分線の反対側（外側・下側）に配置し、頂点名 vO とも重ならないように少しずらす
         const outRad = rad / 2 + Math.PI;
         angInit = {
           x: O.x + 70 * Math.cos(outRad) + (opts.angleDeg > 90 ? 34 : -24),
@@ -946,9 +1009,8 @@
         { id: 'ang', text: aText, x: angInit.x, y: angInit.y, nx: 0, ny: 1, bg: angBg, border: angCol, color: isDark ? '#ffffff' : angCol, size: 22, ...measureBadgeSize(ctx, aText, 22) }
       ];
 
-      // 固定障害物（左上のステータス枠・各頂点ドット・頂点名・90°ラベル）
       const fixedObstacles = [
-        { x: 198, y: 35, w: 372, h: 48 }, // 左上ステータスバー
+        { x: 198, y: 35, w: 372, h: 48 },
         { x: O.x, y: O.y, w: 32, h: 32 },
         { x: P1.x, y: P1.y, w: 28, h: 28 },
         { x: P2.x, y: P2.y, w: 28, h: 28 },
@@ -958,10 +1020,8 @@
       ];
       if (p90LabelBox) fixedObstacles.push(p90LabelBox);
 
-      // 45回の反発イテレーションで全バッジ同士＆固定障害物との重なりを完全解消
       const padGap = 12;
       for (let iter = 0; iter < 45; iter++) {
-        // 1) バッジ同士の衝突解消
         for (let i = 0; i < badges.length; i++) {
           for (let j = i + 1; j < badges.length; j++) {
             const b1 = badges[i], b2 = badges[j];
@@ -980,7 +1040,6 @@
             }
           }
         }
-        // 2) 固定障害物との衝突解消 + キャンバス内クランプ
         for (const b of badges) {
           for (const obs of fixedObstacles) {
             const ox = (b.w + obs.w) / 2 + 6 - Math.abs(b.x - obs.x);
@@ -1000,7 +1059,6 @@
         }
       }
 
-      // 角度バッジが外側に退避した場合は、扇形の中央へ薄いガイド線を結んで視認性を高める
       const angBadge = badges.find(b => b.id === 'ang');
       if (angUseLeader && angBadge) {
         const arcMidX = O.x + (arcR * 0.65) * Math.cos(rad / 2);
@@ -1016,7 +1074,6 @@
         ctx.restore();
       }
 
-      // 衝突解消済みの全バッジを描画
       for (const b of badges) {
         drawPillBadge(ctx, b.x, b.y, b.text, b.bg, b.border, b.color, b.size);
       }
@@ -1042,7 +1099,6 @@
       ctx.fillText(statusStr, 32, 35);
       ctx.restore();
 
-      // Canvas を画像化して <img> へ反映
       canvas.toBlob((blob) => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
@@ -1113,14 +1169,18 @@
 
       if (activeTab === 'intro') {
         container.innerHTML = renderIntroTab();
-        const rad = (introAngle * Math.PI) / 180;
-        const cSq = 36 + 16 - 48 * Math.cos(rad);
-        const cVal = Math.sqrt(cSq);
+        // 図のラベルも有名角はルート（2√7, 2√13, 2√19 等）で表示し、小数は使わない
+        const introTargetLabel = {
+          60: 'c = 2√7',
+          90: 'c = 2√13',
+          120: 'c = 2√19'
+        }[introAngle] || 'c = ?';
+
         generateTrianglePng('introPngImg', {
           angleName: 'C', angleDeg: introAngle,
           s1Name: 'a', s1Label: '6', s1Val: 6,
           s2Name: 'b', s2Label: '4', s2Val: 4,
-          target: 'c', targetDisplay: `c ≒ ${cVal.toFixed(2)}`,
+          target: 'c', targetDisplay: introTargetLabel,
           showRightRef: introShowRightRef
         });
       } else if (activeTab === 'steps') {
@@ -1172,14 +1232,14 @@
           angleName: 'C', angleDeg: 30,
           s1Name: 'a', s1Label: '6', s1Val: 6,
           s2Name: 'b', s2Label: '4', s2Val: 4,
-          target: 'c', targetDisplay: 'c ≒ 3.23 (短い!)',
+          target: 'c', targetDisplay: 'c (30°・短い)',
           showRightRef: true
         });
         generateTrianglePng('exitQ20Png', {
           angleName: 'A', angleDeg: 150,
           s1Name: 'b', s1Label: '6', s1Val: 6,
           s2Name: 'c', s2Label: '4', s2Val: 4,
-          target: 'a', targetDisplay: 'a ≒ 9.67 (長い!)',
+          target: 'a', targetDisplay: 'a (150°・長い)',
           showRightRef: true
         });
         generateTrianglePng('exitQ21Png', {
@@ -1195,24 +1255,44 @@
 
     /* =========================================================================
        ① 導入タブ：同じ2辺（6と4）なのに角が開くと長さが変わる！
+       ※ 有名角の計算は小数ではなくルート・分数（MathML数式オブジェクト）で表示
        ========================================================================= */
     function renderIntroTab() {
-      const rad = (introAngle * Math.PI) / 180;
-      const cosVal = Math.cos(rad);
-      const sumSq = 36 + 16; // 52
-      const corrVal = -48 * cosVal;
-      const cSq = sumSq + corrVal;
-      const cLen = Math.sqrt(cSq);
-      const rightLen = Math.sqrt(52); // 7.21
+      const sp = INTRO_SPECIAL_DATA[introAngle];
 
       let signBadge = '';
-      if (introAngle < 90) {
-        signBadge = `<span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-extrabold">鋭角：平方の和 52 から引く（&minus;${Math.abs(corrVal).toFixed(1)}）</span>`;
-      } else if (introAngle === 90) {
-        signBadge = `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold">直角：補正 0（三平方の定理そのまま！）</span>`;
+      if (sp) {
+        if (introAngle < 90) {
+          signBadge = `<span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-extrabold">${sp.badgeText}</span>`;
+        } else if (introAngle === 90) {
+          signBadge = `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold">${sp.badgeText}</span>`;
+        } else {
+          signBadge = `<span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">${sp.badgeText}</span>`;
+        }
       } else {
-        signBadge = `<span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">鈍角：平方の和 52 に足す（＋${Math.abs(corrVal).toFixed(1)}）</span>`;
+        if (introAngle < 90) {
+          signBadge = `<span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-extrabold">鋭角（<math display="inline"><mi>cos</mi><mo>&theta;</mo><mo>&gt;</mo><mn>0</mn></math>）：52 から引く（直角より短い）</span>`;
+        } else {
+          signBadge = `<span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold">鈍角（<math display="inline"><mi>cos</mi><mo>&theta;</mo><mo>&lt;</mo><mn>0</mn></math>）：52 に足す（直角より長い）</span>`;
+        }
       }
+
+      // 計算式表示（有名角はすべてルート・分数オブジェクトで厳密表示）
+      const formulaHtml = sp
+        ? `
+          <div class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-relaxed">
+            <span class="math-var">c</span><sup>2</sup> ＝ (6<sup>2</sup> ＋ 4<sup>2</sup>) &minus; 2 &times; 6 &times; 4 &times; (${sp.cosMath})
+            ＝ 52 ${sp.corrSignedHtml} ＝ <strong>${sp.cSqHtml}</strong>
+            　&rarr;　<span class="math-var">c</span> ＝ <strong>${sp.cLenHtml}</strong>
+          </div>
+        `
+        : `
+          <div class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-relaxed">
+            <span class="math-var">c</span><sup>2</sup> ＝ 52 &minus; 48 cos ${introAngle}°
+            　&rarr;　<span class="math-var">c</span> ＝ <math display="inline"><msqrt><mn>52</mn><mo>&minus;</mo><mn>48</mn><mi>cos</mi><mn>${introAngle}°</mn></msqrt></math>
+            <span class="text-xs font-bold text-slate-500 ml-1">（有名角ボタンを押すとルート値で計算できます）</span>
+          </div>
+        `;
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1235,32 +1315,30 @@
               <img id="introPngImg" alt="定規2本（長さ6と4）の開きと向かいの辺の図" class="w-full h-auto block">
             </div>
 
-            <!-- スライダー＆指導案プリセット（30°・90°・120°） -->
+            <!-- スライダー＆有名角プリセット（30°・45°・60°・90°・120°・135°・150°） -->
             <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 space-y-3">
               <div class="flex items-center justify-between flex-wrap gap-2">
                 <label class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
                   🎛️ 間の角 C を動かす：<span class="text-lg font-mono text-blue-600 dark:text-blue-400">${introAngle}°</span>
                 </label>
                 <div class="flex flex-wrap gap-1.5">
-                  ${[30, 60, 90, 120, 150].map(deg => `
-                    <button type="button" data-intro-deg="${deg}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border transition ${introAngle === deg ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${deg}°${deg === 90 ? ' (直角)' : ''}</button>
+                  ${[30, 45, 60, 90, 120, 135, 150].map(deg => `
+                    <button type="button" data-intro-deg="${deg}" class="px-2 py-1 rounded-lg text-xs font-extrabold border transition ${introAngle === deg ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${deg}°${deg === 90 ? ' (直角)' : ''}</button>
                   `).join('')}
                 </div>
               </div>
               <input type="range" min="15" max="165" step="5" value="${introAngle}" data-input="intro-angle" class="w-full cursor-pointer">
             </div>
 
-            <!-- 三平方の定理からの補正の見える化 -->
+            <!-- 三平方の定理からの補正の見える化（数式オブジェクト表示） -->
             <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs sm:text-sm">
               <div class="flex items-center justify-between flex-wrap gap-2">
                 <span class="font-extrabold text-slate-700 dark:text-slate-300">余弦定理での計算の仕組み：</span>
                 ${signBadge}
               </div>
-              <div class="font-mono font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
-                c² ＝ (6² ＋ 4²) ${corrVal >= 0 ? '＋' : '－'} ${Math.abs(corrVal).toFixed(1)} ＝ <strong>${cSq.toFixed(1)}</strong>　→　c ≒ <strong>${cLen.toFixed(2)}</strong>
-              </div>
+              ${formulaHtml}
               <div class="text-xs text-slate-500 dark:text-slate-400">
-                ※ 90°（三平方の定理）のときは c² = 36 + 16 = 52（c ≒ ${rightLen.toFixed(2)}）がちょうど基準になります！
+                ※ 90°（三平方の定理）のときは <span class="math-var">c</span><sup>2</sup> = 36 + 16 = 52（<span class="math-var">c</span> = <math display="inline"><mn>2</mn><msqrt><mn>13</mn></msqrt></math>）がちょうど基準になります！
               </div>
             </div>
           </div>
@@ -1335,8 +1413,8 @@
         { num: 1, title: `① 求める辺（${cfg.target}）を丸で囲む`, desc: `今回は辺 <strong>${cfg.target}</strong> を求めたいので、式の左辺は「<strong>${cfg.target}² ＝</strong>」からスタートします！` },
         { num: 2, title: `② その向かいの角（${cfg.angle} = ${stepAngleTest}°）を確認する`, desc: `求める辺 ${cfg.target} の正面にある角は <strong>${cfg.angle}</strong>！だから一番後ろに付くのは「<strong>cos ${cfg.angle}</strong>」です（向かい合っていないと使えません！）。` },
         { num: 3, title: `③ 残りの2辺（${cfg.s1}, ${cfg.s2}）を確認する`, desc: `角 ${cfg.angle} をはさむ残りの2辺は <strong>${cfg.s1}</strong> と <strong>${cfg.s2}</strong>。右辺に「<strong>${cfg.s1}² ＋ ${cfg.s2}² − 2${cfg.s1}${cfg.s2}</strong>」を書きます！` },
-        { num: 4, title: `④ 余弦の符号を予想する（${ci.signText}）`, desc: `角 ${cfg.angle} = ${stepAngleTest}° なので cos ${stepAngleTest}° = ${formatMathRoots(ci.frac)}。計算する前から「<strong>${ci.signText}</strong>」と必ず予想しよう！` },
-        { num: 5, title: `⑤ 代入して ${cfg.target}² を計算 → 最後に正の平方根を取る！`, desc: `出てきた数値は「2乗（${cfg.target}²）」のまま！辺の長さは正（${cfg.target} ＞ 0）なので、最後に必ず <strong>√ を取って簡単化</strong>してゴール！` }
+        { num: 4, title: `④ 余弦の符号を予想する（${ci.signText}）`, desc: `角 ${cfg.angle} = ${stepAngleTest}° なので cos ${stepAngleTest}° = ${ci.frac}。計算する前から「<strong>${ci.signText}</strong>」と必ず予想しよう！` },
+        { num: 5, title: `⑤ 代入して ${cfg.target}² を計算 → 最後に正の平方根を取る！`, desc: `出てきた数値は「2乗（${cfg.target}²）」のまま！辺の長さは正（${cfg.target} ＞ 0）なので、最後に必ず <strong><math display="inline"><msqrt><mspace width="0.6em"/></msqrt></math> を取って簡単化</strong>してゴール！` }
       ];
 
       return `
@@ -1408,14 +1486,14 @@
        ========================================================================= */
     function renderExamplesTab() {
       const ex1Steps = [
-        { s: 1, label: '① 予想と立式（45°は鋭角 → 平方の和より小さくなる！）', expr: '<span class="math-var">c</span><sup>2</sup> ＝ 9<sup>2</sup> ＋ (2√2)<sup>2</sup> &minus; 2 &times; 9 &times; 2√2 &times; <span class="math-frac"><span class="num">√2</span><span class="den">2</span></span>' },
+        { s: 1, label: '① 予想と立式（45°は鋭角 → 平方の和より小さくなる！）', expr: '<span class="math-var">c</span><sup>2</sup> ＝ 9<sup>2</sup> ＋ (2√2)<sup>2</sup> &minus; 2 &times; 9 &times; 2√2 &times; <math display="inline"><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac></math>' },
         { s: 2, label: '② 平方と補正項を計算（(2√2)² = 8、√2×√2 = 2 に注目！）', expr: '<span class="math-var">c</span><sup>2</sup> ＝ 81 ＋ 8 &minus; 36' },
         { s: 3, label: '③ 足し算・引き算をまとめる', expr: '<span class="math-var">c</span><sup>2</sup> ＝ <strong>53</strong>　（直角のときの 89 よりちゃんと小さくなった！）' },
         { s: 4, label: '④ c ＞ 0 より正の平方根を取る', expr: '<span class="math-var">c</span> ＝ <strong>√53</strong>' }
       ];
 
       const ex2Steps = [
-        { s: 1, label: '① 予想と立式（120°は鈍角 → 負の余弦を引くので足し算に！）', expr: '<span class="math-var">a</span><sup>2</sup> ＝ 6<sup>2</sup> ＋ 4<sup>2</sup> &minus; 2 &times; 6 &times; 4 &times; (&minus;<span class="math-frac"><span class="num">1</span><span class="den">2</span></span>)' },
+        { s: 1, label: '① 予想と立式（120°は鈍角 → 負の余弦を引くので足し算に！）', expr: '<span class="math-var">a</span><sup>2</sup> ＝ 6<sup>2</sup> ＋ 4<sup>2</sup> &minus; 2 &times; 6 &times; 4 &times; <math display="inline"><mo>(</mo><mo>&minus;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>)</mo></math>' },
         { s: 2, label: '② マイナス×マイナス＝プラス（加算になる瞬間！）', expr: '<span class="math-var">a</span><sup>2</sup> ＝ 36 ＋ 16 ＋ 24' },
         { s: 3, label: '③ 合計を出す', expr: '<span class="math-var">a</span><sup>2</sup> ＝ <strong>76</strong>　（直角のときの 52 よりちゃんと大きくなった！）' },
         { s: 4, label: '④ a ＞ 0 より正の平方根を取り、76 = 4 × 19 を簡単化', expr: '<span class="math-var">a</span> ＝ √76 ＝ <strong>2√19</strong>' }
@@ -1441,12 +1519,12 @@
               <div class="space-y-2 text-xs">
                 ${ex1Steps.map(st => st.s <= ex1Line ? `
                   <div class="p-3 rounded-xl border ${st.s === 4 ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40' : 'border-blue-200 dark:border-blue-800 bg-slate-50 dark:bg-slate-950'}">
-                    <div class="font-bold text-blue-700 dark:text-blue-300">${st.label}</div>
+                    <div class="font-bold text-blue-700 dark:text-blue-300">${formatMathRoots(st.label)}</div>
                     <div class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-1">${formatMathRoots(st.expr)}</div>
                   </div>
                 ` : `
                   <div data-ex-jump="1-${st.s}" class="cursor-pointer p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-slate-400 font-bold hover:border-blue-400">
-                    🔒 ${st.label}（タップで表示）
+                    🔒 ${formatMathRoots(st.label)}（タップで表示）
                   </div>
                 `).join('')}
               </div>
@@ -1469,12 +1547,12 @@
               <div class="space-y-2 text-xs">
                 ${ex2Steps.map(st => st.s <= ex2Line ? `
                   <div class="p-3 rounded-xl border ${st.s === 4 ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40' : 'border-rose-200 dark:border-rose-800 bg-slate-50 dark:bg-slate-950'}">
-                    <div class="font-bold text-rose-700 dark:text-rose-300">${st.label}</div>
+                    <div class="font-bold text-rose-700 dark:text-rose-300">${formatMathRoots(st.label)}</div>
                     <div class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-1">${formatMathRoots(st.expr)}</div>
                   </div>
                 ` : `
                   <div data-ex-jump="2-${st.s}" class="cursor-pointer p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-slate-400 font-bold hover:border-rose-400">
-                    🔒 ${st.label}（タップで表示）
+                    🔒 ${formatMathRoots(st.label)}（タップで表示）
                   </div>
                 `).join('')}
               </div>
@@ -1513,14 +1591,13 @@
     }
 
     /* =========================================================================
-       ④ 個別演習道場タブ（問1〜21：2段階ミッション＋PNG図＋つまずき診断）
+       ④ 個別演習道場タブ（問1〜21：2段階ミッション＋図＋つまずき診断）
        ========================================================================= */
     function renderDrillTab() {
       const prob = DRILL_PROBLEMS.find(p => p.id === currentProbId) || DRILL_PROBLEMS[0];
       const ci = COS_INFO[prob.angleDeg];
       const groupProbs = DRILL_PROBLEMS.filter(p => p.group === activeGroup);
 
-      // 初回ロード時に選択肢シャッフルが空なら初期化
       if (drillShuffledChoices.length === 0) {
         drillShuffledChoices = [...prob.choices].sort(() => Math.random() - 0.5);
       }
@@ -1529,7 +1606,7 @@
       const chosenObj = answered ? drillShuffledChoices[drillSelectedChoiceIdx] : null;
       const isRight = chosenObj ? chosenObj.ok : false;
 
-      // 途中式の丁寧な生成
+      // 途中式の丁寧な生成（数式オブジェクトを使用）
       const s1Disp = prob.s1Label.includes('√') ? `(${prob.s1Label})<sup>2</sup>` : `${prob.s1Label}<sup>2</sup>`;
       const s2Disp = prob.s2Label.includes('√') ? `(${prob.s2Label})<sup>2</sup>` : `${prob.s2Label}<sup>2</sup>`;
       const line1 = `<span class="math-var">${prob.target}</span><sup>2</sup> ＝ ${s1Disp} ＋ ${s2Disp} &minus; 2 &times; ${prob.s1Label} &times; ${prob.s2Label} &times; ${ci.frac}`;
@@ -1575,7 +1652,6 @@
             </div>
           </div>
 
-          <!-- 問題メインエリア（左：PNG図、右：2段階ミッション＋詳細解説） -->
           <!-- 問題メインエリア（左：図、右：2段階ミッション＋詳細解説） -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- 左：図形パネル -->
@@ -1739,7 +1815,7 @@
                 </div>
                 <img id="exitQ19Png" alt="問19の図" class="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800">
                 <div class="text-xs font-bold text-slate-700 dark:text-slate-200">
-                  ${formatMathRoots('c² = 52 − 24√3 ≒ 10.43　→　c = 2√(13 - 6√3) ≒ <strong>3.23</strong>')}
+                  ${formatMathRoots('c² = 52 − 24√3　→　c = <strong>2√(13 - 6√3)</strong>')}
                 </div>
               </div>
 
@@ -1749,13 +1825,13 @@
                 </div>
                 <img id="exitQ20Png" alt="問20の図" class="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800">
                 <div class="text-xs font-bold text-slate-700 dark:text-slate-200">
-                  ${formatMathRoots('a² = 52 + 24√3 ≒ 93.57　→　a = 2√(13 + 6√3) ≒ <strong>9.67</strong>')}
+                  ${formatMathRoots('a² = 52 + 24√3　→　a = <strong>2√(13 + 6√3)</strong>')}
                 </div>
               </div>
             </div>
 
             <div class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-950 dark:text-indigo-200 leading-relaxed">
-              💡 <strong>目で見て分かる本質：</strong>2辺の平方の和はどちらも <strong>52</strong>（直角なら約 7.21）です。しかし 30° では 24√3 を<strong>引く</strong>ので約 3.23 まで縮み、150° では 24√3 を<strong>足す</strong>ので約 9.67 まで伸びます！
+              💡 <strong>目で見て分かる本質：</strong>2辺の平方の和はどちらも <strong>52</strong>（直角なら ${formatMathRoots('2√13')}）です。しかし 30° では ${formatMathRoots('24√3')} を<strong>引く</strong>ので ${formatMathRoots('2√(13 - 6√3)')} まで縮み、150° では ${formatMathRoots('24√3')} を<strong>足す</strong>ので ${formatMathRoots('2√(13 + 6√3)')} まで伸びます！
             </div>
           </div>
 
@@ -1807,9 +1883,9 @@
                   <div class="font-extrabold text-emerald-800 dark:text-emerald-300 text-sm">🎉 出口課題の答え合わせ＆模範解答</div>
                   <div>① b²：${sqOk ? '⭕ 正解！' : '👉 正解は'} <strong>112</strong>（64 + 16 − (−32) = 80 + 32 = 112）</div>
                   <div>② 辺 b：${lenOk ? '⭕ 正解！' : '👉 正解は'} <strong>${formatMathRoots('4√7')}</strong>（b ＞ 0 より √112 = √(16×7) = ${formatMathRoots('4√7')}）</div>
-                  <div>③ 直角との比較：${compOk ? '⭕ 正解！' : '👉 正解は'} <strong>直角の場合（b² = 80）より長い！</strong></div>
+                  <div>③ 直角との比較：${compOk ? '⭕ 正解！' : '👉 正解は'} <strong>直角の場合（b² = 80, b = ${formatMathRoots('4√5')}）より長い！</strong></div>
                   <div class="pt-1 border-t border-emerald-200 dark:border-emerald-800 font-bold">
-                    📌 <strong>理由の模範例：</strong>「間の角 B = 120° は鈍角であり、cos 120° = −1/2（負）を引くことで補正項が＋32の加算になるため、直角のときの平方の和 80 より大きくなり、辺 b も長くなる。」
+                    📌 <strong>理由の模範例：</strong>「間の角 B = 120° は鈍角であり、cos 120° = ${formatMathRoots('-1/2')}（負）を引くことで補正項が＋32の加算になるため、直角のときの平方の和 80 より大きくなり、辺 b も長くなる。」
                   </div>
                 </div>
               ` : ''}
@@ -1820,17 +1896,10 @@
     }
 
     /* =========================================================================
-       一括イベント委譲（構文エラーのないクリーンな操作ハンドリング）
+       一括イベント委譲
        ========================================================================= */
     window.addEventListener('DOMContentLoaded', () => {
-      // 早見表のルートも MathML 化
-      const cosTableBody = document.getElementById('cosTableBody');
-      if (cosTableBody) {
-        cosTableBody.innerHTML = formatMathRoots(cosTableBody.innerHTML);
-      }
-
       document.addEventListener('click', (e) => {
-        // 早見表モーダル
         if (e.target.closest('#cosTableBtn')) {
           document.getElementById('cosModal').classList.remove('hidden');
           return;
@@ -1840,15 +1909,12 @@
           return;
         }
 
-        // テーマ切替
         const themeBtn = e.target.closest('[data-theme]');
         if (themeBtn) { setTheme(themeBtn.dataset.theme); return; }
 
-        // メインタブ切替
         const tabBtn = e.target.closest('[data-tab]');
         if (tabBtn) { selectTab(tabBtn.dataset.tab); return; }
 
-        // 導入タブ
         const introDegBtn = e.target.closest('[data-intro-deg]');
         if (introDegBtn) {
           introAngle = parseInt(introDegBtn.dataset.introDeg, 10);
@@ -1865,7 +1931,6 @@
           return;
         }
 
-        // 手順タブ
         const stepTargetBtn = e.target.closest('[data-step-target]');
         if (stepTargetBtn) { stepTargetSide = stepTargetBtn.dataset.stepTarget; renderApp(); return; }
         const stepAngleBtn = e.target.closest('[data-step-angle]');
@@ -1878,7 +1943,6 @@
           return;
         }
 
-        // 例題タブ
         const exNextBtn = e.target.closest('[data-ex-next]');
         if (exNextBtn) {
           if (exNextBtn.dataset.exNext === '1') ex1Line = ex1Line >= 4 ? 1 : ex1Line + 1;
@@ -1899,7 +1963,6 @@
         const exQ2Btn = e.target.closest('[data-ex-q2]');
         if (exQ2Btn) { exQ2 = exQ2Btn.dataset.exQ2; renderApp(); return; }
 
-        // 演習道場タブ
         const drillGroupBtn = e.target.closest('[data-drill-group]');
         if (drillGroupBtn) {
           activeGroup = drillGroupBtn.dataset.drillGroup;
@@ -1939,11 +2002,9 @@
           return;
         }
 
-        // 出口課題タブ
         const exitCompBtn = e.target.closest('[data-exit-comp]');
         if (exitCompBtn) { exitCompareRight = exitCompBtn.dataset.exitComp; renderApp(); return; }
 
-        // 汎用アクション
         const actBtn = e.target.closest('[data-action]');
         if (actBtn) {
           const act = actBtn.dataset.action;

@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>チェバの定理 インタラクティブ学習＆授業演示アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      overscroll-behavior: none;
+    }
+    /* 分数表示用スタイル */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+      font-weight: 700;
+    }
+    .math-frac .num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 5px 2px 5px;
+    }
+    .math-frac .den {
+      padding: 2px 5px 0 5px;
+    }
+    /* 約分斜線アニメーション */
+    .cancel-wrap {
+      position: relative;
+      display: inline-block;
+      transition: all 0.35s ease;
+    }
+    .cancel-wrap::after {
+      content: '';
+      position: absolute;
+      left: -3px;
+      right: -3px;
+      top: 50%;
+      height: 3px;
+      background-color: currentColor;
+      transform: rotate(-22deg) scaleX(0);
+      transform-origin: center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 2px;
+    }
+    .cancel-wrap.cancelled::after {
+      transform: rotate(-22deg) scaleX(1);
+    }
+    .cancel-wrap.cancelled {
+      opacity: 0.45;
+    }
+    /* 授業モード（大文字化） */
+    body.teach-mode {
+      font-size: 1.1rem;
+    }
+    body.teach-mode .teach-scale {
+      font-size: 1.18em;
+    }
+    /* ドラッグ可能なCanvasカーソル */
+    canvas.interactive-canvas {
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas.interactive-canvas.dragging {
+      cursor: grabbing;
+    }
+    /* スムーズなタブ切替 */
+    .step-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+    .step-panel.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* 答え隠し（黒板マグネット風） */
+    .mask-cover {
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+    }
+    .mask-cover.hidden-ans > .mask-content {
+      filter: blur(8px);
+      opacity: 0.15;
+    }
+    .mask-cover .mask-badge {
+      display: none;
+    }
+    .mask-cover.hidden-ans .mask-badge {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ヘッダー＆ナビゲーション -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-teal-400 flex items-center justify-center font-extrabold text-lg shadow">
+          △
+        </div>
+        <div>
+          <p class="text-xs text-blue-300 font-semibold tracking-wider">高校数学A「図形の性質」インタラクティブ教材</p>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">チェバの定理の本質ラボ</h1>
+        </div>
+      </div>
+
+      <!-- 授業演示モード切替 -->
+      <div class="flex items-center gap-2">
+        <button id="btnTeachMode" onclick="toggleTeachMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition flex items-center gap-2">
+          <span id="teachModeDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span>授業演示モード（拡大・答え隠し）</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4つのステップタブ -->
+    <div class="bg-slate-800/90 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-2 sm:px-6 py-2 grid grid-cols-2 md:grid-cols-4 gap-2">
+        <button onclick="switchStep(1)" id="tab-1" class="step-tab px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 bg-blue-600 text-white shadow">
+          <span class="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center font-extrabold text-xs shrink-0">1</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold truncate">辺の比 ＝ 面積比</div>
+            <div class="text-[10px] opacity-85 truncate">すべての出発点</div>
+          </div>
+        </button>
+        <button onclick="switchStep(2)" id="tab-2" class="step-tab px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 bg-slate-700/60 text-slate-200 hover:bg-slate-700">
+          <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-xs shrink-0">2</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold truncate">チェバの魔法（本質）</div>
+            <div class="text-[10px] opacity-85 truncate">しりとり約分で必ず1</div>
+          </div>
+        </button>
+        <button onclick="switchStep(3)" id="tab-3" class="step-tab px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 bg-slate-700/60 text-slate-200 hover:bg-slate-700">
+          <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-xs shrink-0">3</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold truncate">応用ラボ（面積比・比）</div>
+            <div class="text-[10px] opacity-85 truncate">授業の例題＆連比体験</div>
+          </div>
+        </button>
+        <button onclick="switchStep(4)" id="tab-4" class="step-tab px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 bg-slate-700/60 text-slate-200 hover:bg-slate-700">
+          <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-xs shrink-0">4</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold truncate">実践クイズ道場</div>
+            <div class="text-[10px] opacity-85 truncate">自力で解いて定着！</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ========================================== -->
+    <!-- STEP 1: 底辺の比 ＝ 面積比（基本＆引き算） -->
+    <!-- ========================================== -->
+    <section id="step-1" class="step-panel active">
+      <!-- やることガイドバー -->
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-extrabold shrink-0 mt-0.5">やること</span>
+          <p class="text-sm sm:text-base font-medium text-slate-700">
+            図の中の <strong class="text-blue-700">点D（底辺BC上）</strong> や <strong class="text-rose-600">点O（線分AD上）</strong> をドラッグして動かしてみよう！<br class="hidden sm:inline">
+            下の「引き算スイッチ」を押すと、チェバの定理のいちばん大切な秘密が見えてきます。
+          </p>
+        </div>
+        <button onclick="switchStep(2)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shrink-0 shadow-sm transition">
+          STEP 2 へ進む →
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左：インタラクティブ図形 -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-3 h-3 rounded-full bg-blue-500"></span>
+              <h2 class="font-extrabold text-slate-800 text-base">触って確かめる：底辺の比と面積比</h2>
+            </div>
+            <!-- モード切替スイッチ -->
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button id="s1ModeBasic" onclick="setStep1Mode('basic')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition">
+                ① 基本（高さ共通）
+              </button>
+              <button id="s1ModeSub" onclick="setStep1Mode('sub')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                ② 応用（下を引き算！）
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-full aspect-[4/3] bg-slate-50/50 rounded-xl border border-slate-100 overflow-hidden">
+            <canvas id="canvasStep1" class="interactive-canvas w-full h-full block"></canvas>
+          </div>
+
+          <!-- スライダー補助（スマホや細かい調整用） -->
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+              <label class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+                <span>点Dの位置（BD : DC）</span>
+                <span id="s1RatioLabel" class="text-blue-700">3 : 2</span>
+              </label>
+              <input id="s1SliderD" type="range" min="15" max="85" value="60" class="w-full accent-blue-600 cursor-pointer" oninput="onStep1Slider()">
+            </div>
+            <div id="s1SliderOWrap" class="opacity-40 pointer-events-none transition">
+              <label class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+                <span>点Oの高さ（線分AD上）</span>
+                <span id="s1OLabel" class="text-rose-600">中央</span>
+              </label>
+              <input id="s1SliderO" type="range" min="20" max="80" value="55" class="w-full accent-rose-600 cursor-pointer" oninput="onStep1Slider()">
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：リアルタイム解説＆数式 -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <!-- リアルタイム数値カード -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h3 class="text-sm font-extrabold text-slate-500 uppercase tracking-wider mb-3">リアルタイム計測</h3>
+            
+            <!-- 底辺の比 -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mb-3">
+              <div class="text-xs font-bold text-slate-500 mb-1">底辺の長さの比</div>
+              <div class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center justify-between">
+                <span><span class="text-blue-700">BD</span> : <span class="text-rose-600">DC</span></span>
+                <span id="s1DispBaseRatio" class="text-slate-900">60 : 40 ＝ 1.50</span>
+              </div>
+            </div>
+
+            <!-- 基本モードの面積比 -->
+            <div id="s1CardBasic" class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">
+              <div class="text-xs font-bold text-blue-700 mb-1">① 高さ h が同じ2つの三角形の面積比</div>
+              <div class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center justify-between mb-2">
+                <span><span class="text-blue-700">△ABD</span> : <span class="text-amber-700">△ACD</span></span>
+                <span id="s1DispBasicArea" class="text-blue-800">1.50</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                面積は「底辺 × 高さ ÷ 2」。高さ <span class="font-bold italic">h</span> がまったく同じなので、面積の比はそのまま<strong>底辺 BD : DC の比</strong>になります。
+              </p>
+            </div>
+
+            <!-- 引き算モードの面積比 -->
+            <div id="s1CardSub" class="hidden p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+              <div class="text-xs font-bold text-rose-700 mb-1">② 下の三角形（△OBD, △OCD）を引き算すると…</div>
+              <div class="text-base sm:text-lg font-extrabold text-slate-800 text-center py-2 bg-white rounded-lg border border-rose-100 my-2 teach-scale">
+                <span class="math-frac">
+                  <span class="num text-blue-700">△OAB</span>
+                  <span class="den text-rose-600">△OCA</span>
+                </span>
+                ＝
+                <span class="math-frac">
+                  <span class="num text-blue-700">BD</span>
+                  <span class="den text-rose-600">DC</span>
+                </span>
+                ＝ <span id="s1DispSubArea" class="text-rose-700">1.50</span>
+              </div>
+              <div class="flex items-center justify-between mt-3">
+                <span class="text-xs font-bold text-slate-600">下の三角形（△OBD, △OCD）を…</span>
+                <button id="btnToggleCut" onclick="toggleStep1Cut()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                  ✂️ 引き算して切り離す
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ここが本質！ボックス -->
+          <div class="bg-teal-50 border-2 border-teal-200 rounded-2xl p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded-md bg-teal-600 text-white text-xs font-extrabold">💡 ここが本質！</span>
+                <h3 class="font-extrabold text-teal-900 text-base">なぜ引き算しても比が同じ？</h3>
+              </div>
+              <p class="text-sm text-teal-900/90 leading-relaxed mb-3">
+                上の大きな三角形（△ABD と △ACD）の比も <strong>m : n</strong>。<br>
+                下の小さな三角形（△OBD と △OCD）の比も <strong>m : n</strong>。
+              </p>
+              <p class="text-sm text-teal-900/90 leading-relaxed">
+                たとえば「30 : 20」から「9 : 6」を引いても、残りは「21 : 14 ＝ <strong>3 : 2</strong>」！<br>
+                だから、<strong>点Oが線分AD上のどこにあっても</strong>、左右の三角形の面積比は必ず <strong>BD : DC</strong> と一致します。
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-teal-200/80 text-xs font-bold text-teal-800">
+              👉 授業のチェック：点Oを上下に動かしても「△OAB : △OCA」の値が変わらないことを確かめよう！
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- STEP 2: チェバの定理の魔法（しりとり約分） -->
+    <!-- ========================================== -->
+    <section id="step-2" class="step-panel">
+      <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-extrabold shrink-0 mt-0.5">本質を探る</span>
+          <p class="text-sm sm:text-base font-medium text-slate-700">
+            右側の <strong class="text-teal-800">①→②→③→④</strong> を順番にクリックして、<strong>STEP 1（辺の比＝面積比）を3つの辺すべてに使う</strong>と何が起きるか確かめよう！<br class="hidden sm:inline">
+            図の中の <strong class="text-rose-600">点O</strong> を動かしても、同じ面積同士が必ず打ち消し合います。
+          </p>
+        </div>
+        <button onclick="switchStep(3)" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shrink-0 shadow-sm transition">
+          STEP 3 へ進む →
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左：インタラクティブ三角形（フォーカス連動ハイライト） -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 id="s2CanvasTitle" class="font-extrabold text-slate-800 text-base flex items-center gap-2">
+              <span class="inline-block w-3 h-3 rounded-full bg-rose-500"></span>
+              ① 辺ABに注目：直線COが左右の境目！
+            </h2>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setStep2Preset('default')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">標準</button>
+              <button onclick="setStep2Preset('centroid')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800 transition">重心</button>
+              <button onclick="setStep2Preset('corner')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 transition">端にずらす</button>
+              <button onclick="setStep2Preset('external')" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-xs font-bold text-purple-800 transition">外部の点O</button>
+            </div>
+          </div>
+
+          <div class="relative w-full aspect-[4/3] bg-slate-50/50 rounded-xl border border-slate-100 overflow-hidden">
+            <canvas id="canvasStep2" class="interactive-canvas w-full h-full block"></canvas>
+          </div>
+
+          <!-- 現在のフォーカスに応じた図の読み解きガイド -->
+          <div id="s2FocusExplain" class="mt-3 p-3.5 rounded-xl bg-teal-50/80 border border-teal-200 text-xs sm:text-sm text-teal-950 leading-relaxed">
+          </div>
+
+          <!-- 補助設定（全体の面積を100とした相対値表示 & 発展的な一筆書き確認） -->
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-bold text-slate-500">
+            <span id="s2LocationBadge" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-extrabold">点O：三角形の内部（△ABC＝100として面積を表示）</span>
+            <label class="flex items-center gap-1.5 cursor-pointer hover:text-slate-800">
+              <input id="chkShowTour" type="checkbox" onchange="toggleStep2Tour()" class="w-3.5 h-3.5 accent-rose-600 rounded">
+              <span>補助：1周のたどり方アニメーションを表示</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 右：本質を4ステップで納得するパネル -->
+        <div class="lg:col-span-5 flex flex-col gap-3.5">
+          <!-- 4段階フォーカス切替バー -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">本質を1つずつ確認（クリックで図が変化）</h3>
+              <button onclick="nextStep2Focus()" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">
+                次へ →
+              </button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 mb-3">
+              <button id="s2FocusBtn-ab" onclick="setStep2Focus('ab')" class="px-2 py-2 rounded-xl text-xs font-extrabold border-2 transition text-center bg-rose-50 border-rose-500 text-rose-800">
+                ① 辺AB
+              </button>
+              <button id="s2FocusBtn-bc" onclick="setStep2Focus('bc')" class="px-2 py-2 rounded-xl text-xs font-extrabold border-2 transition text-center bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100">
+                ② 辺BC
+              </button>
+              <button id="s2FocusBtn-ca" onclick="setStep2Focus('ca')" class="px-2 py-2 rounded-xl text-xs font-extrabold border-2 transition text-center bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100">
+                ③ 辺CA
+              </button>
+              <button id="s2FocusBtn-all" onclick="setStep2Focus('all')" class="px-2 py-2 rounded-xl text-xs font-extrabold border-2 transition text-center bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100">
+                ④ 合体！
+              </button>
+            </div>
+
+            <!-- 3辺と面積比の対応リスト（クリックでも切替可能） -->
+            <div class="space-y-2 text-sm">
+              <!-- 辺AB -->
+              <div id="s2Row-ab" onclick="setStep2Focus('ab')" class="cursor-pointer p-2.5 rounded-xl border-2 transition flex items-center justify-between bg-rose-50/70 border-rose-400">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[11px] font-bold">① 辺AB</span>
+                  <span class="math-frac"><span class="num">AR</span><span class="den">RB</span></span>
+                  <span>＝</span>
+                  <span class="math-frac">
+                    <span class="num text-rose-600">△OCA</span>
+                    <span class="den text-teal-700">△OBC</span>
+                  </span>
+                </div>
+                <div class="text-right">
+                  <div id="s2AreaFracAB" class="text-[11px] font-bold text-slate-500">29.5 / 38.1</div>
+                  <div id="s2ValAB" class="font-extrabold text-slate-900 text-xs">＝ 0.77</div>
+                </div>
+              </div>
+
+              <!-- 辺BC -->
+              <div id="s2Row-bc" onclick="setStep2Focus('bc')" class="cursor-pointer p-2.5 rounded-xl border-2 transition flex items-center justify-between bg-slate-50 border-slate-200 hover:border-blue-300">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[11px] font-bold">② 辺BC</span>
+                  <span class="math-frac"><span class="num">BP</span><span class="den">PC</span></span>
+                  <span>＝</span>
+                  <span class="math-frac">
+                    <span class="num text-blue-700">△OAB</span>
+                    <span class="den text-rose-600">△OCA</span>
+                  </span>
+                </div>
+                <div class="text-right">
+                  <div id="s2AreaFracBC" class="text-[11px] font-bold text-slate-500">32.4 / 29.5</div>
+                  <div id="s2ValBC" class="font-extrabold text-slate-900 text-xs">＝ 1.10</div>
+                </div>
+              </div>
+
+              <!-- 辺CA -->
+              <div id="s2Row-ca" onclick="setStep2Focus('ca')" class="cursor-pointer p-2.5 rounded-xl border-2 transition flex items-center justify-between bg-slate-50 border-slate-200 hover:border-teal-300">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[11px] font-bold">③ 辺CA</span>
+                  <span class="math-frac"><span class="num">CQ</span><span class="den">QA</span></span>
+                  <span>＝</span>
+                  <span class="math-frac">
+                    <span class="num text-teal-700">△OBC</span>
+                    <span class="den text-blue-700">△OAB</span>
+                  </span>
+                </div>
+                <div class="text-right">
+                  <div id="s2AreaFracCA" class="text-[11px] font-bold text-slate-500">38.1 / 32.4</div>
+                  <div id="s2ValCA" class="font-extrabold text-slate-900 text-xs">＝ 1.18</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- なぜ必ず1になるのか？（実測面積による約分証明ボックス） -->
+          <div id="s2CombineCard" class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl shadow-sm border-2 border-indigo-200 p-4 flex-1 flex flex-col justify-between transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 class="font-extrabold text-indigo-950 text-sm sm:text-base">④ 3つを掛けると「同じ面積」が消える！</h3>
+                <button id="btnCancelAnim" onclick="setStep2Focus('all'); playCancelAnimation();" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition shrink-0">
+                  ✨ 約分を見る
+                </button>
+              </div>
+
+              <!-- 記号での約分 -->
+              <div class="bg-white rounded-xl border border-indigo-100 p-2.5 text-center my-2 teach-scale">
+                <div class="text-xs sm:text-sm font-bold flex flex-wrap items-center justify-center gap-1">
+                  <span class="math-frac">
+                    <span class="num text-rose-600"><span id="c-oca-1" class="cancel-wrap">△OCA</span></span>
+                    <span class="den text-teal-700"><span id="c-obc-1" class="cancel-wrap">△OBC</span></span>
+                  </span>
+                  <span>×</span>
+                  <span class="math-frac">
+                    <span class="num text-blue-700"><span id="c-oab-1" class="cancel-wrap">△OAB</span></span>
+                    <span class="den text-rose-600"><span id="c-oca-2" class="cancel-wrap">△OCA</span></span>
+                  </span>
+                  <span>×</span>
+                  <span class="math-frac">
+                    <span class="num text-teal-700"><span id="c-obc-2" class="cancel-wrap">△OBC</span></span>
+                    <span class="den text-blue-700"><span id="c-oab-2" class="cancel-wrap">△OAB</span></span>
+                  </span>
+                  <span>＝</span>
+                  <span id="s2AnimResult" class="text-2xl font-extrabold text-rose-600 transition-transform duration-300">1</span>
+                </div>
+              </div>
+
+              <!-- 今の図の実際の面積数値での約分 -->
+              <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 text-center my-2">
+                <div class="text-[11px] font-bold text-slate-500 mb-1">今の図の実際の面積（△ABC＝100）を当てはめると…</div>
+                <div class="text-xs sm:text-sm font-extrabold flex flex-wrap items-center justify-center gap-1">
+                  <span class="math-frac">
+                    <span class="num text-rose-600"><span id="cn-oca-1" class="cancel-wrap">29.5</span></span>
+                    <span class="den text-teal-700"><span id="cn-obc-1" class="cancel-wrap">38.1</span></span>
+                  </span>
+                  <span>×</span>
+                  <span class="math-frac">
+                    <span class="num text-blue-700"><span id="cn-oab-1" class="cancel-wrap">32.4</span></span>
+                    <span class="den text-rose-600"><span id="cn-oca-2" class="cancel-wrap">29.5</span></span>
+                  </span>
+                  <span>×</span>
+                  <span class="math-frac">
+                    <span class="num text-teal-700"><span id="cn-obc-2" class="cancel-wrap">38.1</span></span>
+                    <span class="den text-blue-700"><span id="cn-oab-2" class="cancel-wrap">32.4</span></span>
+                  </span>
+                  <span>＝</span>
+                  <span id="s2ProdTotal" class="text-base font-extrabold text-indigo-700">1.000</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-2 pt-2.5 border-t border-indigo-100 text-xs text-slate-700 leading-relaxed">
+              <strong class="text-indigo-900">💡 これがチェバの定理の正体：</strong><br>
+              3つの三角形の面積（<span class="text-blue-700 font-bold">青</span>・<span class="text-teal-700 font-bold">緑</span>・<span class="text-rose-600 font-bold">赤</span>）が、<strong>分子に1回・分母に1回ずつ</strong>登場して必ず約分されるから、点Oがどこにあっても積は絶対に「1」になります！
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- STEP 3: 応用ラボ（授業の例題・面積比・AO:OP） -->
+    <!-- ========================================== -->
+    <section id="step-3" class="step-panel">
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-extrabold shrink-0 mt-0.5">やること</span>
+          <p class="text-sm sm:text-base font-medium text-slate-700">
+            左のプリセットで<strong>「授業案の例題1・2」</strong>や<strong>「演習問題」</strong>をワンクリック表示！<br class="hidden sm:inline">
+            自分で好きな整数比に変えて、<strong>面積比（連比）</strong>や <strong>AO : OP</strong> がどう決まるかを実験してみよう。
+          </p>
+        </div>
+        <button onclick="switchStep(4)" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shrink-0 shadow-sm transition">
+          STEP 4 クイズへ →
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左：図形＆プリセット・スライダー -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="font-extrabold text-slate-800 text-base">条件を設定して図形と比を観察</h2>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setStep3Preset(2,3,4,5)" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-blue-800 transition">例題1・2 (2:3, 4:5)</button>
+              <button onclick="setStep3Preset(3,4,2,3)" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-xs font-bold text-teal-800 transition">演習 問1・2 (3:4, 2:3)</button>
+              <button onclick="setStep3Preset(1,1,1,1)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800 transition">重心 (1:1, 1:1)</button>
+            </div>
+          </div>
+
+          <div class="relative w-full aspect-[4/3] bg-slate-50/50 rounded-xl border border-slate-100 overflow-hidden">
+            <canvas id="canvasStep3" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- 整数比コントロール -->
+          <div class="mt-4 grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <div class="text-xs font-extrabold text-blue-800 mb-1.5">辺ABの比（AR : RB）</div>
+              <div class="flex items-center gap-2">
+                <input id="s3_ar" type="number" min="1" max="9" value="2" onchange="updateStep3()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-center font-extrabold text-blue-700 bg-white">
+                <span class="font-extrabold text-slate-500">:</span>
+                <input id="s3_rb" type="number" min="1" max="9" value="3" onchange="updateStep3()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-center font-extrabold text-blue-700 bg-white">
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold text-teal-800 mb-1.5">辺BCの比（BP : PC）</div>
+              <div class="flex items-center gap-2">
+                <input id="s3_bp" type="number" min="1" max="9" value="4" onchange="updateStep3()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-center font-extrabold text-teal-700 bg-white">
+                <span class="font-extrabold text-slate-500">:</span>
+                <input id="s3_pc" type="number" min="1" max="9" value="5" onchange="updateStep3()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-center font-extrabold text-teal-700 bg-white">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：3段階の応用解説（授業モード時はタップで答えをめくれる） -->
+        <div class="lg:col-span-6 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-slate-700 text-sm">ステップごとの解法（授業ではカードをクリックで開閉可能）</h3>
+            <button onclick="toggleAllStep3Masks()" id="btnMaskAll" class="px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-700 transition">
+              👁️ 答えを一括で隠す / 表示
+            </button>
+          </div>
+
+          <!-- 応用① CQ:QA -->
+          <div onclick="toggleMask(this)" class="mask-cover bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition hover:border-blue-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-extrabold">応用① 基本：残りの辺の比 CQ : QA</span>
+              <span class="text-[11px] text-slate-400 font-bold">チェバの定理</span>
+            </div>
+            <div class="mask-content">
+              <div id="s3OutCQ" class="text-sm sm:text-base text-slate-800 leading-relaxed"></div>
+            </div>
+            <div class="mask-badge absolute inset-0 bg-slate-800/80 rounded-2xl items-center justify-center text-white font-bold text-sm">
+              🔒 クリックして解答を表示（CQ : QA）
+            </div>
+          </div>
+
+          <!-- 応用② 3つの三角形の面積比（連比） -->
+          <div onclick="toggleMask(this)" class="mask-cover bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition hover:border-teal-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-xs font-extrabold">応用② 連比：△OAB : △OBC : △OCA の面積比</span>
+              <span class="text-[11px] text-slate-400 font-bold">本質の逆利用</span>
+            </div>
+            <div class="mask-content">
+              <div id="s3OutArea" class="text-sm sm:text-base text-slate-800 leading-relaxed"></div>
+            </div>
+            <div class="mask-badge absolute inset-0 bg-slate-800/80 rounded-2xl items-center justify-center text-white font-bold text-sm">
+              🔒 クリックして解答を表示（3つの面積比）
+            </div>
+          </div>
+
+          <!-- 応用③ 内部の線分比 AO : OP -->
+          <div onclick="toggleMask(this)" class="mask-cover bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition hover:border-rose-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-extrabold">応用③ 発展：内部の線分の比 AO : OP</span>
+              <span class="text-[11px] text-slate-400 font-bold">メネラウス不要！面積比で一発</span>
+            </div>
+            <div class="mask-content">
+              <div id="s3OutAO" class="text-sm sm:text-base text-slate-800 leading-relaxed"></div>
+            </div>
+            <div class="mask-badge absolute inset-0 bg-slate-800/80 rounded-2xl items-center justify-center text-white font-bold text-sm">
+              🔒 クリックして解答を表示（AO : OP）
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- STEP 4: 実践クイズ道場（自力で解いて定着） -->
+    <!-- ========================================== -->
+    <section id="step-4" class="step-panel">
+      <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold shrink-0 mt-0.5">チャレンジ</span>
+          <p class="text-sm sm:text-base font-medium text-slate-700">
+            理解した本質を使って問題に挑戦しよう！<strong>「基本」「面積比」「AO:OP」</strong>の3レベルから選べます。<br class="hidden sm:inline">
+            わからないときは「💡 ヒントを見る」で色分けガイドを表示できます。
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 bg-white px-4 py-2 rounded-xl border border-indigo-200 shadow-sm">
+          <div class="text-center">
+            <div class="text-[10px] font-bold text-slate-400">正解数</div>
+            <div id="qScore" class="text-lg font-extrabold text-indigo-700">0</div>
+          </div>
+          <div class="w-px h-7 bg-slate-200"></div>
+          <div class="text-center">
+            <div class="text-[10px] font-bold text-slate-400">連続正解</div>
+            <div id="qStreak" class="text-lg font-extrabold text-amber-600">0 🔥</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左：問題図 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button onclick="setQuizLevel(1)" id="qLvl-1" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition">Lv.1 辺の比</button>
+              <button onclick="setQuizLevel(2)" id="qLvl-2" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Lv.2 面積の割合</button>
+              <button onclick="setQuizLevel(3)" id="qLvl-3" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Lv.3 AO : OP</button>
+            </div>
+            <button onclick="generateQuiz()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">
+              🔄 別の問題にする
+            </button>
+          </div>
+
+          <div class="relative w-full aspect-[4/3] bg-slate-50/50 rounded-xl border border-slate-100 overflow-hidden">
+            <canvas id="canvasStep4" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- 右：問題文・解答入力・解説 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span id="qBadge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">Lv.1 基本問題</span>
+              <button onclick="toggleQuizHint()" class="px-3 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 transition">
+                💡 ヒントを表示
+              </button>
+            </div>
+
+            <p id="qText" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed mb-4"></p>
+
+            <!-- ヒント表示エリア -->
+            <div id="qHintBox" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 leading-relaxed"></div>
+
+            <!-- 解答入力エリア -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 mb-4">
+              <div id="qInputLabel" class="text-xs font-bold text-slate-500 mb-2">最も簡単な整数比で入力しよう（約分してね！）</div>
+              <div class="flex flex-wrap items-center gap-3">
+                <span id="qPromptPrefix" class="font-extrabold text-slate-800 text-lg">CQ : QA ＝</span>
+                <input id="qAns1" type="number" min="1" max="999" placeholder="?" class="w-20 px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-center text-lg font-extrabold bg-white">
+                <span id="qSep" class="font-extrabold text-xl text-slate-600">:</span>
+                <input id="qAns2" type="number" min="1" max="999" placeholder="?" class="w-20 px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-center text-lg font-extrabold bg-white">
+                <button onclick="checkQuizAnswer()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm transition">
+                  答え合わせ！
+                </button>
+              </div>
+            </div>
+
+            <!-- フィードバック＆丁寧な解説 -->
+            <div id="qFeedback" class="hidden rounded-xl p-4 border text-sm leading-relaxed"></div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+            <button id="btnNextQuiz" onclick="generateQuiz()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">
+              次の問題へ進む →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white mt-auto">
+    高等学校 数学A「図形の性質」チェバの定理 インタラクティブ学習＆授業演示アプリ
+  </footer>
+
+<script>
+// ============================================================
+// ユーティリティ関数（幾何計算・文字の重なり防止描画・最大公約数）
+// ============================================================
+function gcd(a, b) {
+  a = Math.abs(Math.round(a));
+  b = Math.abs(Math.round(b));
+  while (b) { [a, b] = [b, a % b]; }
+  return a || 1;
+}
+function lcm(a, b) {
+  return Math.abs(a * b) / gcd(a, b);
+}
+function dist(p1, p2) {
+  return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+}
+function triArea(p1, p2, p3) {
+  return Math.abs((p1.x * (p2.y - p3.y) + p2.x * (p3.y - p1.y) + p3.x * (p1.y - p2.y)) / 2);
+}
+function lineIntersect(p1, p2, p3, p4) {
+  const denom = (p1.x - p2.x) * (p3.y - p4.y) - (p1.y - p2.y) * (p3.x - p4.x);
+  if (Math.abs(denom) < 1e-6) return null;
+  const px = ((p1.x * p2.y - p1.y * p2.x) * (p3.x - p4.x) - (p1.x - p2.x) * (p3.x * p4.y - p3.y * p4.x)) / denom;
+  const py = ((p1.x * p2.y - p1.y * p2.x) * (p3.y - p4.y) - (p1.y - p2.y) * (p3.x * p4.y - p3.y * p4.x)) / denom;
+  return { x: px, y: py };
+}
+function pointInTriangle(pt, a, b, c) {
+  const total = triArea(a, b, c);
+  const sum = triArea(pt, a, b) + triArea(pt, b, c) + triArea(pt, c, a);
+  return Math.abs(total - sum) < 1.5;
+}
+// 線分p1-p2の外向き単位法線ベクトル（refPtと反対向き）
+function outwardNormal(p1, p2, refPt) {
+  const vx = p2.x - p1.x;
+  const vy = p2.y - p1.y;
+  const len = Math.hypot(vx, vy) || 1;
+  let nx = -vy / len;
+  let ny = vx / len;
+  const mx = (p1.x + p2.x) / 2;
+  const my = (p1.y + p2.y) / 2;
+  if (nx * (refPt.x - mx) + ny * (refPt.y - my) > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  return { x: nx, y: ny };
+}
+
+// 高解像度Canvasセットアップ
+function setupCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(300, rect.width);
+  const h = Math.max(220, rect.height);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+// 白縁取り（Halo）付きテキスト描画で線分との視認性を完全確保
+function drawHaloText(ctx, text, x, y, opts = {}) {
+  const {
+    font = '700 15px Inter, "Noto Sans JP", sans-serif',
+    color = '#0f172a',
+    haloColor = '#ffffff',
+    haloWidth = 5,
+    align = 'center',
+    baseline = 'middle'
+  } = opts;
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = align;
+  ctx.textBaseline = baseline;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = haloWidth;
+  ctx.strokeStyle = haloColor;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// 丸バッジ付き比ラベル
+function drawRatioBadge(ctx, text, x, y, bg = '#eff6ff', border = '#3b82f6', textColor = '#1d4ed8') {
+  ctx.save();
+  ctx.font = '800 13px Inter, sans-serif';
+  const metrics = ctx.measureText(text);
+  const r = Math.max(13, metrics.width / 2 + 7);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = border;
+  ctx.stroke();
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 0.5);
+  ctx.restore();
+}
+
+// ============================================================
+// グローバル状態管理・タブ切替・授業演示モード
+// ============================================================
+let currentStep = 1;
+let teachMode = false;
+
+function switchStep(stepNum) {
+  currentStep = stepNum;
+  document.querySelectorAll('.step-panel').forEach(el => el.classList.remove('active'));
+  document.getElementById(`step-${stepNum}`).classList.add('active');
+
+  document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+    const isAct = (idx + 1 === stepNum);
+    btn.className = isAct
+      ? 'step-tab px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 bg-blue-600 text-white shadow'
+      : 'step-tab px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 bg-slate-700/60 text-slate-200 hover:bg-slate-700';
+  });
+
+  // 表示されたCanvasを再描画
+  requestAnimationFrame(() => {
+    if (stepNum === 1) drawStep1();
+    if (stepNum === 2) drawStep2();
+    if (stepNum === 3) drawStep3();
+    if (stepNum === 4) drawStep4();
+  });
+}
+
+function toggleTeachMode() {
+  teachMode = !teachMode;
+  document.body.classList.toggle('teach-mode', teachMode);
+  const dot = document.getElementById('teachModeDot');
+  const btn = document.getElementById('btnTeachMode');
+  if (teachMode) {
+    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+    btn.classList.add('bg-blue-700', 'border-blue-400');
+    btn.classList.remove('bg-slate-800', 'border-slate-600');
+    // 授業モードON時はStep3の答えを自動的に隠す
+    document.querySelectorAll('#step-3 .mask-cover').forEach(el => el.classList.add('hidden-ans'));
+  } else {
+    dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+    btn.classList.remove('bg-blue-700', 'border-blue-400');
+    btn.classList.add('bg-slate-800', 'border-slate-600');
+    document.querySelectorAll('#step-3 .mask-cover').forEach(el => el.classList.remove('hidden-ans'));
+  }
+}
+
+function toggleMask(el) {
+  el.classList.toggle('hidden-ans');
+}
+function toggleAllStep3Masks() {
+  const masks = document.querySelectorAll('#step-3 .mask-cover');
+  const anyVisible = Array.from(masks).some(m => !m.classList.contains('hidden-ans'));
+  masks.forEach(m => m.classList.toggle('hidden-ans', anyVisible));
+}
+
+// ============================================================
+// STEP 1: 底辺の比 ＝ 面積比（基本＆引き算）
+// ============================================================
+const s1State = {
+  mode: 'basic', // 'basic' or 'sub'
+  tD: 0.60,      // BC上の内分比
+  tO: 0.55,      // AD上の位置 (0=A, 1=D)
+  cutOffset: 0,  // 切り離しアニメーション用 (0 -> 1)
+  isCut: false,
+  dragging: null // 'D' or 'O'
+};
+
+function setStep1Mode(mode) {
+  s1State.mode = mode;
+  s1State.isCut = false;
+  s1State.cutOffset = 0;
+  document.getElementById('btnToggleCut').textContent = '✂️ 引き算して切り離す';
+
+  const btnBasic = document.getElementById('s1ModeBasic');
+  const btnSub = document.getElementById('s1ModeSub');
+  const sliderOWrap = document.getElementById('s1SliderOWrap');
+
+  if (mode === 'basic') {
+    btnBasic.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition';
+    btnSub.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+    document.getElementById('s1CardBasic').classList.remove('hidden');
+    document.getElementById('s1CardSub').classList.add('hidden');
+    sliderOWrap.classList.add('opacity-40', 'pointer-events-none');
+  } else {
+    btnSub.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-sm transition';
+    btnBasic.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+    document.getElementById('s1CardBasic').classList.add('hidden');
+    document.getElementById('s1CardSub').classList.remove('hidden');
+    sliderOWrap.classList.remove('opacity-40', 'pointer-events-none');
+  }
+  drawStep1();
+}
+
+function toggleStep1Cut() {
+  s1State.isCut = !s1State.isCut;
+  document.getElementById('btnToggleCut').textContent = s1State.isCut ? '↩️ 元に戻す' : '✂️ 引き算して切り離す';
+  animateStep1Cut();
+}
+
+function animateStep1Cut() {
+  const target = s1State.isCut ? 1 : 0;
+  const step = () => {
+    s1State.cutOffset += (target - s1State.cutOffset) * 0.16;
+    if (Math.abs(target - s1State.cutOffset) < 0.01) {
+      s1State.cutOffset = target;
+      drawStep1();
+      return;
+    }
+    drawStep1();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function onStep1Slider() {
+  s1State.tD = parseFloat(document.getElementById('s1SliderD').value) / 100;
+  s1State.tO = parseFloat(document.getElementById('s1SliderO').value) / 100;
+  drawStep1();
+}
+
+function getStep1Coords(w, h) {
+  const A = { x: w * 0.42, y: h * 0.14 };
+  const B = { x: w * 0.14, y: h * 0.74 };
+  const C = { x: w * 0.86, y: h * 0.74 };
+  const D = { x: B.x + (C.x - B.x) * s1State.tD, y: B.y };
+  const O = { x: A.x + (D.x - A.x) * s1State.tO, y: A.y + (D.y - A.y) * s1State.tO };
+  return { A, B, C, D, O };
+}
+
+function drawStep1() {
+  const canvas = document.getElementById('canvasStep1');
+  if (!canvas || !canvas.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const { A, B, C, D, O } = getStep1Coords(w, h);
+
+  if (s1State.mode === 'basic') {
+    // △ABD (青) & △ACD (橙)
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(D.x, D.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(219, 234, 254, 0.88)'; ctx.fill();
+
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(D.x, D.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.88)'; ctx.fill();
+
+    // 高さh（点線）
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(A.x, B.y); ctx.stroke();
+    ctx.restore();
+    // 直角マーク
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(A.x, B.y - 11, 11, 11);
+    drawHaloText(ctx, 'h', A.x - 14, (A.y + B.y) / 2, { font: 'italic 700 15px Inter, serif', color: '#475569' });
+
+    // 面積ラベル（重心）
+    drawHaloText(ctx, '△ABD', (A.x + B.x + D.x) / 3, (A.y + B.y + D.y) / 3 + 8, { font: '700 13px "Noto Sans JP", sans-serif', color: '#1d4ed8', haloColor: '#dbeafe' });
+    drawHaloText(ctx, '△ACD', (A.x + D.x + C.x) / 3, (A.y + D.y + C.y) / 3 + 8, { font: '700 13px "Noto Sans JP", sans-serif', color: '#b45309', haloColor: '#fef3c7' });
+  } else {
+    // 引き算モード：上側 △OAB (青), △OCA (赤)
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(O.x, O.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(219, 234, 254, 0.9)'; ctx.fill();
+
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(O.x, O.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 228, 230, 0.9)'; ctx.fill();
+
+    // 下側 △OBD, △OCD（切り離しオフセット対応）
+    const dy = s1State.cutOffset * (h * 0.13);
+    const alpha = 1 - s1State.cutOffset * 0.55;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.moveTo(O.x, O.y + dy); ctx.lineTo(B.x, B.y + dy); ctx.lineTo(D.x, D.y + dy); ctx.closePath();
+    ctx.fillStyle = '#e2e8f0'; ctx.fill();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(O.x, O.y + dy); ctx.lineTo(D.x, D.y + dy); ctx.lineTo(C.x, C.y + dy); ctx.closePath();
+    ctx.fillStyle = '#f1f5f9'; ctx.fill();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    if (s1State.cutOffset > 0.2) {
+      drawHaloText(ctx, '引き算でカット！', D.x, (O.y + D.y) / 2 + dy + 6, { font: '700 11px "Noto Sans JP"', color: '#64748b' });
+    }
+    ctx.restore();
+
+    // OとB, Cを結ぶ線
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(O.x, O.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+
+    // 面積ラベル
+    drawHaloText(ctx, '△OAB', (A.x + B.x + O.x) / 3, (A.y + B.y + O.y) / 3, { font: '700 13px "Noto Sans JP"', color: '#1d4ed8', haloColor: '#dbeafe' });
+    drawHaloText(ctx, '△OCA', (A.x + C.x + O.x) / 3, (A.y + C.y + O.y) / 3, { font: '700 13px "Noto Sans JP"', color: '#be123c', haloColor: '#ffe4e6' });
+  }
+
+  // 外枠と線分AD
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath(); ctx.stroke();
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(D.x, D.y); ctx.stroke();
+
+  // 底辺の比の矢印と数値
+  const yArrow = B.y + 34 + (s1State.mode === 'sub' ? s1State.cutOffset * 22 : 0);
+  const pctLeft = Math.round(s1State.tD * 100);
+  const pctRight = 100 - pctLeft;
+  const g = gcd(pctLeft, pctRight);
+  const rL = pctLeft / g;
+  const rR = pctRight / g;
+
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(B.x + 4, yArrow); ctx.lineTo(D.x - 4, yArrow); ctx.stroke();
+  drawHaloText(ctx, `BD (${pctLeft})`, (B.x + D.x) / 2, yArrow + 16, { font: '700 12px Inter, sans-serif', color: '#1d4ed8' });
+
+  ctx.strokeStyle = s1State.mode === 'basic' ? '#d97706' : '#e11d48'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(D.x + 4, yArrow); ctx.lineTo(C.x - 4, yArrow); ctx.stroke();
+  drawHaloText(ctx, `DC (${pctRight})`, (D.x + C.x) / 2, yArrow + 16, { font: '700 12px Inter, sans-serif', color: s1State.mode === 'basic' ? '#b45309' : '#be123c' });
+
+  // 頂点ラベル（外側配置）
+  drawHaloText(ctx, 'A', A.x, A.y - 18, { font: '800 16px Inter' });
+  drawHaloText(ctx, 'B', B.x - 18, B.y + 6, { font: '800 16px Inter' });
+  drawHaloText(ctx, 'C', C.x + 18, C.y + 6, { font: '800 16px Inter' });
+
+  // ドラッグ可能な点D
+  ctx.beginPath(); ctx.arc(D.x, D.y, 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#2563eb'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  drawHaloText(ctx, 'D', D.x, D.y + 18, { font: '800 15px Inter', color: '#1d4ed8' });
+
+  // ドラッグ可能な点O（引き算モード時）
+  if (s1State.mode === 'sub') {
+    ctx.beginPath(); ctx.arc(O.x, O.y, 8.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#e11d48'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    drawHaloText(ctx, 'O', O.x + 18, O.y - 12, { font: '800 15px Inter', color: '#be123c' });
+  }
+
+  // 右側数値UI更新
+  const ratioVal = (pctLeft / pctRight).toFixed(2);
+  document.getElementById('s1RatioLabel').textContent = `${rL} : ${rR}`;
+  document.getElementById('s1DispBaseRatio').textContent = `${pctLeft} : ${pctRight} ＝ ${ratioVal}`;
+  document.getElementById('s1DispBasicArea').textContent = `${ratioVal}`;
+  document.getElementById('s1DispSubArea').textContent = `${ratioVal}`;
+  document.getElementById('s1SliderD').value = pctLeft;
+  document.getElementById('s1SliderO').value = Math.round(s1State.tO * 100);
+}
+
+// STEP 1 ドラッグイベント
+(function bindStep1Events() {
+  const canvas = document.getElementById('canvasStep1');
+  const getPos = e => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  canvas.addEventListener('pointerdown', e => {
+    const pos = getPos(e);
+    const { w, h } = { w: canvas.clientWidth, h: canvas.clientHeight };
+    const { D, O } = getStep1Coords(w, h);
+    if (s1State.mode === 'sub' && dist(pos, O) < 22) {
+      s1State.dragging = 'O';
+    } else if (dist(pos, D) < 24) {
+      s1State.dragging = 'D';
+    }
+    if (s1State.dragging) {
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add('dragging');
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!s1State.dragging) return;
+    const pos = getPos(e);
+    const { w, h } = { w: canvas.clientWidth, h: canvas.clientHeight };
+    const { A, B, C, D } = getStep1Coords(w, h);
+    if (s1State.dragging === 'D') {
+      s1State.tD = Math.min(0.85, Math.max(0.15, (pos.x - B.x) / (C.x - B.x)));
+    } else if (s1State.dragging === 'O') {
+      const vx = D.x - A.x, vy = D.y - A.y;
+      const t = ((pos.x - A.x) * vx + (pos.y - A.y) * vy) / (vx * vx + vy * vy);
+      s1State.tO = Math.min(0.82, Math.max(0.18, t));
+    }
+    drawStep1();
+  });
+  canvas.addEventListener('pointerup', () => {
+    s1State.dragging = null;
+    canvas.classList.remove('dragging');
+  });
+})();
+
+// ============================================================
+// STEP 2: チェバの定理の魔法（自由ドラッグ＆しりとり約分）
+// ============================================================
+const s2State = {
+  // 正規化座標 (0..1)
+  A: { x: 0.44, y: 0.14 },
+  B: { x: 0.15, y: 0.80 },
+  C: { x: 0.85, y: 0.80 },
+  O: { x: 0.47, y: 0.54 },
+  focus: 'ab', // 'ab' | 'bc' | 'ca' | 'all'
+  dragging: null,
+  tourAnim: false,
+  tourProgress: 0,
+  tourRaf: null
+};
+
+const s2FocusOrder = ['ab', 'bc', 'ca', 'all'];
+
+function nextStep2Focus() {
+  const idx = s2FocusOrder.indexOf(s2State.focus);
+  setStep2Focus(s2FocusOrder[(idx + 1) % s2FocusOrder.length]);
+}
+
+function setStep2Focus(focus) {
+  s2State.focus = focus;
+
+  // ボタン＆行カードのハイライト更新
+  const btnStyles = {
+    ab:  'bg-rose-50 border-rose-500 text-rose-800',
+    bc:  'bg-blue-50 border-blue-500 text-blue-800',
+    ca:  'bg-teal-50 border-teal-500 text-teal-800',
+    all: 'bg-indigo-50 border-indigo-500 text-indigo-800'
+  };
+  const rowStyles = {
+    ab: 'bg-rose-50/80 border-rose-400 shadow-sm',
+    bc: 'bg-blue-50/80 border-blue-400 shadow-sm',
+    ca: 'bg-teal-50/80 border-teal-400 shadow-sm'
+  };
+
+  s2FocusOrder.forEach(k => {
+    const btn = document.getElementById(`s2FocusBtn-${k}`);
+    btn.className = (k === focus)
+      ? `px-2 py-2 rounded-xl text-xs font-extrabold border-2 transition text-center ${btnStyles[k]}`
+      : 'px-2 py-2 rounded-xl text-xs font-extrabold border-2 transition text-center bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
+  });
+
+  ['ab', 'bc', 'ca'].forEach(k => {
+    const row = document.getElementById(`s2Row-${k}`);
+    row.className = (k === focus)
+      ? `cursor-pointer p-2.5 rounded-xl border-2 transition flex items-center justify-between ${rowStyles[k]}`
+      : 'cursor-pointer p-2.5 rounded-xl border-2 transition flex items-center justify-between bg-slate-50 border-slate-200 hover:border-slate-300 opacity-85';
+  });
+
+  const combineCard = document.getElementById('s2CombineCard');
+  if (focus === 'all') {
+    combineCard.classList.add('ring-2', 'ring-indigo-400');
+  } else {
+    combineCard.classList.remove('ring-2', 'ring-indigo-400');
+  }
+
+  // 図のタイトル＆解説文をフォーカスに合わせて切り替え
+  const titleEl = document.getElementById('s2CanvasTitle');
+  const expEl = document.getElementById('s2FocusExplain');
+  if (focus === 'ab') {
+    titleEl.innerHTML = '<span class="inline-block w-3 h-3 rounded-full bg-rose-500"></span>① 辺ABに注目：直線COを境目に左右を見る！';
+    expEl.innerHTML = '<strong>【STEP 1の1回目】</strong> 頭の中で三角形をくるっと回して<strong>辺ABを底辺</strong>と見よう。直線CO（点線）が境目になるので、<strong>AR : RB ＝ <span class="text-rose-600">△OCA</span> : <span class="text-teal-700">△OBC</span></strong> になります！';
+  } else if (focus === 'bc') {
+    titleEl.innerHTML = '<span class="inline-block w-3 h-3 rounded-full bg-blue-500"></span>② 辺BCに注目：直線AOを境目に左右を見る！';
+    expEl.innerHTML = '<strong>【STEP 1の2回目】</strong> 今度は<strong>辺BCが底辺</strong>（STEP 1とまったく同じ向き！）。直線AO（点線）が境目になるので、<strong>BP : PC ＝ <span class="text-blue-700">△OAB</span> : <span class="text-rose-600">△OCA</span></strong> になります！';
+  } else if (focus === 'ca') {
+    titleEl.innerHTML = '<span class="inline-block w-3 h-3 rounded-full bg-teal-500"></span>③ 辺CAに注目：直線BOを境目に左右を見る！';
+    expEl.innerHTML = '<strong>【STEP 1の3回目】</strong> 最後に<strong>辺CAを底辺</strong>と見よう。直線BO（点線）が境目になるので、<strong>CQ : QA ＝ <span class="text-teal-700">△OBC</span> : <span class="text-blue-700">△OAB</span></strong> になります！';
+  } else {
+    titleEl.innerHTML = '<span class="inline-block w-3 h-3 rounded-full bg-indigo-500"></span>④ 3つを合体！点Oを動かしても必ず「1」';
+    expEl.innerHTML = '<strong>【3つを掛け算する理由】</strong> ①②③で出てきた分数を見ると、<strong><span class="text-blue-700">△OAB</span>・<span class="text-teal-700">△OBC</span>・<span class="text-rose-600">△OCA</span></strong> が分子と分母に1回ずつ登場！だから3つを掛けると、点Oがどこにあっても<strong>すべて約分されて必ず1</strong>になります。';
+  }
+
+  drawStep2();
+}
+
+function setStep2Preset(type) {
+  if (type === 'default') {
+    s2State.A = { x: 0.44, y: 0.14 };
+    s2State.B = { x: 0.15, y: 0.80 };
+    s2State.C = { x: 0.85, y: 0.80 };
+    s2State.O = { x: 0.47, y: 0.54 };
+  } else if (type === 'centroid') {
+    s2State.A = { x: 0.48, y: 0.14 };
+    s2State.B = { x: 0.16, y: 0.80 };
+    s2State.C = { x: 0.84, y: 0.80 };
+    s2State.O = {
+      x: (s2State.A.x + s2State.B.x + s2State.C.x) / 3,
+      y: (s2State.A.y + s2State.B.y + s2State.C.y) / 3
+    };
+  } else if (type === 'corner') {
+    s2State.A = { x: 0.42, y: 0.14 };
+    s2State.B = { x: 0.15, y: 0.80 };
+    s2State.C = { x: 0.85, y: 0.80 };
+    s2State.O = { x: 0.68, y: 0.70 };
+  } else if (type === 'external') {
+    s2State.A = { x: 0.40, y: 0.24 };
+    s2State.B = { x: 0.14, y: 0.78 };
+    s2State.C = { x: 0.58, y: 0.78 };
+    s2State.O = { x: 0.72, y: 0.44 };
+  }
+  drawStep2();
+}
+
+function playCancelAnimation() {
+  const ids = [
+    'c-oca-1', 'c-oca-2', 'c-obc-1', 'c-obc-2', 'c-oab-1', 'c-oab-2',
+    'cn-oca-1', 'cn-oca-2', 'cn-obc-1', 'cn-obc-2', 'cn-oab-1', 'cn-oab-2'
+  ];
+  ids.forEach(id => document.getElementById(id).classList.remove('cancelled'));
+  const resEl = document.getElementById('s2AnimResult');
+  resEl.style.transform = 'scale(1)';
+
+  setTimeout(() => {
+    ['c-oca-1', 'c-oca-2', 'cn-oca-1', 'cn-oca-2'].forEach(id => document.getElementById(id).classList.add('cancelled'));
+  }, 200);
+  setTimeout(() => {
+    ['c-obc-1', 'c-obc-2', 'cn-obc-1', 'cn-obc-2'].forEach(id => document.getElementById(id).classList.add('cancelled'));
+  }, 750);
+  setTimeout(() => {
+    ['c-oab-1', 'c-oab-2', 'cn-oab-1', 'cn-oab-2'].forEach(id => document.getElementById(id).classList.add('cancelled'));
+  }, 1300);
+  setTimeout(() => {
+    resEl.style.transform = 'scale(1.35)';
+    setTimeout(() => { resEl.style.transform = 'scale(1)'; }, 450);
+  }, 1750);
+}
+
+function toggleStep2Tour() {
+  s2State.tourAnim = document.getElementById('chkShowTour').checked;
+  if (s2State.tourAnim) {
+    const loop = () => {
+      if (!s2State.tourAnim) return;
+      s2State.tourProgress = (s2State.tourProgress + 0.008) % 6;
+      drawStep2();
+      s2State.tourRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  } else {
+    cancelAnimationFrame(s2State.tourRaf);
+    drawStep2();
+  }
+}
+
+function drawStep2() {
+  const canvas = document.getElementById('canvasStep2');
+  if (!canvas || !canvas.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const A = { x: s2State.A.x * w, y: s2State.A.y * h };
+  const B = { x: s2State.B.x * w, y: s2State.B.y * h };
+  const C = { x: s2State.C.x * w, y: s2State.C.y * h };
+  const O = { x: s2State.O.x * w, y: s2State.O.y * h };
+
+  const P = lineIntersect(A, O, B, C);
+  const Q = lineIntersect(B, O, C, A);
+  const R = lineIntersect(C, O, A, B);
+  if (!P || !Q || !R) return;
+
+  const isInside = pointInTriangle(O, A, B, C);
+  const badge = document.getElementById('s2LocationBadge');
+  if (isInside) {
+    badge.textContent = '点O：三角形の内部（△ABC＝100として面積を表示）';
+    badge.className = 'px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-extrabold';
+  } else {
+    badge.textContent = '点O：三角形の外部（外分点でも同じ面積比が成立！）';
+    badge.className = 'px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 font-extrabold';
+  }
+
+  // △ABCの面積を100とした各三角形の面積
+  const totalArea = Math.max(1e-3, triArea(A, B, C));
+  const areaOAB = (triArea(O, A, B) / totalArea) * 100;
+  const areaOBC = (triArea(O, B, C) / totalArea) * 100;
+  const areaOCA = (triArea(O, C, A) / totalArea) * 100;
+
+  const f = s2State.focus;
+  const showOAB = (f === 'all' || f === 'bc' || f === 'ca');
+  const showOBC = (f === 'all' || f === 'ab' || f === 'ca');
+  const showOCA = (f === 'all' || f === 'ab' || f === 'bc');
+
+  // 背景ベース
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+  ctx.fillStyle = '#f8fafc'; ctx.fill();
+
+  // 3つの三角形の色分け（フォーカス中の2つだけを鮮やかに強調！）
+  const fillTri = (p1, p2, p3, active, activeColor) => {
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+    ctx.fillStyle = active ? activeColor : 'rgba(226, 232, 240, 0.25)';
+    ctx.fill();
+  };
+  if (isInside || f !== 'all') {
+    fillTri(O, A, B, showOAB, 'rgba(191, 219, 254, 0.78)'); // 青 △OAB
+    fillTri(O, B, C, showOBC, 'rgba(167, 243, 208, 0.78)'); // 緑 △OBC
+    fillTri(O, C, A, showOCA, 'rgba(254, 205, 211, 0.78)'); // 赤 △OCA
+  }
+
+  // 外分点がある場合の延長点線
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.4;
+  [[B, C, P], [C, A, Q], [A, B, R]].forEach(([u, v, pt]) => {
+    ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(pt.x, pt.y); ctx.lineTo(v.x, v.y); ctx.stroke();
+  });
+  ctx.restore();
+
+  // 三角形本体の外枠
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath(); ctx.stroke();
+
+  // チェバ線（通常は薄く、フォーカス中の境目直線だけ太く強調！）
+  const drawCevian = (v, pt, isFocusLine) => {
+    ctx.save();
+    if (isFocusLine) {
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([7, 4]);
+    } else {
+      ctx.strokeStyle = (f === 'all') ? '#475569' : '#cbd5e1';
+      ctx.lineWidth = (f === 'all') ? 1.5 : 1.1;
+    }
+    ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(O.x, O.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+    ctx.restore();
+  };
+  drawCevian(C, R, f === 'ab');
+  drawCevian(A, P, f === 'bc');
+  drawCevian(B, Q, f === 'ca');
+
+  // フォーカス中の辺の2区間を、対応する三角形の色で太く強調！
+  const drawHighlightEdge = (u, mid, v, c1, c2) => {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 5.5;
+    ctx.strokeStyle = c1;
+    ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(mid.x, mid.y); ctx.stroke();
+    ctx.strokeStyle = c2;
+    ctx.beginPath(); ctx.moveTo(mid.x, mid.y); ctx.lineTo(v.x, v.y); ctx.stroke();
+    ctx.restore();
+  };
+  if (f === 'ab') drawHighlightEdge(A, R, B, '#e11d48', '#0d9488');
+  if (f === 'bc') drawHighlightEdge(B, P, C, '#2563eb', '#e11d48');
+  if (f === 'ca') drawHighlightEdge(C, Q, A, '#0d9488', '#2563eb');
+
+  // 補助：一筆書きアニメーション
+  if (s2State.tourAnim) {
+    const tourPts = [A, R, B, P, C, Q, A];
+    const segIdx = Math.floor(s2State.tourProgress);
+    const segT = s2State.tourProgress - segIdx;
+    const pStart = tourPts[segIdx];
+    const pEnd = tourPts[segIdx + 1];
+    const cur = { x: pStart.x + (pEnd.x - pStart.x) * segT, y: pStart.y + (pEnd.y - pStart.y) * segT };
+
+    ctx.save();
+    ctx.strokeStyle = '#e11d48';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cur.x, cur.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#e11d48'; ctx.fill();
+    ctx.restore();
+  }
+
+  // 各三角形の重心に「名前＋実際の面積」を表示
+  const drawAreaTag = (p1, p2, p3, name, val, active, color, halo) => {
+    if (!active) return;
+    const cx = (p1.x + p2.x + p3.x) / 3;
+    const cy = (p1.y + p2.y + p3.y) / 3;
+    drawHaloText(ctx, name, cx, cy - 8, { font: '800 12px "Noto Sans JP", sans-serif', color, haloColor: halo, haloWidth: 4 });
+    drawHaloText(ctx, val.toFixed(1), cx, cy + 8, { font: '800 13px Inter, sans-serif', color, haloColor: halo, haloWidth: 4 });
+  };
+  if (isInside || f !== 'all') {
+    drawAreaTag(O, A, B, '△OAB', areaOAB, showOAB, '#1d4ed8', '#ffffff');
+    drawAreaTag(O, B, C, '△OBC', areaOBC, showOBC, '#0f766e', '#ffffff');
+    drawAreaTag(O, C, A, '△OCA', areaOCA, showOCA, '#be123c', '#ffffff');
+  }
+
+  // 分点P, Q, Rのプロット＆外側ラベル
+  const nBC = outwardNormal(B, C, A);
+  const nCA = outwardNormal(C, A, B);
+  const nAB = outwardNormal(A, B, C);
+  [[P, 'P', nBC, f === 'bc' || f === 'all'], [Q, 'Q', nCA, f === 'ca' || f === 'all'], [R, 'R', nAB, f === 'ab' || f === 'all']].forEach(([pt, lbl, n, active]) => {
+    if (pt.x > -20 && pt.x < w + 20 && pt.y > -20 && pt.y < h + 20) {
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, active ? 5.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = active ? '#2563eb' : '#94a3b8'; ctx.fill();
+      drawHaloText(ctx, lbl, pt.x + n.x * 19, pt.y + n.y * 19, { font: '800 14px Inter', color: active ? '#1d4ed8' : '#94a3b8' });
+    }
+  });
+
+  // 頂点A, B, C（ドラッグ可能ハンドル）
+  const G = { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3 };
+  [[A, 'A'], [B, 'B'], [C, 'C']].forEach(([pt, lbl]) => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f172a'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    const dx = pt.x - G.x, dy = pt.y - G.y;
+    const len = Math.hypot(dx, dy) || 1;
+    drawHaloText(ctx, lbl, pt.x + (dx / len) * 20, pt.y + (dy / len) * 20, { font: '800 16px Inter' });
+  });
+
+  // 点O（メインドラッグハンドル）
+  ctx.beginPath(); ctx.arc(O.x, O.y, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#e11d48'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  drawHaloText(ctx, 'O', O.x + 17, O.y - 14, { font: '800 16px Inter', color: '#be123c' });
+
+  // 数値計算＆更新（辺の比と面積比が完全一致することを示す）
+  const rAB = dist(A, R) / Math.max(1e-4, dist(R, B));
+  const rBC = dist(B, P) / Math.max(1e-4, dist(P, C));
+  const rCA = dist(C, Q) / Math.max(1e-4, dist(Q, A));
+  const prod = rAB * rBC * rCA;
+
+  const sOAB = areaOAB.toFixed(1);
+  const sOBC = areaOBC.toFixed(1);
+  const sOCA = areaOCA.toFixed(1);
+
+  document.getElementById('s2AreaFracAB').textContent = `${sOCA} / ${sOBC}`;
+  document.getElementById('s2AreaFracBC').textContent = `${sOAB} / ${sOCA}`;
+  document.getElementById('s2AreaFracCA').textContent = `${sOBC} / ${sOAB}`;
+  document.getElementById('s2ValAB').textContent = `＝ ${rAB.toFixed(2)}`;
+  document.getElementById('s2ValBC').textContent = `＝ ${rBC.toFixed(2)}`;
+  document.getElementById('s2ValCA').textContent = `＝ ${rCA.toFixed(2)}`;
+
+  document.getElementById('cn-oca-1').textContent = sOCA;
+  document.getElementById('cn-oca-2').textContent = sOCA;
+  document.getElementById('cn-obc-1').textContent = sOBC;
+  document.getElementById('cn-obc-2').textContent = sOBC;
+  document.getElementById('cn-oab-1').textContent = sOAB;
+  document.getElementById('cn-oab-2').textContent = sOAB;
+  document.getElementById('s2ProdTotal').textContent = prod.toFixed(3);
+}
+
+// STEP 2 ドラッグイベント
+(function bindStep2Events() {
+  const canvas = document.getElementById('canvasStep2');
+  const getPos = e => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  canvas.addEventListener('pointerdown', e => {
+    const pos = getPos(e);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const pts = {
+      O: { x: s2State.O.x * w, y: s2State.O.y * h },
+      A: { x: s2State.A.x * w, y: s2State.A.y * h },
+      B: { x: s2State.B.x * w, y: s2State.B.y * h },
+      C: { x: s2State.C.x * w, y: s2State.C.y * h }
+    };
+    for (const k of ['O', 'A', 'B', 'C']) {
+      if (dist(pos, pts[k]) < 22) {
+        s2State.dragging = k;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.classList.add('dragging');
+        break;
+      }
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!s2State.dragging) return;
+    const pos = getPos(e);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const nx = Math.min(0.92, Math.max(0.08, pos.x / w));
+    const ny = Math.min(0.90, Math.max(0.08, pos.y / h));
+    s2State[s2State.dragging] = { x: nx, y: ny };
+    drawStep2();
+  });
+  canvas.addEventListener('pointerup', () => {
+    s2State.dragging = null;
+    canvas.classList.remove('dragging');
+  });
+})();
+
+// ============================================================
+// STEP 3: 応用ラボ（整数比から CQ:QA、連比、AO:OP を自動計算）
+// ============================================================
+function setStep3Preset(ar, rb, bp, pc) {
+  document.getElementById('s3_ar').value = ar;
+  document.getElementById('s3_rb').value = rb;
+  document.getElementById('s3_bp').value = bp;
+  document.getElementById('s3_pc').value = pc;
+  updateStep3();
+}
+
+function updateStep3() {
+  const ar = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_ar').value) || 2));
+  const rb = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_rb').value) || 3));
+  const bp = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_bp').value) || 4));
+  const pc = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_pc').value) || 5));
+
+  // 1) CQ : QA = (rb * pc) : (ar * bp)
+  const cqRaw = rb * pc;
+  const qaRaw = ar * bp;
+  const gCQ = gcd(cqRaw, qaRaw);
+  const cq = cqRaw / gCQ;
+  const qa = qaRaw / gCQ;
+
+  document.getElementById('s3OutCQ').innerHTML = `
+    <div class="mb-1">
+      <span class="math-frac"><span class="num text-blue-700">${ar}</span><span class="den text-blue-700">${rb}</span></span>
+      ×
+      <span class="math-frac"><span class="num text-teal-700">${bp}</span><span class="den text-teal-700">${pc}</span></span>
+      ×
+      <span class="math-frac"><span class="num">CQ</span><span class="den">QA</span></span>
+      ＝ 1　⇒　
+      <span class="math-frac"><span class="num">CQ</span><span class="den">QA</span></span>
+      ＝
+      <span class="math-frac"><span class="num text-rose-600">${cq}</span><span class="den text-rose-600">${qa}</span></span>
+    </div>
+    <div class="font-extrabold text-blue-900">よって、CQ : QA ＝ <span class="text-lg text-rose-600">${cq} : ${qa}</span></div>
+  `;
+
+  // 2) 連比 △OAB : △OBC : △OCA
+  // △OCA : △OBC = ar : rb
+  // △OAB : △OCA = bp : pc
+  // △OCA を lcm(ar, pc) に揃える
+  const oca = lcm(ar, pc);
+  const obc = rb * (oca / ar);
+  const oab = bp * (oca / pc);
+  const g3 = gcd(gcd(oab, obc), oca);
+  const sOAB = oab / g3, sOBC = obc / g3, sOCA = oca / g3;
+  const totalS = sOAB + sOBC + sOCA;
+
+  document.getElementById('s3OutArea').innerHTML = `
+    <div class="text-xs sm:text-sm text-slate-600 mb-1">
+      <span class="text-rose-600 font-bold">△OCA</span> : <span class="text-teal-700 font-bold">△OBC</span> ＝ ${ar} : ${rb}、
+      <span class="text-blue-700 font-bold">△OAB</span> : <span class="text-rose-600 font-bold">△OCA</span> ＝ ${bp} : ${pc}
+      （△OCAを <strong>${sOCA}</strong> で揃える）
+    </div>
+    <div class="font-extrabold text-slate-900">
+      <span class="text-blue-700">△OAB</span> : <span class="text-teal-700">△OBC</span> : <span class="text-rose-600">△OCA</span>
+      ＝ <span class="text-lg text-teal-800">${sOAB} : ${sOBC} : ${sOCA}</span>
+      <span class="text-xs font-bold text-slate-500 ml-1">（全体 ＝ ${totalS}）</span>
+    </div>
+  `;
+
+  // 3) AO : OP = (△OAB + △OCA) : △OBC
+  const aoRaw = sOAB + sOCA;
+  const opRaw = sOBC;
+  const gAO = gcd(aoRaw, opRaw);
+  const ao = aoRaw / gAO;
+  const op = opRaw / gAO;
+
+  document.getElementById('s3OutAO').innerHTML = `
+    <div class="text-xs sm:text-sm text-slate-600 mb-1">
+      線分AP上の比 AO : OP は、上側2つと下側1つの面積比と等しい！<br>
+      (<span class="text-blue-700 font-bold">△OAB</span> ＋ <span class="text-rose-600 font-bold">△OCA</span>) : <span class="text-teal-700 font-bold">△OBC</span>
+      ＝ (${sOAB} ＋ ${sOCA}) : ${sOBC}
+    </div>
+    <div class="font-extrabold text-slate-900">
+      よって、AO : OP ＝ <span class="text-lg text-rose-600">${ao} : ${op}</span>
+    </div>
+  `;
+
+  drawStep3();
+}
+
+function drawStep3() {
+  const canvas = document.getElementById('canvasStep3');
+  if (!canvas || !canvas.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const ar = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_ar').value) || 2));
+  const rb = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_rb').value) || 3));
+  const bp = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_bp').value) || 4));
+  const pc = Math.max(1, Math.min(9, parseInt(document.getElementById('s3_pc').value) || 5));
+
+  drawCevaDiagram(ctx, w, h, ar, rb, bp, pc, {
+    showColors: true,
+    showCQ: false,
+    highlightArea: false
+  });
+}
+
+// 共通：正確な比でチェバ図形を描画（STEP 3 & STEP 4共用）
+function drawCevaDiagram(ctx, w, h, ar, rb, bp, pc, opts = {}) {
+  const A = { x: w * 0.45, y: h * 0.14 };
+  const B = { x: w * 0.15, y: h * 0.80 };
+  const C = { x: w * 0.85, y: h * 0.80 };
+
+  const R = { x: A.x + (B.x - A.x) * (ar / (ar + rb)), y: A.y + (B.y - A.y) * (ar / (ar + rb)) };
+  const P = { x: B.x + (C.x - B.x) * (bp / (bp + pc)), y: B.y };
+  const O = lineIntersect(A, P, C, R);
+  const Q = lineIntersect(B, O, C, A);
+
+  if (opts.showColors) {
+    ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(219, 234, 254, 0.82)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(209, 250, 229, 0.82)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(C.x, C.y); ctx.lineTo(A.x, A.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 228, 230, 0.82)'; ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+    ctx.fillStyle = '#f8fafc'; ctx.fill();
+    if (opts.highlightOBC) {
+      ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath();
+      ctx.fillStyle = 'rgba(191, 219, 254, 0.9)'; ctx.fill();
+    }
+  }
+
+  // 外枠とチェバ線
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.3;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath(); ctx.stroke();
+
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6;
+  [[A, P], [B, Q], [C, R]].forEach(([v, pt]) => {
+    ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+  });
+
+  if (opts.highlightAP) {
+    ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(P.x, P.y); ctx.stroke();
+  }
+
+  // 点プロット
+  [P, Q, R].forEach(pt => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563eb'; ctx.fill();
+  });
+  ctx.beginPath(); ctx.arc(O.x, O.y, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#e11d48'; ctx.fill();
+
+  // 頂点・分点ラベル（外側配置）
+  const G = { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3 };
+  [[A, 'A'], [B, 'B'], [C, 'C']].forEach(([pt, lbl]) => {
+    const dx = pt.x - G.x, dy = pt.y - G.y, len = Math.hypot(dx, dy) || 1;
+    drawHaloText(ctx, lbl, pt.x + (dx / len) * 20, pt.y + (dy / len) * 20, { font: '800 16px Inter' });
+  });
+  const nBC = outwardNormal(B, C, A);
+  const nCA = outwardNormal(C, A, B);
+  const nAB = outwardNormal(A, B, C);
+  drawHaloText(ctx, 'P', P.x + nBC.x * 18, P.y + nBC.y * 18, { font: '800 14px Inter', color: '#1d4ed8' });
+  drawHaloText(ctx, 'Q', Q.x + nCA.x * 18, Q.y + nCA.y * 18, { font: '800 14px Inter', color: '#1d4ed8' });
+  drawHaloText(ctx, 'R', R.x + nAB.x * 18, R.y + nAB.y * 18, { font: '800 14px Inter', color: '#1d4ed8' });
+  drawHaloText(ctx, 'O', O.x + 15, O.y - 13, { font: '800 14px Inter', color: '#be123c' });
+
+  // 辺の比バッジ（線分中点から外向きに十分に離す）
+  const midAR = { x: (A.x + R.x) / 2 + nAB.x * 26, y: (A.y + R.y) / 2 + nAB.y * 26 };
+  const midRB = { x: (R.x + B.x) / 2 + nAB.x * 26, y: (R.y + B.y) / 2 + nAB.y * 26 };
+  const midBP = { x: (B.x + P.x) / 2 + nBC.x * 28, y: (B.y + P.y) / 2 + nBC.y * 28 };
+  const midPC = { x: (P.x + C.x) / 2 + nBC.x * 28, y: (P.y + C.y) / 2 + nBC.y * 28 };
+
+  drawRatioBadge(ctx, String(ar), midAR.x, midAR.y, '#eff6ff', '#3b82f6', '#1d4ed8');
+  drawRatioBadge(ctx, String(rb), midRB.x, midRB.y, '#eff6ff', '#3b82f6', '#1d4ed8');
+  drawRatioBadge(ctx, String(bp), midBP.x, midBP.y, '#f0fdfa', '#14b8a6', '#0f766e');
+  drawRatioBadge(ctx, String(pc), midPC.x, midPC.y, '#f0fdfa', '#14b8a6', '#0f766e');
+
+  if (opts.showQuestionOnCA) {
+    const midCQ = { x: (C.x + Q.x) / 2 + nCA.x * 26, y: (C.y + Q.y) / 2 + nCA.y * 26 };
+    const midQA = { x: (Q.x + A.x) / 2 + nCA.x * 26, y: (Q.y + A.y) / 2 + nCA.y * 26 };
+    drawRatioBadge(ctx, '?', midCQ.x, midCQ.y, '#fef2f2', '#ef4444', '#b91c1c');
+    drawRatioBadge(ctx, '?', midQA.x, midQA.y, '#fef2f2', '#ef4444', '#b91c1c');
+  }
+}
+
+// ============================================================
+// STEP 4: 実践クイズ道場
+// ============================================================
+const qState = {
+  level: 1,
+  ar: 2, rb: 3, bp: 4, pc: 5,
+  ans1: 15, ans2: 8,
+  showHint: false,
+  solved: false,
+  score: 0,
+  streak: 0
+};
+
+function setQuizLevel(lvl) {
+  qState.level = lvl;
+  [1, 2, 3].forEach(i => {
+    const btn = document.getElementById(`qLvl-${i}`);
+    btn.className = (i === lvl)
+      ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition'
+      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+  });
+  generateQuiz();
+}
+
+function generateQuiz() {
+  // 整数比をランダム生成（1〜5で見やすい問題に）
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  qState.ar = randInt(1, 4);
+  qState.rb = randInt(1, 5);
+  qState.bp = randInt(1, 4);
+  qState.pc = randInt(1, 5);
+  qState.showHint = false;
+  qState.solved = false;
+
+  // 正解計算
+  const cqRaw = qState.rb * qState.pc;
+  const qaRaw = qState.ar * qState.bp;
+  const gCQ = gcd(cqRaw, qaRaw);
+
+  const oca = lcm(qState.ar, qState.pc);
+  const obc = qState.rb * (oca / qState.ar);
+  const oab = qState.bp * (oca / qState.pc);
+  const g3 = gcd(gcd(oab, obc), oca);
+  const sOAB = oab / g3, sOBC = obc / g3, sOCA = oca / g3;
+  const totalS = sOAB + sOBC + sOCA;
+
+  const gFrac = gcd(sOBC, totalS);
+  const gAO = gcd(sOAB + sOCA, sOBC);
+
+  const badge = document.getElementById('qBadge');
+  const qText = document.getElementById('qText');
+  const prefix = document.getElementById('qPromptPrefix');
+  const sep = document.getElementById('qSep');
+  const inputLabel = document.getElementById('qInputLabel');
+  const hintBox = document.getElementById('qHintBox');
+
+  if (qState.level === 1) {
+    qState.ans1 = cqRaw / gCQ;
+    qState.ans2 = qaRaw / gCQ;
+    badge.textContent = 'Lv.1 基本：辺の比を求める';
+    qText.innerHTML = `図において、<strong>AR : RB ＝ ${qState.ar} : ${qState.rb}</strong>、<strong>BP : PC ＝ ${qState.bp} : ${qState.pc}</strong> のとき、<strong>CQ : QA</strong> を最も簡単な整数比で求めなさい。`;
+    prefix.textContent = 'CQ : QA ＝';
+    sep.textContent = ':';
+    inputLabel.textContent = '最も簡単な整数比で入力しよう（約分してね！）';
+    hintBox.innerHTML = `<strong>💡 ヒント：</strong>頂点Aから反時計回りに1周してチェバの定理の式を立てよう！<br> (${qState.ar}/${qState.rb}) × (${qState.bp}/${qState.pc}) × (CQ/QA) ＝ 1`;
+  } else if (qState.level === 2) {
+    qState.ans1 = sOBC / gFrac;
+    qState.ans2 = totalS / gFrac;
+    badge.textContent = 'Lv.2 応用：面積の割合を求める';
+    qText.innerHTML = `図において、<strong>AR : RB ＝ ${qState.ar} : ${qState.rb}</strong>、<strong>BP : PC ＝ ${qState.bp} : ${qState.pc}</strong> のとき、青い部分（<strong>△OBC</strong>）の面積は、<strong>△ABC全体</strong>の何分のいくつ（分数）ですか？`;
+    prefix.textContent = '△OBC / △ABC ＝';
+    sep.textContent = '/';
+    inputLabel.textContent = '既約分数（分子 / 分母）で入力しよう！';
+    hintBox.innerHTML = `<strong>💡 ヒント：</strong>△OCA : △OBC ＝ ${qState.ar} : ${qState.rb}、△OAB : △OCA ＝ ${qState.bp} : ${qState.pc} から、△OCAを揃えて連比 <strong>△OAB : △OBC : △OCA</strong> を作ろう！`;
+  } else {
+    qState.ans1 = (sOAB + sOCA) / gAO;
+    qState.ans2 = sOBC / gAO;
+    badge.textContent = 'Lv.3 発展：内部の線分比 AO : OP';
+    qText.innerHTML = `図において、<strong>AR : RB ＝ ${qState.ar} : ${qState.rb}</strong>、<strong>BP : PC ＝ ${qState.bp} : ${qState.pc}</strong> のとき、赤い線分の比 <strong>AO : OP</strong> を最も簡単な整数比で求めなさい。`;
+    prefix.textContent = 'AO : OP ＝';
+    sep.textContent = ':';
+    inputLabel.textContent = '最も簡単な整数比で入力しよう（約分してね！）';
+    hintBox.innerHTML = `<strong>💡 ヒント：</strong>3つの面積比（△OAB : △OBC : △OCA）を求めたら、<strong>AO : OP ＝ (△OAB ＋ △OCA) : △OBC</strong> が使えるよ！`;
+  }
+
+  document.getElementById('qAns1').value = '';
+  document.getElementById('qAns2').value = '';
+  document.getElementById('qHintBox').classList.add('hidden');
+  document.getElementById('qFeedback').classList.add('hidden');
+  document.getElementById('btnNextQuiz').classList.add('hidden');
+  drawStep4();
+}
+
+function toggleQuizHint() {
+  qState.showHint = !qState.showHint;
+  document.getElementById('qHintBox').classList.toggle('hidden', !qState.showHint);
+  drawStep4();
+}
+
+function checkQuizAnswer() {
+  const v1 = parseInt(document.getElementById('qAns1').value);
+  const v2 = parseInt(document.getElementById('qAns2').value);
+  const fb = document.getElementById('qFeedback');
+
+  if (!v1 || !v2 || v1 <= 0 || v2 <= 0) {
+    fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-amber-50 border-amber-300 text-amber-900';
+    fb.innerHTML = '⚠️ 両方の欄に1以上の整数を入力してから「答え合わせ！」を押してください。';
+    fb.classList.remove('hidden');
+    return;
+  }
+
+  const isExact = (v1 === qState.ans1 && v2 === qState.ans2);
+  const isUnreduced = (!isExact && v1 * qState.ans2 === v2 * qState.ans1);
+
+  if (isUnreduced) {
+    fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-amber-50 border-amber-300 text-amber-900';
+    fb.innerHTML = '👍 おしい！比の値は合っていますが、まだ<strong>約分</strong>できます。最も簡単な整数にしてもう一回押してみよう！';
+    fb.classList.remove('hidden');
+    return;
+  }
+
+  // 解説テキスト生成
+  const oca = lcm(qState.ar, qState.pc);
+  const obc = qState.rb * (oca / qState.ar);
+  const oab = qState.bp * (oca / qState.pc);
+  const g3 = gcd(gcd(oab, obc), oca);
+  const sOAB = oab / g3, sOBC = obc / g3, sOCA = oca / g3;
+  const totalS = sOAB + sOBC + sOCA;
+
+  let exp = '';
+  if (qState.level === 1) {
+    exp = `チェバの定理より (${qState.ar}/${qState.rb}) × (${qState.bp}/${qState.pc}) × (CQ/QA) ＝ 1。よって CQ/QA ＝ ${qState.ans1}/${qState.ans2} なので、<strong>${qState.ans1} : ${qState.ans2}</strong> です。`;
+  } else if (qState.level === 2) {
+    exp = `面積比を連比で揃えると △OAB : △OBC : △OCA ＝ <strong>${sOAB} : ${sOBC} : ${sOCA}</strong>（全体は ${totalS}）。よって △OBC は全体の ${sOBC}/${totalS} ＝ <strong>${qState.ans1}/${qState.ans2}</strong> です。`;
+  } else {
+    exp = `面積比を連比で揃えると △OAB : △OBC : △OCA ＝ <strong>${sOAB} : ${sOBC} : ${sOCA}</strong>。よって AO : OP ＝ (${sOAB}＋${sOCA}) : ${sOBC} ＝ <strong>${qState.ans1} : ${qState.ans2}</strong> です。`;
+  }
+
+  if (isExact) {
+    if (!qState.solved) {
+      qState.score++;
+      qState.streak++;
+      qState.solved = true;
+      document.getElementById('qScore').textContent = qState.score;
+      document.getElementById('qStreak').textContent = `${qState.streak} 🔥`;
+    }
+    fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-emerald-50 border-emerald-300 text-emerald-900';
+    fb.innerHTML = `<div class="font-extrabold text-base mb-1">🎉 大正解！素晴らしい！</div><div>${exp}</div>`;
+    document.getElementById('btnNextQuiz').classList.remove('hidden');
+  } else {
+    qState.streak = 0;
+    document.getElementById('qStreak').textContent = `0 🔥`;
+    fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-rose-50 border-rose-300 text-rose-900';
+    const sep = qState.level === 2 ? '/' : ' : ';
+    fb.innerHTML = `<div class="font-extrabold text-base mb-1">💡 残念！正解は「${qState.ans1}${sep}${qState.ans2}」です</div><div>${exp}</div>`;
+    document.getElementById('btnNextQuiz').classList.remove('hidden');
+  }
+  fb.classList.remove('hidden');
+}
+
+function drawStep4() {
+  const canvas = document.getElementById('canvasStep4');
+  if (!canvas || !canvas.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  drawCevaDiagram(ctx, w, h, qState.ar, qState.rb, qState.bp, qState.pc, {
+    showColors: qState.showHint,
+    showQuestionOnCA: qState.level === 1,
+    highlightOBC: qState.level === 2 && !qState.showHint,
+    highlightAP: qState.level === 3
+  });
+}
+
+// ============================================================
+// 初期化＆リサイズ対応
+// ============================================================
+window.addEventListener('load', () => {
+  setStep2Focus('ab');
+  updateStep3();
+  generateQuiz();
+  drawStep1();
+
+  window.addEventListener('resize', () => {
+    if (currentStep === 1) drawStep1();
+    if (currentStep === 2) drawStep2();
+    if (currentStep === 3) drawStep3();
+    if (currentStep === 4) drawStep4();
+  });
+});
+</script>
+</body>
+</html>

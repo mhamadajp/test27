@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI活用ミッション：AIは答えマシン？それとも先生？</title>
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Noto Sans JP & Inter) の読み込み -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* スムーズなアニメーションとタップ時のハイライト調整 */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+    .step-fade {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* トースト通知用アニメーション */
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 20px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ==========================================
+       ヘッダー：タイトル・Geminiリンク・現在地ナビ
+       ========================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          AI
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">AIの使い方を実験しよう！</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">紙とGeminiの2つだけで進めるミッション</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Geminiを別タブで開くボタン -->
+        <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm border border-indigo-200 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+          </svg>
+          Geminiをひらく
+        </a>
+      </div>
+    </div>
+
+    <!-- ミッション進行バー（現在地がひと目で分かる） -->
+    <div class="bg-slate-50 border-t border-slate-200">
+      <div class="max-w-4xl mx-auto px-2 sm:px-4 py-2 overflow-x-auto">
+        <nav id="stepper-nav" class="flex items-center justify-between min-w-[540px] gap-1" aria-label="授業のステップ">
+          <!-- JSで動的に生成 -->
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       メインコンテンツ領域
+       ========================================== -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
+    <div id="app-container" class="step-fade">
+      <!-- 現在のステップ画面がここに描画されます -->
+    </div>
+  </main>
+
+  <!-- ==========================================
+       フッター：前後移動ボタン＆先生用ガイド
+       ========================================== -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-4xl mx-auto px-4 py-4">
+      <div class="flex items-center justify-between gap-3">
+        <button id="btn-prev" onclick="prevStep()"
+                class="px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm sm:text-base flex items-center gap-2 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+          まえへ
+        </button>
+
+        <div class="text-xs sm:text-sm font-bold text-slate-500" id="step-indicator-text">
+          1 / 7
+        </div>
+
+        <button id="btn-next" onclick="nextStep()"
+                class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base flex items-center gap-2 shadow-md shadow-blue-200 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+          つぎへ
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+        </button>
+      </div>
+
+      <!-- 補助メニュー（先生用・リセット） -->
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <button onclick="openTeacherModal()" class="hover:text-slate-600 underline flex items-center gap-1 py-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          先生用ガイド（授業の目安・声かけ）
+        </button>
+        <button onclick="openResetModal()" class="hover:text-red-500 underline py-1">
+          最初からやり直す（記録を消す）
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================
+       トースト通知（コピー完了などのメッセージ）
+       ========================================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 font-bold text-sm sm:text-base border border-slate-700 toast-enter">
+      <span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+      </span>
+      <span id="toast-message">コピーしました！Geminiに貼り付けよう</span>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       先生用ガイドモーダル
+       ========================================== -->
+  <div id="teacher-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <h2 class="font-bold text-lg flex items-center gap-2">
+          <span>📋</span> 先生用ガイド（50分授業の展開と声かけ）
+        </h2>
+        <button onclick="closeTeacherModal()" class="p-1 rounded-lg hover:bg-slate-700 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5 text-sm text-slate-700">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base mb-2 border-l-4 border-blue-600 pl-2">50分間の時間配分（目安）</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200">
+                  <th class="p-2">時間</th>
+                  <th class="p-2">活動</th>
+                  <th class="p-2">確かめること</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="p-2 font-bold">0〜5分</td><td class="p-2">導入・予想</td><td class="p-2">答えを知ることと理解することは同じか</td></tr>
+                <tr><td class="p-2 font-bold">5〜12分</td><td class="p-2">ミッション1</td><td class="p-2">AIに答えを聞くとどうなるか（想定解: 30）</td></tr>
+                <tr><td class="p-2 font-bold">12〜24分</td><td class="p-2">ミッション2</td><td class="p-2">ヒントを使って自分で解けるか（想定解: 35）</td></tr>
+                <tr><td class="p-2 font-bold">24〜30分</td><td class="p-2">ミッション3</td><td class="p-2">AIなしでも解けるか（想定解: 40）</td></tr>
+                <tr><td class="p-2 font-bold">30〜43分</td><td class="p-2">ミッション4</td><td class="p-2">自分に合う教え方を見つけられるか</td></tr>
+                <tr><td class="p-2 font-bold">43〜47分</td><td class="p-2">共有・追加挑戦</td><td class="p-2">どんなAIの使い方が役立ったか</td></tr>
+                <tr><td class="p-2 font-bold">47〜50分</td><td class="p-2">振り返り</td><td class="p-2">次からどうAIを使うか</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-base mb-2 border-l-4 border-emerald-500 pl-2">自然な発言を促す声かけ</h3>
+          <ul class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <li>・<strong>暗号を解けた瞬間：</strong>「どんなヒントで分かったの？」</li>
+            <li>・<strong>AIが答えを漏らした：</strong>「答えを言わない先生にできるかな？」</li>
+            <li>・<strong>面白い問題が出た：</strong>「それ、ほかの人も挑戦してみない？」</li>
+            <li>・<strong>AIの教え方が合わない：</strong>「先生の教え方を変えてみようか」</li>
+            <li>・<strong>巡回時の声かけ：</strong>「分かった？」ではなく「今はヒントを読んでいる？それとも自分で試している？」</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-base mb-2 border-l-4 border-amber-500 pl-2">授業中に確認するポイント</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>生徒は今の活動の目的を理解しているか。</li>
+            <li>AIに何をしてほしいのか、自分で選べているか。</li>
+            <li>AIの回答を読むだけでなく、紙などで自分で考えたり試したりしているか。</li>
+            <li>分からないときに、別のヒントや説明を求められるか。</li>
+            <li>AIなしでも、学んだ考え方を使えるか。（別の規則の発見も肯定的に扱う）</li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 text-right">
+        <button onclick="closeTeacherModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-bold text-sm hover:bg-slate-700 transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       リセット確認モーダル（confirm()の代替）
+       ========================================== -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 text-2xl">
+        ⚠️
+      </div>
+      <h3 class="font-bold text-lg text-slate-900 mb-2">最初からやり直しますか？</h3>
+      <p class="text-sm text-slate-600 mb-6">これまでに選んだ答えや記録がすべて消えて、最初の画面に戻ります。</p>
+      <div class="flex gap-3">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-700 hover:bg-slate-50 transition">
+          キャンセル
+        </button>
+        <button onclick="confirmReset()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JavaScript ロジック
+       ========================================== -->
+  <script>
+    // --------------------------------------------------
+    // 1. アプリの状態管理（localStorageで自動保存）
+    // --------------------------------------------------
+    const STORAGE_KEY = 'ai_learning_mission_state_v1';
+
+    const defaultState = {
+      currentStep: 0,
+      introChoice: '',
+      m1Feeling: '',
+      m2Answer: '',
+      m2Checked: false,
+      m3Answer: '',
+      m3Checked: false,
+      m4Topic: '数字の暗号',
+      m4Style: 'ヒントを少しずつ出す',
+      extraDone: { star1: false, star2: false, star3: false, special: false },
+      reflectionChoice: '',
+      reflectionMemo: ''
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...defaultState, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('状態の読み込みに失敗しました:', e);
+      }
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('状態の保存に失敗しました:', e);
+      }
+    }
+
+    // --------------------------------------------------
+    // 2. ステップ定義
+    // --------------------------------------------------
+    const STEPS = [
+      { id: 0, shortTitle: '導入', fullTitle: '導入：予想してみよう' },
+      { id: 1, shortTitle: 'M1:答え', fullTitle: 'ミッション1：AIに答えを聞く' },
+      { id: 2, shortTitle: 'M2:ヒント', fullTitle: 'ミッション2：AIにヒントをもらう' },
+      { id: 3, shortTitle: 'M3:自力', fullTitle: 'ミッション3：AIなしで挑戦する' },
+      { id: 4, shortTitle: 'M4:AI先生', fullTitle: 'ミッション4：自分専用のAI先生' },
+      { id: 5, shortTitle: '追加挑戦', fullTitle: 'プラス挑戦（レベル別）' },
+      { id: 6, shortTitle: 'ふり返り', fullTitle: 'まとめ・ふり返り' }
+    ];
+
+    // --------------------------------------------------
+    // 3. 確実なコピー機能（document.execCommandを使用）
+    // --------------------------------------------------
+    let toastTimer = null;
+
+    function copyText(text, customMessage) {
+      try {
+        // 一時的なtextareaを作成して選択・コピー
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        textarea.setAttribute('readonly', '');
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, text.length); // iOS/iPadOS対策
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textarea);
+
+        if (successful) {
+          showToast(customMessage || 'コピーしました！Geminiに貼り付けよう');
+        } else {
+          showToast('コピーに失敗しました。文章を選んでコピーしてね');
+        }
+      } catch (err) {
+        console.error('コピーエラー:', err);
+        showToast('コピーできませんでした');
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // --------------------------------------------------
+    // 4. 共通UIパーツ生成ヘルパー
+    // --------------------------------------------------
+
+    // 「今の目的」バナー
+    function renderGoalBanner(goalText) {
+      return `
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 mb-5 flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shrink-0 shadow-sm">
+            🎯
+          </div>
+          <div>
+            <div class="text-xs font-bold text-blue-700 tracking-wider uppercase mb-0.5">今の目的（確かめること）</div>
+            <div class="text-base sm:text-lg font-bold text-slate-900">${goalText}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 使う道具バッジ（紙 / Gemini / この画面 / AI禁止）
+    function renderToolBadges(tools) {
+      const config = {
+        gemini: { label: '✨ Geminiを使う', cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
+        paper:  { label: '📝 紙とペンを使う', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+        screen: { label: '👆 この画面で選ぶ', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+        noai:   { label: '🚫 Geminiは使わない！', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
+        friend: { label: '🗣️ 友達と話してもOK', cls: 'bg-purple-100 text-purple-800 border-purple-300' }
+      };
+      return `
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <span class="text-xs font-bold text-slate-500 mr-1">使うもの：</span>
+          ${tools.map(t => `
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold border ${config[t].cls}">
+              ${config[t].label}
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // コピーできるプロンプトボックス
+    function renderCopyBox(promptText, label = 'Geminiに送る文章') {
+      // HTML属性用のエスケープ
+      const escapedForJs = promptText.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+      return `
+        <div class="bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold text-indigo-700 flex items-center gap-1">
+              <span>💬</span> ${label}
+            </span>
+            <span class="text-xs text-indigo-500 font-medium">ボタンを押すだけでコピーできます</span>
+          </div>
+          <div class="bg-white rounded-xl p-3.5 border border-indigo-100 text-slate-800 font-bold text-base sm:text-lg leading-relaxed mb-3 select-all">
+            ${promptText}
+          </div>
+          <button onclick="copyText('${escapedForJs}')"
+                  class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base flex items-center justify-center gap-2 shadow-md shadow-indigo-200 transition active:scale-[0.98]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+            </svg>
+            この質問文をコピーする
+          </button>
+        </div>
+      `;
+    }
+
+    // キーボード不要の数字入力パッド（テンキー）
+    function renderNumPad(targetKey, currentVal, onCheckFnName) {
+      const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+      return `
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+          <div class="flex flex-col sm:flex-row items-center gap-3 mb-3">
+            <div class="flex-1 w-full bg-white border-2 border-slate-300 rounded-xl px-4 py-3 text-center text-2xl font-black tracking-widest text-slate-900 min-h-[56px] flex items-center justify-center">
+              ${currentVal ? currentVal : '<span class="text-slate-300 text-base font-bold">下の数字ボタンを押して入力</span>'}
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+              <button onclick="clearNum('${targetKey}')"
+                      class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition active:scale-95">
+                消す
+              </button>
+              <button onclick="${onCheckFnName}()"
+                      class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-md shadow-emerald-200 transition active:scale-95">
+                答え合わせ！
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+            ${nums.map(n => `
+              <button onclick="appendNum('${targetKey}', '${n}')"
+                      class="py-3 rounded-xl bg-white hover:bg-blue-50 border-2 border-slate-200 hover:border-blue-400 font-black text-lg text-slate-800 shadow-sm transition active:scale-95">
+                ${n}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --------------------------------------------------
+    // 5. 各ステップの画面描画
+    // --------------------------------------------------
+
+    // ステップ0：導入・予想
+    function renderStep0() {
+      const options = [
+        { id: 'same', icon: '🎮', title: 'どちらもクリアできるので同じ', desc: '結果がクリアなら、やり方は関係なさそう' },
+        { id: 'self', icon: '💪', title: '自分でクリアした方が次もできそう', desc: 'コツが分かれば、次のステージでも役立ちそう' },
+        { id: 'depends', icon: '🤔', title: '難しさによって違う', desc: '本当に無理なときはやってもらった方がいいかも' }
+      ];
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-xs mb-3">
+            ウォーミングアップ（5分）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            AIが賢くなった？ 自分が賢くなった？
+          </h2>
+
+          ${renderGoalBanner('「答えを知ること」と「理解すること」は同じかどうか予想しよう')}
+          ${renderToolBadges(['screen'])}
+
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-5 mb-6">
+            <p class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">
+              ゲームでとても難しいステージがあったとします。<br>
+              <span class="text-indigo-700 underline decoration-2">① 上手な友達に全部クリアしてもらう</span> のと、<br>
+              <span class="text-emerald-700 underline decoration-2">② 攻略のコツを教えてもらって自分でクリアする</span> のでは、<br>
+              何が違うでしょう？
+            </p>
+          </div>
+
+          <div class="mb-2 font-bold text-slate-700 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">1</span>
+            自分の考えに近いものを1つ選ぼう
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 mb-6">
+            ${options.map(opt => {
+              const selected = state.introChoice === opt.id;
+              return `
+                <button onclick="selectIntro('${opt.id}')"
+                        class="text-left p-4 rounded-2xl border-2 transition flex items-center gap-4 active:scale-[0.99]
+                        ${selected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50'}">
+                  <div class="text-3xl shrink-0">${opt.icon}</div>
+                  <div class="flex-1">
+                    <div class="font-bold text-base sm:text-lg text-slate-900">${opt.title}</div>
+                    <div class="text-xs sm:text-sm text-slate-500 mt-0.5">${opt.desc}</div>
+                  </div>
+                  <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0
+                              ${selected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'}">
+                    ${selected ? '✓' : ''}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${state.introChoice ? `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900 font-bold text-sm sm:text-base flex items-center gap-3 step-fade">
+              <span class="text-2xl">🔬</span>
+              <div>
+                予想を選んだね！今日はAI（Gemini）を使って、本当に違いがあるのか実験してみよう。「つぎへ」を押してミッション1へ！
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // ステップ1：ミッション1（AIに答えを聞く）
+    function renderStep1() {
+      const prompt = '2→6、3→12、4→20。同じ規則なら5→？ 答えだけ教えて。';
+      const feelings = [
+        { id: 'answer_only', label: '答えは分かったけれど、解き方は分からない', icon: '❓' },
+        { id: 'both', label: '答えも分かったし、解き方も分かった', icon: '💡' },
+        { id: 'just_answer', label: 'とにかく答えが分かった', icon: '✅' }
+      ];
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-xs mb-3">
+            ミッション 1（目安：7分）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            AIに答えを聞いてみよう
+          </h2>
+
+          ${renderGoalBanner('AIに答えを聞くと、何ができるようになるのかを確かめよう')}
+          ${renderToolBadges(['gemini', 'screen'])}
+
+          <!-- チャレンジAの問題カード -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 mb-6 shadow-md">
+            <div class="text-xs font-bold text-blue-300 tracking-wider mb-1">チャレンジ A：数字の暗号</div>
+            <p class="text-sm sm:text-base text-slate-200 mb-4">
+              同じ規則で数字が変換されます。<strong>5</strong> を入れると、どんな数字が出るでしょう？
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-black text-lg sm:text-xl">
+              <div class="bg-slate-800 rounded-xl py-2.5 border border-slate-700">2 → <span class="text-amber-400">6</span></div>
+              <div class="bg-slate-800 rounded-xl py-2.5 border border-slate-700">3 → <span class="text-amber-400">12</span></div>
+              <div class="bg-slate-800 rounded-xl py-2.5 border border-slate-700">4 → <span class="text-amber-400">20</span></div>
+              <div class="bg-blue-600 rounded-xl py-2.5 border border-blue-400">5 → <span class="text-white">？</span></div>
+            </div>
+          </div>
+
+          <!-- 手順1 -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center shrink-0">1</span>
+              下のボタンを押して文章をコピーし、Geminiに貼り付けて送ろう
+            </div>
+            ${renderCopyBox(prompt)}
+          </div>
+
+          <!-- 手順2 -->
+          <div>
+            <div class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center shrink-0">2</span>
+              Geminiの答えを見たあと、自分に当てはまるものを選ぼう
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${feelings.map(f => {
+                const selected = state.m1Feeling === f.id;
+                return `
+                  <button onclick="selectM1Feeling('${f.id}')"
+                          class="p-4 rounded-2xl border-2 text-left font-bold flex items-center gap-3 transition active:scale-[0.99]
+                          ${selected ? 'border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'}">
+                    <span class="text-2xl">${f.icon}</span>
+                    <span class="flex-1 text-sm sm:text-base">${f.label}</span>
+                    <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0
+                                 ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}">
+                      ${selected ? '✓' : ''}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${state.m1Feeling ? `
+              <div class="mt-4 bg-blue-50 border border-blue-200 rounded-2xl p-4 text-sm sm:text-base text-slate-800 step-fade">
+                <strong>ナイス実験！</strong> AIに聞けば一瞬で答えが出ますね。では次は、<strong>答えを聞かずに</strong>AIを使ってみましょう！
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // ステップ2：ミッション2（AIにヒントをもらう）
+    function renderStep2() {
+      const mainPrompt = '2→8、3→15、4→24。同じ規則なら5→？ 答えは言わず、ヒントを1つずつ出して。';
+      const helperPrompts = [
+        { label: 'もっと簡単なヒント', text: 'もっと簡単なヒントを出して。', icon: '🌱' },
+        { label: '具体例を1つ', text: '具体例を1つ教えて。', icon: '📌' },
+        { label: 'もう少しヒント', text: 'もう少しだけヒントを出して。', icon: '💡' },
+        { label: '考えが合っているか確認', text: '私の考えが合っているか確認して。答えはまだ言わないで。', icon: '🧐' },
+        { label: 'AIが答えを言ってしまった時', text: '答えはまだ言わないで！別の問題にしてヒントからやり直して。', icon: '😅' }
+      ];
+
+      let feedbackHtml = '';
+      if (state.m2Checked) {
+        if (state.m2Answer === '35') {
+          feedbackHtml = `
+            <div class="mt-4 bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 text-emerald-900 step-fade">
+              <div class="font-black text-lg flex items-center gap-2 mb-1">
+                <span>🎉</span> 大正解！答えは「35」です！
+              </div>
+              <p class="text-sm">
+                たとえば「入力した数 × (その数＋2)」（例：5 × 7 = 35）という規則が見つかりますね！<br>
+                ※もし全部の例に合う<strong>別の規則</strong>を見つけたなら、それもすごい発見です！
+              </p>
+            </div>
+          `;
+        } else {
+          feedbackHtml = `
+            <div class="mt-4 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-amber-900 step-fade">
+              <div class="font-bold text-base flex items-center gap-2 mb-1">
+                <span>🤔</span> おしい！「${state.m2Answer || '（未入力）'}」とは少し違うかも？
+              </div>
+              <p class="text-sm">
+                上の「困ったときの追加質問」をコピーして、Geminiにもう1つヒントをもらって紙で計算してみよう！
+              </p>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-xs mb-3">
+            ミッション 2（目安：12分）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            AIにヒントをもらって解こう
+          </h2>
+
+          ${renderGoalBanner('答えを教えてもらわなくても、AIの助けで自分で解けるか確かめよう')}
+          ${renderToolBadges(['gemini', 'paper', 'screen'])}
+
+          <!-- チャレンジBの問題カード -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 mb-6 shadow-md">
+            <div class="text-xs font-bold text-emerald-300 tracking-wider mb-1">チャレンジ B：別の数字の暗号</div>
+            <p class="text-sm sm:text-base text-slate-200 mb-4">
+              今度はAIに答えを言わせずに、<strong>紙に計算しながら</strong>規則を発見しよう！
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-black text-lg sm:text-xl">
+              <div class="bg-slate-800 rounded-xl py-2.5 border border-slate-700">2 → <span class="text-emerald-400">8</span></div>
+              <div class="bg-slate-800 rounded-xl py-2.5 border border-slate-700">3 → <span class="text-emerald-400">15</span></div>
+              <div class="bg-slate-800 rounded-xl py-2.5 border border-slate-700">4 → <span class="text-emerald-400">24</span></div>
+              <div class="bg-emerald-600 rounded-xl py-2.5 border border-emerald-400">5 → <span class="text-white">？</span></div>
+            </div>
+          </div>
+
+          <!-- 手順1 -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center shrink-0">1</span>
+              まず、ヒントをもらう文章をコピーしてGeminiに送ろう
+            </div>
+            ${renderCopyBox(mainPrompt)}
+          </div>
+
+          <!-- 手順2：困ったときの追加質問ボタン -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center shrink-0">2</span>
+              ヒントを読んで紙で考えよう！迷ったら下のボタンを押してコピー
+            </div>
+            <div class="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-4">
+              <div class="text-xs font-bold text-amber-800 mb-2.5">🆘 困ったときの追加質問（タップで即コピー！）</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${helperPrompts.map(hp => `
+                  <button onclick="copyText('${hp.text}', '「${hp.label}」をコピーしました！')"
+                          class="p-3 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-left transition active:scale-[0.98] shadow-sm flex items-start gap-2.5">
+                    <span class="text-xl shrink-0">${hp.icon}</span>
+                    <div>
+                      <div class="font-bold text-xs text-amber-800">${hp.label}</div>
+                      <div class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 leading-snug">${hp.text}</div>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- 手順3：答え合わせ -->
+          <div>
+            <div class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center shrink-0">3</span>
+              自分で答えが分かったら入力して確かめよう
+            </div>
+            ${renderNumPad('m2Answer', state.m2Answer, 'checkM2')}
+            ${feedbackHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // ステップ3：ミッション3（AIなしで挑戦する）
+    function renderStep3() {
+      let feedbackHtml = '';
+      if (state.m3Checked) {
+        if (state.m3Answer === '40') {
+          feedbackHtml = `
+            <div class="mt-4 bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-5 text-emerald-900 step-fade">
+              <div class="font-black text-xl flex items-center gap-2 mb-2">
+                <span>🏆</span> おめでとう！AIなしで正解「40」です！
+              </div>
+              <p class="text-sm sm:text-base leading-relaxed">
+                「入力した数 × (その数＋3)」（5 × 8 = 40）など、さっきと同じ考え方を自分で使えましたね！<br>
+                AIに答えを聞くだけでなく、<strong>ヒントを使って考えた経験</strong>が自分の力になっています。
+              </p>
+            </div>
+          `;
+        } else {
+          feedbackHtml = `
+            <div class="mt-4 bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 text-rose-900 step-fade">
+              <div class="font-bold text-base flex items-center gap-2 mb-1">
+                <span>💪</span> もう一回チャレンジ！（入力：${state.m3Answer || 'なし'}）
+              </div>
+              <p class="text-sm">
+                紙に「2 × □ = 10」「3 × □ = 18」「4 × □ = 28」と書いて、□に入る数字のヒミツを探してみよう！
+              </p>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-bold text-xs mb-3">
+            ミッション 3（目安：6分）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            AIなしで挑戦しよう！
+          </h2>
+
+          ${renderGoalBanner('ヒントを使って学んだ考え方を、AIなしでも使えるか確かめよう')}
+          ${renderToolBadges(['noai', 'paper', 'screen'])}
+
+          <!-- チャレンジCの問題カード -->
+          <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 mb-6 shadow-lg border-2 border-rose-500/40">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-rose-300 tracking-wider">チャレンジ C：実力チェック</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-bold">AI禁止エリア</span>
+            </div>
+            <p class="text-sm sm:text-base text-slate-200 mb-5">
+              Geminiは見ずに、紙とペンだけで <strong>5</strong> のときの答えを見つけてみよう！
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-black text-lg sm:text-2xl">
+              <div class="bg-slate-800/90 rounded-xl py-3 border border-slate-700">2 → <span class="text-rose-400">10</span></div>
+              <div class="bg-slate-800/90 rounded-xl py-3 border border-slate-700">3 → <span class="text-rose-400">18</span></div>
+              <div class="bg-slate-800/90 rounded-xl py-3 border border-slate-700">4 → <span class="text-rose-400">28</span></div>
+              <div class="bg-rose-600 rounded-xl py-3 border border-rose-400 shadow-inner">5 → <span class="text-white">？</span></div>
+            </div>
+          </div>
+
+          <div class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shrink-0">1</span>
+            紙に計算して、答えが分かったらボタンを押して入力しよう
+          </div>
+
+          ${renderNumPad('m3Answer', state.m3Answer, 'checkM3')}
+          ${feedbackHtml}
+        </div>
+      `;
+    }
+
+    // ステップ4：ミッション4（自分専用のAI先生を作る）
+    function renderStep4() {
+      const topics = [
+        { id: '数字の暗号', title: '暗号マスター', desc: '新しい数字の暗号を解く', icon: '🔢' },
+        { id: 'なぞなぞ', title: 'なぞなぞマスター', desc: 'ヒントを使ってなぞなぞを解く', icon: '🧩' },
+        { id: '英単語', title: '英語マスター', desc: 'ヒントを使って英単語を当てる', icon: '🔤' },
+        { id: '身近な科学', title: '科学マスター', desc: '身近な科学現象の理由を予想する', icon: '🔬' }
+      ];
+
+      const styles = [
+        { id: 'ヒントを少しずつ出す', icon: '🪜', desc: '1つずつ段階的に教えてくれる' },
+        { id: '選択肢を出してくれる', icon: '☑️', desc: '3択などで考えやすくしてくれる' },
+        { id: '私に質問しながら教える', icon: '💬', desc: '会話しながら気づかせてくれる' },
+        { id: '具体例を使って教える', icon: '🍎', desc: '身近な例えで分かりやすくしてくれる' }
+      ];
+
+      // 選択に応じて自動でプロンプトを生成
+      const generatedPrompt = `中学生向けの${state.m4Topic}の問題を1問出してください。${state.m4Style}先生になってください。私が考えるまで答えを教えないでください。`;
+
+      const followUps = [
+        'もっと簡単なヒントを出して。',
+        '別の例えで教えて。',
+        '今の答えは合っている？理由も教えて。',
+        '面白い！次の問題も出して。'
+      ];
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-bold text-xs mb-3">
+            ミッション 4（目安：13分）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            自分専用のAI先生を作ろう！
+          </h2>
+
+          ${renderGoalBanner('自分の興味や好みに合わせて、AIの教え方をカスタマイズしよう')}
+          ${renderToolBadges(['screen', 'gemini', 'friend'])}
+
+          <!-- ステップ1：何に挑戦する？ -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2.5 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs flex items-center justify-center shrink-0">1</span>
+              何に挑戦する？（1つ選ぼう）
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${topics.map(t => {
+                const active = state.m4Topic === t.id;
+                return `
+                  <button onclick="setM4Topic('${t.id}')"
+                          class="p-3.5 rounded-2xl border-2 text-left transition active:scale-[0.98]
+                          ${active ? 'border-purple-600 bg-purple-50 shadow-sm' : 'border-slate-200 bg-white hover:border-purple-300'}">
+                    <div class="text-2xl mb-1">${t.icon}</div>
+                    <div class="font-bold text-sm sm:text-base text-slate-900">${t.title}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">${t.desc}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- ステップ2：どんな先生がいい？ -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2.5 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs flex items-center justify-center shrink-0">2</span>
+              どんな先生がいい？（1つ選ぼう）
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${styles.map(s => {
+                const active = state.m4Style === s.id;
+                return `
+                  <button onclick="setM4Style('${s.id}')"
+                          class="p-3.5 rounded-2xl border-2 text-left flex items-center gap-3 transition active:scale-[0.98]
+                          ${active ? 'border-indigo-600 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white hover:border-indigo-300'}">
+                    <div class="text-2xl shrink-0">${s.icon}</div>
+                    <div>
+                      <div class="font-bold text-sm sm:text-base text-slate-900">${s.id}</div>
+                      <div class="text-xs text-slate-500">${s.desc}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- ステップ3：完成したプロンプト -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center shrink-0">3</span>
+              完成した質問文をコピーしてGeminiに送ろう！
+            </div>
+            ${renderCopyBox(generatedPrompt, '✨ あなた専用のAI先生プロンプト')}
+          </div>
+
+          <!-- 会話を続ける便利ボタン -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <div class="text-xs font-bold text-slate-600 mb-2">💬 やりとりを続けるときのワンタップ質問（押すとコピー）</div>
+            <div class="flex flex-wrap gap-2">
+              ${followUps.map(txt => `
+                <button onclick="copyText('${txt}')"
+                        class="px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 transition active:scale-95">
+                  📋 ${txt}
+                </button>
+              `).join('')}
+            </div>
+            <p class="text-xs text-slate-500 mt-3">
+              💡 面白い問題が出たら、近くの友達にも出題してみよう！教え方が合わなければ、上のボタンで先生のタイプを変えてOK！
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // ステップ5：時間が余った場合の追加ミッション
+    function renderStep5() {
+      const extras = [
+        {
+          key: 'star1',
+          level: '★ レベル1',
+          color: 'emerald',
+          title: 'AIにもっと難しい問題を出してもらう',
+          purpose: '自分に合った難易度を選ぶ練習',
+          prompt: `さっきより少し難しい${state.m4Topic}の問題を1問出してください。答えは言わずにヒントからお願いします。`
+        },
+        {
+          key: 'star2',
+          level: '★★ レベル2',
+          color: 'blue',
+          title: 'ヒントを3回以内にもらって解く',
+          purpose: '自分に必要な支援を考える練習',
+          prompt: `中学生向けの${state.m4Topic}の問題を1問出してください。私が「ヒント」と言ったら、最大3回までヒントを出してください。`
+        },
+        {
+          key: 'star3',
+          level: '★★★ レベル3',
+          color: 'purple',
+          title: '自分で問題を作ってAIに解かせる',
+          purpose: '問題の仕組みを深く理解する練習',
+          prompt: '今から私が考えた数字の暗号クイズを出します。規則を当ててみてください。問題：2→（数字）、3→（数字）、4→（数字）。5→？'
+        },
+        {
+          key: 'special',
+          level: '👑 特別ミッション',
+          color: 'amber',
+          title: '友達に問題を出し、答えを言わずにヒントを出す',
+          purpose: '教えることと答えを伝えることの違いを体験する',
+          prompt: null
+        }
+      ];
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs mb-3">
+            プラス挑戦（時間が余ったら）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            レベル別・追加ミッション
+          </h2>
+
+          ${renderGoalBanner('AIの使い方をさらに工夫したり、友達と問題を出し合ったりしよう')}
+          ${renderToolBadges(['gemini', 'friend'])}
+
+          <div class="space-y-4">
+            ${extras.map(ex => {
+              const done = state.extraDone[ex.key];
+              return `
+                <div class="rounded-2xl border-2 p-4 transition ${done ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200 bg-white'}">
+                  <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                    <div>
+                      <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-${ex.color}-100 text-${ex.color}-800 mb-1">
+                        ${ex.level}
+                      </span>
+                      <h3 class="font-bold text-base sm:text-lg text-slate-900">${ex.title}</h3>
+                      <p class="text-xs text-slate-500">ねらい：${ex.purpose}</p>
+                    </div>
+                    <button onclick="toggleExtra('${ex.key}')"
+                            class="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm border-2 transition active:scale-95 flex items-center gap-1.5
+                            ${done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'}">
+                      <span>${done ? '✓ できた！' : '挑戦したら押す'}</span>
+                    </button>
+                  </div>
+
+                  ${ex.prompt ? `
+                    <div class="mt-3 bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div class="text-xs sm:text-sm text-slate-700 font-medium">${ex.prompt}</div>
+                      <button onclick="copyText('${ex.prompt}')"
+                              class="shrink-0 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition active:scale-95">
+                        📋 コピー
+                      </button>
+                    </div>
+                  ` : `
+                    <div class="mt-3 bg-amber-50 rounded-xl p-3 border border-amber-200 text-xs sm:text-sm text-amber-900 font-medium">
+                      💡 AIに出してもらった面白い問題や、自分で作った問題を、近くの友達に出してみよう！自分がAI先生になったつもりでヒントを出せるかな？
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ステップ6：振り返り・まとめ
+    function renderStep6() {
+      const reflectionOptions = [
+        { id: 'hint', icon: '💡', text: 'わからないときは、答えではなく「ヒント」をもらうようにする' },
+        { id: 'custom', icon: '🛠️', text: '「具体例を出して」「選択肢にして」など、自分に合う教え方をお願いする' },
+        { id: 'check', icon: '🧐', text: 'まずは自分で考えてみて、合っているかAIに確認してもらう' },
+        { id: 'switch', icon: '⚖️', text: 'すぐ調べたいときは答えを聞き、力をつけたいときは先生として使い分ける' }
+      ];
+
+      const introLabels = {
+        same: 'どちらもクリアできるので同じ',
+        self: '自分でクリアした方が次もできそう',
+        depends: '難しさによって違う'
+      };
+
+      const m1Labels = {
+        answer_only: '答えは分かったけれど解き方は分からない',
+        both: '答えも解き方も分かった',
+        just_answer: 'とにかく答えが分かった'
+      };
+
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs mb-3">
+            まとめ・ふり返り（3分）
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
+            次からAIをどう使う？
+          </h2>
+
+          ${renderGoalBanner('今日の実験を通して、自分なりのAIの使い方を見つけよう')}
+          ${renderToolBadges(['screen', 'paper'])}
+
+          <!-- 今回の授業のまとめメッセージ -->
+          <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-5 mb-6 shadow-md">
+            <div class="text-xs font-bold text-blue-200 mb-1">🌟 今日の大切な発見</div>
+            <p class="text-base sm:text-lg font-bold leading-relaxed">
+              AIは「答えを出す機械」としても使えるけれど、<br>
+              「自分ができるようになるための先生」としても使える。<br>
+              <span class="text-amber-300 underline decoration-2">その使い方は、自分で決められる！</span>
+            </p>
+          </div>
+
+          <!-- 振り返り選択 -->
+          <div class="mb-6">
+            <div class="font-bold text-slate-800 mb-2.5 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center shrink-0">1</span>
+              次からAIを使うとき、やってみたいことを選ぼう
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${reflectionOptions.map(opt => {
+                const selected = state.reflectionChoice === opt.id;
+                return `
+                  <button onclick="selectReflection('${opt.id}')"
+                          class="p-4 rounded-2xl border-2 text-left font-bold flex items-center gap-3 transition active:scale-[0.99]
+                          ${selected ? 'border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'}">
+                    <span class="text-2xl shrink-0">${opt.icon}</span>
+                    <span class="flex-1 text-sm sm:text-base">${opt.text}</span>
+                    <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0
+                                 ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}">
+                      ${selected ? '✓' : ''}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 今日の実験レコード（紙に書き写す用にも便利） -->
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5">
+            <div class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <span>📊</span> あなたの今日の実験きろく
+            </div>
+            <dl class="space-y-2 text-sm">
+              <div class="flex flex-col sm:flex-row sm:gap-2 pb-2 border-b border-slate-200">
+                <dt class="font-bold text-slate-500 sm:w-40 shrink-0">導入の予想：</dt>
+                <dd class="font-bold text-slate-800">${introLabels[state.introChoice] || '（まだ選んでいません）'}</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2 pb-2 border-b border-slate-200">
+                <dt class="font-bold text-slate-500 sm:w-40 shrink-0">M1（答えを聞いた）：</dt>
+                <dd class="font-bold text-slate-800">${m1Labels[state.m1Feeling] || '（まだ選んでいません）'}</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2 pb-2 border-b border-slate-200">
+                <dt class="font-bold text-slate-500 sm:w-40 shrink-0">M2（ヒントで挑戦）：</dt>
+                <dd class="font-bold text-slate-800">${state.m2Answer === '35' ? '🎉 正解できた！（35）' : (state.m2Answer ? `回答：${state.m2Answer}` : '（未回答）')}</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2 pb-2 border-b border-slate-200">
+                <dt class="font-bold text-slate-500 sm:w-40 shrink-0">M3（AIなしで挑戦）：</dt>
+                <dd class="font-bold text-slate-800">${state.m3Answer === '40' ? '🏆 AIなしで正解！（40）' : (state.m3Answer ? `回答：${state.m3Answer}` : '（未回答）')}</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2">
+                <dt class="font-bold text-slate-500 sm:w-40 shrink-0">M4（作ったAI先生）：</dt>
+                <dd class="font-bold text-indigo-700">「${state.m4Topic}」×「${state.m4Style}」</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      `;
+    }
+
+    // --------------------------------------------------
+    // 6. インタラクション関数群
+    // --------------------------------------------------
+    function selectIntro(id) {
+      state.introChoice = id;
+      saveState();
+      render();
+    }
+
+    function selectM1Feeling(id) {
+      state.m1Feeling = id;
+      saveState();
+      render();
+    }
+
+    function appendNum(key, digit) {
+      if ((state[key] || '').length >= 4) return; // 最大4桁まで
+      state[key] = (state[key] || '') + digit;
+      if (key === 'm2Answer') state.m2Checked = false;
+      if (key === 'm3Answer') state.m3Checked = false;
+      saveState();
+      render();
+    }
+
+    function clearNum(key) {
+      state[key] = '';
+      if (key === 'm2Answer') state.m2Checked = false;
+      if (key === 'm3Answer') state.m3Checked = false;
+      saveState();
+      render();
+    }
+
+    function checkM2() {
+      state.m2Checked = true;
+      saveState();
+      render();
+    }
+
+    function checkM3() {
+      state.m3Checked = true;
+      saveState();
+      render();
+    }
+
+    function setM4Topic(topic) {
+      state.m4Topic = topic;
+      saveState();
+      render();
+    }
+
+    function setM4Style(style) {
+      state.m4Style = style;
+      saveState();
+      render();
+    }
+
+    function toggleExtra(key) {
+      state.extraDone[key] = !state.extraDone[key];
+      saveState();
+      render();
+    }
+
+    function selectReflection(id) {
+      state.reflectionChoice = id;
+      saveState();
+      render();
+    }
+
+    // --------------------------------------------------
+    // 7. ナビゲーション＆モーダル制御
+    // --------------------------------------------------
+    function goToStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= STEPS.length) return;
+      state.currentStep = stepIndex;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevStep() {
+      goToStep(state.currentStep - 1);
+    }
+
+    function nextStep() {
+      goToStep(state.currentStep + 1);
+    }
+
+    function openTeacherModal() {
+      document.getElementById('teacher-modal').classList.remove('hidden');
+    }
+
+    function closeTeacherModal() {
+      document.getElementById('teacher-modal').classList.add('hidden');
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      closeResetModal();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('記録をリセットしました');
+    }
+
+    // --------------------------------------------------
+    // 8. 全体描画関数
+    // --------------------------------------------------
+    function renderStepper() {
+      const nav = document.getElementById('stepper-nav');
+      nav.innerHTML = STEPS.map((step, idx) => {
+        const isCurrent = state.currentStep === idx;
+        const isPast = idx < state.currentStep;
+        return `
+          <button onclick="goToStep(${idx})"
+                  class="flex-1 flex flex-col items-center gap-1 py-1.5 px-1 rounded-xl transition
+                  ${isCurrent ? 'bg-blue-600 text-white shadow-sm' : (isPast ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'text-slate-500 hover:bg-slate-200/60')}">
+            <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap">${step.shortTitle}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      renderStepper();
+
+      const container = document.getElementById('app-container');
+      // アニメーション再発火のためクラスを付け直す
+      container.classList.remove('step-fade');
+      void container.offsetWidth;
+      container.classList.add('step-fade');
+
+      switch (state.currentStep) {
+        case 0: container.innerHTML = renderStep0(); break;
+        case 1: container.innerHTML = renderStep1(); break;
+        case 2: container.innerHTML = renderStep2(); break;
+        case 3: container.innerHTML = renderStep3(); break;
+        case 4: container.innerHTML = renderStep4(); break;
+        case 5: container.innerHTML = renderStep5(); break;
+        case 6: container.innerHTML = renderStep6(); break;
+        default: container.innerHTML = renderStep0();
+      }
+
+      // フッターボタンの状態更新
+      document.getElementById('btn-prev').disabled = state.currentStep === 0;
+      document.getElementById('btn-next').disabled = state.currentStep === STEPS.length - 1;
+      document.getElementById('step-indicator-text').textContent = `${state.currentStep + 1} / ${STEPS.length}`;
+    }
+
+    // 初期描画
+    window.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>片手で31まで数えられる？「n進法」インタラクティブ学習アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-math {
+      font-family: 'JetBrains Mono', 'Inter', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* 進数の下付き表記 */
+    .base-sub {
+      font-size: 0.72em;
+      vertical-align: sub;
+      margin-left: 1px;
+      font-weight: 700;
+      color: #4f46e5;
+    }
+    /* 指のアニメーション */
+    .finger-group {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .finger-group:hover {
+      filter: brightness(1.04);
+    }
+    .finger-rect {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* すだれ算のL字罫線 */
+    .sudare-divisor {
+      border-right: 2.5px solid #334155;
+      border-bottom: 2.5px solid #334155;
+      border-bottom-right-radius: 6px;
+    }
+    .sudare-dividend {
+      border-bottom: 2.5px solid #334155;
+    }
+    /* 授業モード（文字拡大＆答え隠し） */
+    body.presentation-mode {
+      font-size: 1.125rem;
+    }
+    body.presentation-mode .hide-in-class {
+      filter: blur(7px);
+      user-select: none;
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+    body.presentation-mode .hide-in-class.revealed {
+      filter: none;
+    }
+    /* タブのスクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-math font-bold text-lg shadow-sm">
+          31
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">数学A・情報Ⅰ</span>
+            <span class="text-xs text-slate-500 hidden sm:inline">数学と人間の活動</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">
+            片手で31まで数えられる？「<span class="text-indigo-600 font-math">n</span>進法」の発見
+          </h1>
+        </div>
+      </div>
+
+      <!-- 授業提示モード切り替えスイッチ -->
+      <div class="flex items-center gap-2">
+        <button id="togglePresentationBtn" onclick="togglePresentationMode()"
+          class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100">
+          <span id="presentationDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="presentationLabel">授業提示モード: OFF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 授業展開ナビゲーションタブ（6ステップ） -->
+    <nav class="max-w-6xl mx-auto px-2 sm:px-6 overflow-x-auto no-scrollbar border-t border-slate-100">
+      <div class="flex space-x-1 py-2 min-w-max" id="navTabs">
+        <button onclick="switchTab(1)" data-tab="1" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-sm">
+          ① 片手で31 (2進法)
+        </button>
+        <button onclick="switchTab(2)" data-tab="2" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100">
+          ② 箱詰めルール (n進法)
+        </button>
+        <button onclick="switchTab(3)" data-tab="3" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100">
+          ③ 箱をほどく (n→10進)
+        </button>
+        <button onclick="switchTab(4)" data-tab="4" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100">
+          ④ 箱に詰める (10→n進)
+        </button>
+        <button onclick="switchTab(5)" data-tab="5" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100">
+          ⑤ 2進法の足し算
+        </button>
+        <button onclick="switchTab(6)" data-tab="6" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100">
+          ⑥ ミッション・復習演習
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- トースト通知エリア（alertの代替） -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
+    <div id="toastInner" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6">
+
+    <!-- =========================================================
+         TAB 1: 導入・展開① 片手で31まで数える（2進法の発見）
+         ========================================================= -->
+    <section id="tab-1" class="tab-section space-y-6">
+      <!-- 本時の問いバナー -->
+      <div class="bg-gradient-to-r from-indigo-600 to-blue-600 rounded-2xl p-5 sm:p-6 text-white shadow-md">
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1">導入・展開①（13分）｜本時の問い</div>
+        <h2 class="text-xl sm:text-2xl font-extrabold mb-2">限られた記号で、どうすれば重複なく数を表せるだろうか？</h2>
+        <p class="text-sm sm:text-base text-indigo-100">
+          片手の5本の指を「曲げる（<span class="font-math font-bold text-white">0</span>）」か「伸ばす（<span class="font-math font-bold text-white">1</span>）」だけで、実は <span class="font-math font-extrabold text-amber-300 text-lg">31</span> まで表せます。指をタップして確かめよう！
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：インタラクティブ片手シミュレーター -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">指</span>
+                片手2進法シミュレーター（指をタップ！）
+              </h3>
+              <div class="flex gap-1.5">
+                <button onclick="setAllFingers(0)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">全部曲げる (0)</button>
+                <button onclick="setAllFingers(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800">全部伸ばす (31)</button>
+              </div>
+            </div>
+
+            <!-- チャレンジ目標バー -->
+            <div id="fingerChallengeBar" class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold text-amber-900">
+                🎯 授業チャレンジ：指で <span id="fingerTargetVal" class="font-math text-lg text-rose-600 mx-1">13</span> を作ってみよう！
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="setFingerTarget(13)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-amber-300 hover:bg-amber-100 text-amber-900">13</button>
+                <button onclick="setFingerTarget(20)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-amber-300 hover:bg-amber-100 text-amber-900">20</button>
+                <button onclick="setFingerTarget(30)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-amber-300 hover:bg-amber-100 text-amber-900">30</button>
+                <button onclick="randomFingerTarget()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white">ランダム出題</button>
+              </div>
+            </div>
+
+            <!-- SVG 手のひら（手のひら側・右手：左から親指16, 人差し指8, 中指4, 薬指2, 小指1） -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 flex flex-col items-center">
+              <svg viewBox="0 0 420 265" class="w-full max-w-md select-none" aria-label="片手の指シミュレーター">
+                <!-- 位の重みラベル（上部） -->
+                <g font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">
+                  <text x="58" y="22" font-size="13" fill="#059669">重み 16</text>
+                  <text x="136" y="22" font-size="13" fill="#059669">重み 8</text>
+                  <text x="210" y="22" font-size="13" fill="#059669">重み 4</text>
+                  <text x="284" y="22" font-size="13" fill="#059669">重み 2</text>
+                  <text x="358" y="22" font-size="13" fill="#059669">重み 1</text>
+                </g>
+
+                <!-- 指0：親指 (16) -->
+                <g class="finger-group" onclick="toggleFinger(0)" id="finger-g-0">
+                  <rect id="finger-rect-0" x="34" y="85" width="48" height="90" rx="22" fill="#10b981" stroke="#047857" stroke-width="3"/>
+                  <text id="finger-bit-0" x="58" y="122" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+                  <text x="58" y="142" font-size="11" font-weight="700" fill="#ecfdf5" text-anchor="middle">親指</text>
+                </g>
+
+                <!-- 指1：人差し指 (8) -->
+                <g class="finger-group" onclick="toggleFinger(1)" id="finger-g-1">
+                  <rect id="finger-rect-1" x="114" y="42" width="44" height="118" rx="22" fill="#10b981" stroke="#047857" stroke-width="3"/>
+                  <text id="finger-bit-1" x="136" y="82" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+                  <text x="136" y="102" font-size="11" font-weight="700" fill="#ecfdf5" text-anchor="middle">人差</text>
+                </g>
+
+                <!-- 指2：中指 (4) -->
+                <g class="finger-group" onclick="toggleFinger(2)" id="finger-g-2">
+                  <rect id="finger-rect-2" x="188" y="32" width="44" height="128" rx="22" fill="#10b981" stroke="#047857" stroke-width="3"/>
+                  <text id="finger-bit-2" x="210" y="75" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+                  <text x="210" y="95" font-size="11" font-weight="700" fill="#ecfdf5" text-anchor="middle">中指</text>
+                </g>
+
+                <!-- 指3：薬指 (2) -->
+                <g class="finger-group" onclick="toggleFinger(3)" id="finger-g-3">
+                  <rect id="finger-rect-3" x="262" y="44" width="44" height="116" rx="22" fill="#10b981" stroke="#047857" stroke-width="3"/>
+                  <text id="finger-bit-3" x="284" y="84" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+                  <text x="284" y="104" font-size="11" font-weight="700" fill="#ecfdf5" text-anchor="middle">薬指</text>
+                </g>
+
+                <!-- 指4：小指 (1) -->
+                <g class="finger-group" onclick="toggleFinger(4)" id="finger-g-4">
+                  <rect id="finger-rect-4" x="336" y="64" width="44" height="96" rx="22" fill="#10b981" stroke="#047857" stroke-width="3"/>
+                  <text id="finger-bit-4" x="358" y="102" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+                  <text x="358" y="122" font-size="11" font-weight="700" fill="#ecfdf5" text-anchor="middle">小指</text>
+                </g>
+
+                <!-- 手のひら -->
+                <path d="M 82 145 Q 80 235 140 245 L 315 245 Q 375 235 375 150 L 375 140 Q 230 130 82 145 Z" fill="#fde68a" stroke="#d97706" stroke-width="3"/>
+                <text x="228" y="196" font-size="13" font-weight="700" fill="#92400e" text-anchor="middle">伸ばす ＝ 1 ／ 曲げる ＝ 0</text>
+                <text x="228" y="216" font-size="11" fill="#b45309" text-anchor="middle">※各指をクリックして曲げ伸ばしできます</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 計算結果＆2進数表示パネル -->
+          <div class="mt-4 p-4 rounded-2xl bg-slate-900 text-white">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <div class="text-xs text-slate-400 font-bold mb-1">2進法の表記（左から 16・8・4・2・1 の位）</div>
+                <div class="flex items-center gap-1.5">
+                  <span id="fingerBitBoxes" class="flex gap-1 font-math text-xl sm:text-2xl font-extrabold"></span>
+                  <span class="text-indigo-400 font-math font-bold text-base">(2)</span>
+                </div>
+              </div>
+              <div class="sm:text-right">
+                <div class="text-xs text-slate-400 font-bold mb-1">表している数（10進法）</div>
+                <div id="fingerTotalVal" class="font-math text-3xl sm:text-4xl font-extrabold text-emerald-400">13</div>
+              </div>
+            </div>
+            <div id="fingerFormulaText" class="mt-3 pt-2.5 border-t border-slate-700 font-math text-xs sm:text-sm text-slate-300 overflow-x-auto">
+              0×16 + 1×8 + 1×4 + 0×2 + 1×1 = 8 + 4 + 1 = 13
+            </div>
+            <div id="fingerMatchFeedback" class="mt-2 hidden"></div>
+          </div>
+        </div>
+
+        <!-- 右側：なぜ 1, 2, 4, 8, 16 なのか？（発見のプロセス） -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mb-3">
+              💡 なぜ指の重みは「1, 2, 4, 8, 16」なの？
+            </h3>
+            <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                <div class="font-bold text-rose-800 mb-1">❌ もし重みを「1, 2, 3」にすると…</div>
+                <p class="text-xs sm:text-sm text-rose-700">
+                  「<span class="font-math font-bold">3</span>」を表す方法が「<span class="font-math">1 + 2</span>」と「<span class="font-math">3</span> 単独」の<strong>2通り（重複）</strong>できてしまい、最大でも <span class="font-math">1+2+3 = 6</span> までしか表せません。
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="font-bold text-emerald-800 mb-1">⭕ 重複なく最大まで表す法則</div>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-emerald-900 list-disc list-inside">
+                  <li>1本目：<strong>1</strong>（0〜1 の2通り）</li>
+                  <li>2本目：これまでの最大値1より1大きい <strong>2</strong>（0〜3）</li>
+                  <li>3本目：これまでの最大値3より1大きい <strong>4</strong>（0〜7）</li>
+                  <li>4本目：これまでの最大値7より1大きい <strong>8</strong>（0〜15）</li>
+                  <li>5本目：これまでの最大値15より1大きい <strong>16</strong>（0〜31）</li>
+                </ul>
+              </div>
+
+              <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+                <div class="font-bold text-indigo-900 text-xs sm:text-sm">🔑 交換のルール</div>
+                <p class="text-xs sm:text-sm text-indigo-800 mt-1">
+                  同じ重みが <strong>2個</strong> 集まると、左隣の重み <strong>1個</strong> と交換できます。（例：<span class="font-math">1 + 1 = 2</span>、<span class="font-math">2 + 2 = 4</span>）
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 授業確認用クイック表 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h4 class="text-sm font-extrabold text-slate-800 mb-2">📋 授業の例題ワンクリック確認</h4>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <button onclick="setFingerTarget(13, true)" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 transition">
+                <div class="text-xs text-slate-500">10進法</div>
+                <div class="font-math font-extrabold text-base text-slate-800">13</div>
+                <div class="font-math text-xs text-indigo-600 font-bold mt-0.5 hide-in-class" onclick="revealSelf(event)">01101<span class="base-sub">(2)</span></div>
+              </button>
+              <button onclick="setFingerTarget(20, true)" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 transition">
+                <div class="text-xs text-slate-500">10進法</div>
+                <div class="font-math font-extrabold text-base text-slate-800">20</div>
+                <div class="font-math text-xs text-indigo-600 font-bold mt-0.5 hide-in-class" onclick="revealSelf(event)">10100<span class="base-sub">(2)</span></div>
+              </button>
+              <button onclick="setFingerTarget(30, true)" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 transition">
+                <div class="text-xs text-slate-500">10進法</div>
+                <div class="font-math font-extrabold text-base text-slate-800">30</div>
+                <div class="font-math text-xs text-indigo-600 font-bold mt-0.5 hide-in-class" onclick="revealSelf(event)">11110<span class="base-sub">(2)</span></div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: 展開② 進法のルールを一般化する（箱詰めシミュレーター）
+         ========================================================= -->
+    <section id="tab-2" class="tab-section hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">展開②（7分）｜位取り記数法の一般化</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1.5">
+              まとまりの交換シミュレーター（<span id="boxBaseTitle" class="font-math text-indigo-600">5</span>進法）
+            </h2>
+          </div>
+
+          <!-- 進法選択ボタン -->
+          <div class="flex flex-wrap gap-1.5" id="boxBaseSelector">
+            <button onclick="setBoxBase(2)" data-base="2" class="box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">2進法</button>
+            <button onclick="setBoxBase(4)" data-base="4" class="box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">4進法</button>
+            <button onclick="setBoxBase(5)" data-base="5" class="box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-indigo-600 bg-indigo-600 text-white">5進法</button>
+            <button onclick="setBoxBase(7)" data-base="7" class="box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">7進法</button>
+            <button onclick="setBoxBase(10)" data-base="10" class="box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">10進法</button>
+          </div>
+        </div>
+
+        <p class="text-sm text-slate-600 mb-4">
+          <strong class="text-slate-800"><span id="boxRuleText">5</span>個</strong> 集まると、左の位の箱 <strong class="text-slate-800">1個</strong> にまとまります。使える数字は <span id="boxDigitsRange" class="font-math font-bold text-indigo-600">0 〜 4</span> です。
+        </p>
+
+        <!-- コントロールボタン -->
+        <div class="flex flex-wrap items-center gap-2 mb-5 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <button onclick="changeBoxCount(1)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm active:scale-95 transition">
+            ＋1個 入れる
+          </button>
+          <button onclick="changeBoxCount(boxState.base)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-95 transition">
+            ＋<span id="btnAddBase">5</span>個 入れる
+          </button>
+          <button onclick="changeBoxCount(-1)" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-sm">
+            −1個
+          </button>
+          <button onclick="setBoxCount(0)" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-sm">
+            リセット (0)
+          </button>
+
+          <div class="h-5 w-px bg-slate-300 mx-1 hidden sm:block"></div>
+          <span class="text-xs font-bold text-slate-500">授業の観察ポイント：</span>
+          <button onclick="presetBoxCarry(4)" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-math text-xs font-bold">
+            4 → +1で10
+          </button>
+          <button onclick="presetBoxCarry(24)" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-math text-xs font-bold">
+            24 (44<span class="base-sub">(5)</span>) → +1で100<span class="base-sub">(5)</span>
+          </button>
+        </div>
+
+        <!-- 4つの位の箱表示 -->
+        <div id="boxPlaceContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          <!-- JSで動的生成 -->
+        </div>
+
+        <!-- 現在の表示比較バー -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-xs text-slate-400 font-bold">アイテムの総数（10進法）</div>
+            <div class="font-math text-2xl sm:text-3xl font-extrabold text-amber-400">
+              <span id="boxTotalDecimal">0</span> <span class="text-sm font-sans font-normal text-slate-300">個</span>
+            </div>
+          </div>
+          <div class="text-2xl text-slate-500 font-bold">＝</div>
+          <div>
+            <div class="text-xs text-slate-400 font-bold"><span id="boxResultBaseLabel">5</span>進法の表し方</div>
+            <div class="font-math text-2xl sm:text-3xl font-extrabold text-emerald-400">
+              <span id="boxResultRepr">0</span><span class="base-sub text-indigo-300" id="boxResultSub">(5)</span>
+            </div>
+          </div>
+          <div class="w-full sm:w-auto sm:text-right border-t sm:border-t-0 border-slate-700 pt-2 sm:pt-0">
+            <div class="text-xs text-slate-400 font-bold">重みの内訳</div>
+            <div id="boxBreakdownFormula" class="font-math text-xs sm:text-sm text-slate-300">0×1 = 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 進法ルール比較表（指導案の表） -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mb-3">📊 いろいろな進法の比較表（位取り記数法のまとめ）</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
+                <th class="p-3 font-extrabold">進法</th>
+                <th class="p-3 font-extrabold">使える数字</th>
+                <th class="p-3 font-extrabold">左から各位の重み（<span class="font-math">n³, n², n¹, n⁰</span>）</th>
+                <th class="p-3 font-extrabold">繰り上がりの規則</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 font-math">
+              <tr>
+                <td class="p-3 font-sans font-bold text-indigo-700">2進法</td>
+                <td class="p-3">0, 1</td>
+                <td class="p-3 text-emerald-700 font-bold">8 ・ 4 ・ 2 ・ 1</td>
+                <td class="p-3 font-sans text-slate-600">2個で左へ（左へ1位で <strong>2倍</strong>）</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-sans font-bold text-indigo-700">4進法</td>
+                <td class="p-3">0 〜 3</td>
+                <td class="p-3 text-emerald-700 font-bold">64 ・ 16 ・ 4 ・ 1</td>
+                <td class="p-3 font-sans text-slate-600">4個で左へ（左へ1位で <strong>4倍</strong>）</td>
+              </tr>
+              <tr class="bg-indigo-50/40">
+                <td class="p-3 font-sans font-bold text-indigo-700">5進法</td>
+                <td class="p-3">0 〜 4</td>
+                <td class="p-3 text-emerald-700 font-bold">125 ・ 25 ・ 5 ・ 1</td>
+                <td class="p-3 font-sans text-slate-600">5個で左へ（左へ1位で <strong>5倍</strong>）</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-sans font-bold text-indigo-700">7進法</td>
+                <td class="p-3">0 〜 6</td>
+                <td class="p-3 text-emerald-700 font-bold">343 ・ 49 ・ 7 ・ 1</td>
+                <td class="p-3 font-sans text-slate-600">7個で左へ（左へ1位で <strong>7倍</strong>）</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-sans font-bold text-indigo-700">10進法</td>
+                <td class="p-3">0 〜 9</td>
+                <td class="p-3 text-emerald-700 font-bold">1000 ・ 100 ・ 10 ・ 1</td>
+                <td class="p-3 font-sans text-slate-600">10個で左へ（左へ1位で <strong>10倍</strong>）</td>
+              </tr>
+              <tr class="bg-amber-50 font-sans">
+                <td class="p-3 font-extrabold text-amber-900">n進法（一般）</td>
+                <td class="p-3 font-math font-bold text-amber-900">0 〜 n−1</td>
+                <td class="p-3 font-math font-bold text-amber-900">n³ ・ n² ・ n¹ ・ 1</td>
+                <td class="p-3 text-amber-900 font-bold">n個で左へ（左へ1位で <span class="font-math">n</span>倍）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: 展開③ 箱をほどく ― n進法から10進法へ
+         ========================================================= -->
+    <section id="tab-3" class="tab-section hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">展開③（8分）｜箱をほどく操作</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1.5 mb-2">
+          <span class="font-math text-indigo-600">n</span>進法 → 10進法 変換シミュレーター
+        </h2>
+        <p class="text-sm text-slate-600 mb-5">
+          各位の数字は「その大きさの箱が何個あるか」を表しています。<strong>「数字 × 位の重み」をすべて足す</strong>と10進法になります。
+        </p>
+
+        <!-- プリセット＆進数選択 -->
+        <div class="flex flex-wrap items-center gap-2 mb-5 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <label class="text-xs font-bold text-slate-600">進数 <span class="font-math">n</span>：</label>
+          <select id="toDecBaseSelect" onchange="initToDecDigits()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-math font-bold text-sm">
+            <option value="2">2進法</option>
+            <option value="4">4進法</option>
+            <option value="5" selected>5進法</option>
+            <option value="7">7進法</option>
+            <option value="8">8進法</option>
+          </select>
+
+          <span class="text-xs font-bold text-slate-500 ml-2">指導案の例題：</span>
+          <button onclick="loadToDecPreset(5, [0,0,0,2,0,4])" class="px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-math text-xs font-bold">
+            例題: 204<span class="base-sub">(5)</span>
+          </button>
+          <button onclick="loadToDecPreset(5, [0,0,0,1,3,2])" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+            練習1: 132<span class="base-sub">(5)</span>
+          </button>
+          <button onclick="loadToDecPreset(7, [0,0,0,6,3,5])" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+            練習2: 635<span class="base-sub">(7)</span>
+          </button>
+          <button onclick="loadToDecPreset(2, [1,1,0,1,0,1])" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+            練習3: 110101<span class="base-sub">(2)</span>
+          </button>
+        </div>
+
+        <!-- 6桁のインタラクティブ桁カード -->
+        <div id="toDecGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mb-5">
+          <!-- JS生成 -->
+        </div>
+
+        <!-- 展開式と合計 -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
+          <div class="text-xs font-bold text-slate-400">箱をほどく計算式（重みを掛けて合計する）</div>
+          <div id="toDecFormula" class="font-math text-sm sm:text-lg text-emerald-300 leading-relaxed overflow-x-auto">
+            204<span class="base-sub text-indigo-300">(5)</span> = 2 × 25 + 0 × 5 + 4 × 1 = 50 + 0 + 4 = <span class="text-2xl font-extrabold text-amber-400">54</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- よくある誤答チェック（指導案の教師の発問） -->
+      <div class="bg-amber-50 rounded-2xl border border-amber-200 p-5">
+        <h3 class="text-base font-extrabold text-amber-900 mb-2">
+          🤔 授業の重要発問：「<span class="font-math">204<span class="base-sub">(5)</span></span> を <span class="font-math">2×5 + 0×5 + 4</span> と計算したら何が違う？」
+        </h3>
+        <div class="text-sm text-amber-900 space-y-2 hide-in-class" onclick="revealSelf(event)">
+          <p>
+            左端の「<span class="font-math font-bold">2</span>」は「5個入りの箱」ではなく、それが5箱集まった<strong>「大箱（<span class="font-math">5×5 = 25</span>個入り）」</strong>の個数です！
+          </p>
+          <p class="font-math bg-white/80 p-2.5 rounded-xl border border-amber-300 text-xs sm:text-sm">
+            ❌ 誤り：2 × 5 + 0 × 5 + 4 × 1 = 14<br>
+            ⭕ 正解：2 × <strong>5²</strong> + 0 × <strong>5¹</strong> + 4 × <strong>5⁰</strong> = 2 × <strong>25</strong> + 0 × <strong>5</strong> + 4 × <strong>1</strong> = <strong>54</strong>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: 展開④ 箱に詰める ― 10進法からn進法へ
+         ========================================================= -->
+    <section id="tab-4" class="tab-section hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">展開④（8分）｜商と余りによる箱詰め</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1.5 mb-2">
+          10進法 → <span class="font-math text-indigo-600">n</span>進法 すだれ算（連除法）ビジュアライザー
+        </h2>
+        <p class="text-sm text-slate-600 mb-5">
+          進数 <span class="font-math font-bold">n</span> で繰り返し割り、<strong>商が 0 になるまで</strong>続けます。最初の余りは一番小さい位（ばら）なので、<strong>最後の余りから下から順に</strong>読みます！
+        </p>
+
+        <!-- 入力フォーム -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end mb-5 p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-bold text-slate-600 mb-1">10進法の整数（1〜999）</label>
+            <input type="number" id="fromDecInput" value="65" min="1" max="999"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-math font-bold text-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">変換先の進数 <span class="font-math">n</span></label>
+            <select id="fromDecBase" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-math font-bold text-lg bg-white">
+              <option value="2">2進法</option>
+              <option value="4">4進法</option>
+              <option value="5" selected>5進法</option>
+              <option value="7">7進法</option>
+              <option value="8">8進法</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5 flex flex-wrap gap-2">
+            <button onclick="startSudare(false)" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
+              一気に計算
+            </button>
+            <button onclick="startSudare(true)" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
+              1段ずつ割る
+            </button>
+          </div>
+        </div>
+
+        <!-- プリセットボタン -->
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <span class="text-xs font-bold text-slate-500">授業の例題：</span>
+          <button onclick="setSudarePreset(65, 5)" class="px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-math text-xs font-bold">
+            例題: 65 → 5進法
+          </button>
+          <button onclick="setSudarePreset(300, 7)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+            練習: 300 → 7進法
+          </button>
+          <button onclick="setSudarePreset(23, 4)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+            ミッションC: 23 → 4進法
+          </button>
+          <button onclick="setSudarePreset(599, 2)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+            発展16番: 599 → 2進法
+          </button>
+        </div>
+
+        <!-- すだれ算描画エリア -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-slate-500">すだれ算の筆算（商が0になるまで割る）</span>
+              <button id="nextSudareStepBtn" onclick="nextSudareStep()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow animate-bounce">
+                次の段を割る ↓
+              </button>
+            </div>
+            <div id="sudareDiagram" class="font-math text-base sm:text-lg min-h-[160px]">
+              <!-- JSですだれ算を構築 -->
+            </div>
+          </div>
+
+          <!-- 結果・読む順番・検算パネル -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-slate-900 text-white rounded-2xl p-5">
+              <div class="text-xs font-bold text-slate-400 mb-1">変換結果（余りを下から順に並べる）</div>
+              <div id="sudareResultBox" class="font-math text-3xl font-extrabold text-emerald-400 my-2">
+                230<span class="base-sub text-indigo-300">(5)</span>
+              </div>
+              <div id="sudareVerifyBox" class="pt-3 border-t border-slate-700 text-xs sm:text-sm font-math text-slate-300">
+                検算：2×25 + 3×5 + 0×1 = 65 （一致！）
+              </div>
+            </div>
+
+            <!-- つまずき防止：0を省くとどうなる？ -->
+            <div class="bg-rose-50 rounded-2xl border border-rose-200 p-4 text-xs sm:text-sm text-rose-900">
+              <div class="font-extrabold mb-1">⚠️ 途中の「0」を絶対に省かない！</div>
+              <p>
+                例えば <span class="font-math font-bold">300 = 606<span class="base-sub">(7)</span></span> の真ん中の <span class="font-math font-bold">0</span>（7の箱が0個）を省いて <span class="font-math font-bold">66<span class="base-sub">(7)</span></span> と書くと、<span class="font-math">6×7 + 6×1 = 48</span> という全く別の数になってしまいます。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 5: 展開⑤ 2進法の足し算とスイッチ
+         ========================================================= -->
+    <section id="tab-5" class="tab-section hidden space-y-6">
+      <!-- 上段：4個のランプスイッチ体験 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">展開⑤（7分）｜コンピュータのビットと繰り上がり</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1.5 mb-2">
+          4ビット・ランプスイッチ実験（<span class="font-math">0101<span class="base-sub">(2)</span> + 1</span> を確かめよう）
+        </h2>
+        <p class="text-sm text-slate-600 mb-4">
+          ランプをクリックして ON(<span class="font-math">1</span>) / OFF(<span class="font-math">0</span>) を切り替えたり、「<span class="font-math font-bold">+1</span> する」ボタンで繰り上がりの連鎖を観察しましょう。
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-7 grid grid-cols-4 gap-2.5" id="lampGrid">
+            <!-- JSで4個のランプを生成 -->
+          </div>
+          <div class="md:col-span-5 flex flex-col gap-2.5">
+            <div class="bg-slate-900 text-white p-4 rounded-xl flex items-center justify-between">
+              <div>
+                <div class="text-xs text-slate-400">2進法</div>
+                <div id="lampBinText" class="font-math text-2xl font-extrabold text-amber-400">0101<span class="base-sub text-indigo-300">(2)</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-slate-400">10進法</div>
+                <div id="lampDecText" class="font-math text-2xl font-extrabold text-emerald-400">5</div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="addOneToLamp()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm active:scale-95 transition">
+                ＋1 する（繰り上がり体験）
+              </button>
+              <button onclick="resetLamp([0,1,0,1])" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                0101に戻す
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下段：ステップ実行できる筆算シミュレーター -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-800">
+            ✍️ <span class="font-math text-indigo-600">n</span>進法の足し算・筆算ステップシミュレーター
+          </h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="loadAdditionPreset(2, '101', '110')" class="px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-math text-xs font-bold">
+              例題1: 101 + 110 (2進)
+            </button>
+            <button onclick="loadAdditionPreset(2, '11011', '1101')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+              応用: 11011 + 1101 (2進)
+            </button>
+            <button onclick="loadAdditionPreset(2, '111', '11')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-math text-xs font-bold">
+              ミッションD: 111 + 11 (2進)
+            </button>
+            <button onclick="loadAdditionPreset(5, '34', '23')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-math text-xs font-bold">
+              挑戦: 34 + 23 (5進)
+            </button>
+          </div>
+        </div>
+
+        <!-- カスタム入力バー -->
+        <div class="flex flex-wrap items-center gap-2 mb-5 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <select id="addBaseSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-math font-bold text-sm">
+            <option value="2" selected>2進法</option>
+            <option value="4">4進法</option>
+            <option value="5">5進法</option>
+          </select>
+          <input type="text" id="addNumA" value="101" maxlength="7" class="w-28 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-base bg-white text-right">
+          <span class="font-math font-bold text-slate-600">＋</span>
+          <input type="text" id="addNumB" value="110" maxlength="7" class="w-28 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-base bg-white text-right">
+          <button onclick="applyCustomAddition()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm">
+            筆算をセット
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 筆算盤面 -->
+          <div class="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-5 flex flex-col items-center">
+            <div id="additionBoard" class="font-math text-2xl sm:text-3xl select-none my-2">
+              <!-- JSで筆算グリッドを描画 -->
+            </div>
+
+            <div class="flex gap-2 mt-4">
+              <button id="addStepBtn" onclick="stepAddition()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
+                右の位から1桁計算する →
+              </button>
+              <button onclick="resetAdditionProgress()" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-sm">
+                最初から
+              </button>
+            </div>
+          </div>
+
+          <!-- 解説＆2進法加算ルール表 -->
+          <div class="lg:col-span-5 space-y-4">
+            <div id="additionStepCommentary" class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-sm text-indigo-950 min-h-[110px]">
+              「右の位から1桁計算する」を押すと、繰り上がりの仕組みを1桁ずつ解説します。
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+              <div class="text-xs font-extrabold text-slate-700 mb-2">📌 2進法の同じ位での足し算ルール</div>
+              <div class="grid grid-cols-2 gap-1.5 font-math text-xs sm:text-sm">
+                <div class="p-2 rounded bg-slate-50">0 + 0 = <strong>0</strong></div>
+                <div class="p-2 rounded bg-slate-50">0 + 1 = <strong>1</strong></div>
+                <div class="p-2 rounded bg-amber-50 text-amber-900">1 + 1 = <strong>10<span class="base-sub">(2)</span></strong> (1繰上)</div>
+                <div class="p-2 rounded bg-rose-50 text-rose-900">1 + 1 + 1 = <strong>11<span class="base-sub">(2)</span></strong> (1繰上)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 6: まとめ・個人ミッション・確認演習＆復習ドリル
+         ========================================================= -->
+    <section id="tab-6" class="tab-section hidden space-y-6">
+      <!-- パート1：授業のまとめ「個人ミッション A〜D」 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">まとめ（7分）｜転移の確認</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1.5">個人ミッション A〜D（未習の4進法にも挑戦！）</h2>
+          </div>
+          <button onclick="checkAllMissions()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
+            ミッションを採点する
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- ミッションA -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-white">ミッション A（用語）</span>
+              <span id="res-mA" class="text-xs font-bold"></span>
+            </div>
+            <p class="text-sm font-bold text-slate-800 mb-2.5"><span class="font-math">n</span>進法では、左へ1位上がると重みは何倍になる？</p>
+            <div class="flex items-center gap-2">
+              <input type="text" id="ans-mA" placeholder="例：n" class="w-28 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-sm bg-white">
+              <span class="text-sm font-bold text-slate-700">倍</span>
+            </div>
+            <div id="exp-mA" class="hidden mt-2 text-xs text-slate-600 bg-white p-2 rounded border border-slate-200">
+              解説：2進法なら2倍、5進法なら5倍、一般の<span class="font-math">n</span>進法では <strong><span class="font-math">n</span>倍</strong> になります。
+            </div>
+          </div>
+
+          <!-- ミッションB -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-700 text-white">ミッション B（読む）</span>
+              <span id="res-mB" class="text-xs font-bold"></span>
+            </div>
+            <p class="text-sm font-bold text-slate-800 mb-2.5"><span class="font-math">203<span class="base-sub">(4)</span></span> を10進法で表すと？</p>
+            <div class="flex items-center gap-2">
+              <input type="number" id="ans-mB" placeholder="10進数" class="w-32 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-sm bg-white">
+            </div>
+            <div id="exp-mB" class="hidden mt-2 text-xs text-slate-600 bg-white p-2 rounded border border-slate-200 font-math">
+              解説：4進法の重みは左から 16, 4, 1。<br>2×16 + 0×4 + 3×1 = 32 + 0 + 3 = <strong>35</strong>
+            </div>
+          </div>
+
+          <!-- ミッションC -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-indigo-700 text-white">ミッション C（作る）</span>
+              <span id="res-mC" class="text-xs font-bold"></span>
+            </div>
+            <p class="text-sm font-bold text-slate-800 mb-2.5">10進法の <span class="font-math">23</span> を4進法で表すと？</p>
+            <div class="flex items-center gap-2">
+              <input type="text" id="ans-mC" placeholder="数字のみ" class="w-32 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-sm bg-white">
+              <span class="font-math font-bold text-indigo-600 text-sm">(4)</span>
+            </div>
+            <div id="exp-mC" class="hidden mt-2 text-xs text-slate-600 bg-white p-2 rounded border border-slate-200 font-math">
+              解説：23÷4 = 5余り3、5÷4 = 1余り1、1÷4 = 0余り1。下から読んで <strong>113<span class="base-sub">(4)</span></strong>
+            </div>
+          </div>
+
+          <!-- ミッションD -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-amber-600 text-white">ミッション D（加える・発展）</span>
+              <span id="res-mD" class="text-xs font-bold"></span>
+            </div>
+            <p class="text-sm font-bold text-slate-800 mb-2.5"><span class="font-math">111<span class="base-sub">(2)</span> + 11<span class="base-sub">(2)</span></span> を2進法で計算すると？</p>
+            <div class="flex items-center gap-2">
+              <input type="text" id="ans-mD" placeholder="2進数" class="w-32 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-sm bg-white">
+              <span class="font-math font-bold text-indigo-600 text-sm">(2)</span>
+            </div>
+            <div id="exp-mD" class="hidden mt-2 text-xs text-slate-600 bg-white p-2 rounded border border-slate-200 font-math">
+              解説：10進法で 7 + 3 = 10 = 8 + 2 なので <strong>1010<span class="base-sub">(2)</span></strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- パート2：授業後の復習・無限ランダム演習ドリル -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">自宅復習用｜確認演習＆ランダムドリル</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mt-1">定着度チェック演習（何度でも新しい問題に挑戦！）</h3>
+          </div>
+          <button onclick="generateDrillProblems()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm">
+            🔄 新しい問題を4問生成
+          </button>
+        </div>
+
+        <div id="drillContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+
+      <!-- パート3：つまずきQ&Aと振り返り（指導案 セクション9） -->
+      <div class="bg-slate-800 text-white rounded-2xl p-5 sm:p-6">
+        <h3 class="text-base sm:text-lg font-extrabold mb-3">🎓 理解を深める振り返りチェック</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="bg-slate-700/70 p-4 rounded-xl">
+            <div class="font-bold text-amber-300 mb-1">Q1. すだれ算の余りはどっちから読む？</div>
+            <p class="text-slate-200">最初の余りは一番小さい「ばら（<span class="font-math">1</span>の位）」なので、表記するときは<strong>下（最後の余り）から上</strong>へ順に読みます。</p>
+          </div>
+          <div class="bg-slate-700/70 p-4 rounded-xl">
+            <div class="font-bold text-amber-300 mb-1">Q2. 2進法で「2」と書いてしまったら？</div>
+            <p class="text-slate-200">2進法で使える数字は <span class="font-math">0</span> と <span class="font-math">1</span> だけ。2個集まったら<strong>左の位へ 1 繰り上げて 0 を残します</strong>。</p>
+          </div>
+          <div class="bg-slate-700/70 p-4 rounded-xl">
+            <div class="font-bold text-emerald-300 mb-1">Q3. 初めて見る「8進法」でも計算できる？</div>
+            <p class="text-slate-200">はい！使える数字が <span class="font-math">0〜7</span> で、<strong>8個集まると左の位（重み8倍）に交換</strong>すると分かれば同じ原理で計算できます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    高等学校 数学A「数学と人間の活動」／情報Ⅰ 接続教材：位取り記数法・<span class="font-math">n</span>進法学習アプリ
+  </footer>
+
+  <!-- =========================================================
+       JAVASCRIPT LOGIC
+       ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 共通ユーティリティ・UI制御
+    // ---------------------------------------------------------
+    let presentationMode = false;
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const inner = document.getElementById('toastInner');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      inner.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 ${
+        type === 'success' ? 'bg-emerald-600 text-white' :
+        type === 'warn' ? 'bg-amber-600 text-white' : 'bg-slate-900 text-white'
+      }`;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2600);
+    }
+
+    function togglePresentationMode() {
+      presentationMode = !presentationMode;
+      document.body.classList.toggle('presentation-mode', presentationMode);
+      const btn = document.getElementById('togglePresentationBtn');
+      const dot = document.getElementById('presentationDot');
+      const label = document.getElementById('presentationLabel');
+      if (presentationMode) {
+        btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all bg-amber-100 text-amber-900 border-amber-400';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+        label.textContent = '授業提示モード: ON (答えクリック表示)';
+        document.querySelectorAll('.hide-in-class').forEach(el => el.classList.remove('revealed'));
+        showToast('授業提示モードON：文字を拡大し、一部の答えを隠しました');
+      } else {
+        btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        label.textContent = '授業提示モード: OFF';
+      }
+    }
+
+    function revealSelf(e) {
+      if (presentationMode) {
+        e.stopPropagation();
+        e.currentTarget.classList.toggle('revealed');
+      }
+    }
+
+    function switchTab(tabNum) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabNum}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (Number(btn.dataset.tab) === tabNum) {
+          btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-sm';
+        } else {
+          btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100';
+        }
+      });
+    }
+
+    // ---------------------------------------------------------
+    // TAB 1: 片手で31（指の曲げ伸ばしシミュレーター）
+    // ---------------------------------------------------------
+    const fingerWeights = [16, 8, 4, 2, 1];
+    // 初期状態は 13 (0, 1, 1, 0, 1)
+    let fingerBits = [0, 1, 1, 0, 1];
+    let fingerTarget = 13;
+
+    // 各指のSVG標準ジオメトリ（伸ばした状態）
+    const fingerGeom = [
+      { y: 85, h: 90, bitY: 122 },   // 親指
+      { y: 42, h: 118, bitY: 82 },   // 人差し指
+      { y: 32, h: 128, bitY: 75 },   // 中指
+      { y: 44, h: 116, bitY: 84 },   // 薬指
+      { y: 64, h: 96, bitY: 102 }    // 小指
+    ];
+
+    function renderFingers() {
+      let total = 0;
+      const bitBoxesEl = document.getElementById('fingerBitBoxes');
+      bitBoxesEl.innerHTML = '';
+      const activeTerms = [];
+
+      for (let i = 0; i < 5; i++) {
+        const bit = fingerBits[i];
+        const rect = document.getElementById(`finger-rect-${i}`);
+        const bitText = document.getElementById(`finger-bit-${i}`);
+        const g = fingerGeom[i];
+
+        if (bit === 1) {
+          // 伸ばす
+          rect.setAttribute('y', g.y);
+          rect.setAttribute('height', g.h);
+          rect.setAttribute('fill', '#10b981');
+          rect.setAttribute('stroke', '#047857');
+          bitText.setAttribute('y', g.bitY);
+          bitText.setAttribute('fill', '#ffffff');
+          bitText.textContent = '1';
+          total += fingerWeights[i];
+          activeTerms.push(fingerWeights[i]);
+        } else {
+          // 曲げる（短くしてグレーに）
+          const bentH = 44;
+          const bentY = g.y + g.h - bentH;
+          rect.setAttribute('y', bentY);
+          rect.setAttribute('height', bentH);
+          rect.setAttribute('fill', '#cbd5e1');
+          rect.setAttribute('stroke', '#64748b');
+          bitText.setAttribute('y', bentY + 26);
+          bitText.setAttribute('fill', '#334155');
+          bitText.textContent = '0';
+        }
+
+        // 下部ビットボックス
+        const box = document.createElement('span');
+        box.className = `w-9 h-10 rounded-lg flex items-center justify-center border ${
+          bit === 1
+            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+            : 'bg-slate-800 border-slate-600 text-slate-400'
+        }`;
+        box.textContent = bit;
+        bitBoxesEl.appendChild(box);
+      }
+
+      document.getElementById('fingerTotalVal').textContent = total;
+      const multParts = fingerBits.map((b, idx) => `${b}×${fingerWeights[idx]}`).join(' + ');
+      const sumParts = activeTerms.length > 0 ? activeTerms.join(' + ') : '0';
+      document.getElementById('fingerFormulaText').textContent = `${multParts} = ${sumParts} = ${total}`;
+
+      // ターゲット判定
+      const fb = document.getElementById('fingerMatchFeedback');
+      if (total === fingerTarget) {
+        fb.className = 'mt-2.5 p-2 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-xs sm:text-sm font-bold animate-pop';
+        fb.innerHTML = `🎉 正解！ <span class="font-math">${total}</span> は 2進法で <span class="font-math text-white">${fingerBits.join('')}<span class="base-sub text-emerald-300">(2)</span></span> です！`;
+      } else {
+        fb.className = 'mt-2 hidden';
+      }
+    }
+
+    function toggleFinger(idx) {
+      fingerBits[idx] = fingerBits[idx] === 1 ? 0 : 1;
+      renderFingers();
+    }
+
+    function setAllFingers(val) {
+      fingerBits = [val, val, val, val, val];
+      renderFingers();
+    }
+
+    function setFingerTarget(val, autoSetFingers = false) {
+      fingerTarget = val;
+      document.getElementById('fingerTargetVal').textContent = val;
+      if (autoSetFingers) {
+        const bin = val.toString(2).padStart(5, '0');
+        fingerBits = bin.split('').map(Number);
+      }
+      renderFingers();
+    }
+
+    function randomFingerTarget() {
+      let next = Math.floor(Math.random() * 31) + 1;
+      if (next === fingerTarget) next = (next % 31) + 1;
+      setFingerTarget(next, false);
+      showToast(`新しい目標値「${next}」を出題しました！`);
+    }
+
+    // ---------------------------------------------------------
+    // TAB 2: まとまりの交換シミュレーター（n進法）
+    // ---------------------------------------------------------
+    const boxState = {
+      base: 5,
+      total: 0
+    };
+
+    const placeNamesByBase = {
+      5: ['大々箱 (125)', '大箱 (25)', '箱 (5)', 'ばら (1)'],
+      default: ['n³ の位', 'n² の位', 'n¹ の位', '1 の位']
+    };
+
+    function setBoxBase(b) {
+      boxState.base = b;
+      const maxVal = Math.pow(b, 4) - 1;
+      if (boxState.total > maxVal) boxState.total = 0;
+
+      document.querySelectorAll('.box-base-btn').forEach(btn => {
+        if (Number(btn.dataset.base) === b) {
+          btn.className = 'box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-indigo-600 bg-indigo-600 text-white';
+        } else {
+          btn.className = 'box-base-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+        }
+      });
+
+      document.getElementById('boxBaseTitle').textContent = b;
+      document.getElementById('boxRuleText').textContent = b;
+      document.getElementById('boxDigitsRange').textContent = `0 〜 ${b - 1}`;
+      document.getElementById('btnAddBase').textContent = b;
+      document.getElementById('boxResultBaseLabel').textContent = b;
+      document.getElementById('boxResultSub').textContent = `(${b})`;
+      renderBoxes();
+    }
+
+    function changeBoxCount(delta) {
+      const maxVal = Math.pow(boxState.base, 4) - 1;
+      const next = boxState.total + delta;
+      if (next < 0) {
+        boxState.total = 0;
+      } else if (next > maxVal) {
+        showToast(`4桁で表せる最大値 (${maxVal}) に達しました！`, 'warn');
+        boxState.total = maxVal;
+      } else {
+        boxState.total = next;
+      }
+      renderBoxes();
+    }
+
+    function setBoxCount(val) {
+      boxState.total = val;
+      renderBoxes();
+    }
+
+    function presetBoxCarry(val) {
+      setBoxBase(5);
+      boxState.total = val;
+      renderBoxes();
+      showToast(`5進法で ${val}個（${val.toString(5)}(5)）をセットしました。「＋1個」を押してみよう！`);
+    }
+
+    function renderBoxes() {
+      const b = boxState.base;
+      const weights = [b * b * b, b * b, b, 1];
+      let rem = boxState.total;
+      const digits = weights.map(w => {
+        const d = Math.floor(rem / w);
+        rem %= w;
+        return d;
+      });
+
+      const container = document.getElementById('boxPlaceContainer');
+      container.innerHTML = '';
+
+      digits.forEach((d, idx) => {
+        const w = weights[idx];
+        const label = b === 5 ? placeNamesByBase[5][idx] : `重み ${w} (${b}^${3 - idx})`;
+        const isAboutToCarry = (d === b - 1);
+
+        // ドット（玉）の視覚化（最大10個まで表示）
+        let dotsHtml = '';
+        for (let k = 0; k < d; k++) {
+          dotsHtml += `<span class="inline-block w-3.5 h-3.5 rounded-full bg-indigo-500 border border-indigo-700 shadow-xs"></span>`;
+        }
+        // 空きスロット（あと何個で繰り上がるか）
+        for (let k = d; k < b; k++) {
+          dotsHtml += `<span class="inline-block w-3.5 h-3.5 rounded-full border border-dashed border-slate-300 bg-white"></span>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-2xl border-2 transition-all flex flex-col justify-between ${
+          isAboutToCarry && d > 0 ? 'border-amber-400 bg-amber-50/50' : 'border-slate-200 bg-white'
+        }`;
+        card.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-emerald-700">${label}</div>
+            <div class="font-math text-3xl font-extrabold text-slate-800 my-1">${d}</div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap gap-1 min-h-[20px]">${dotsHtml}</div>
+            <div class="text-[11px] text-slate-500 mt-1">
+              ${isAboutToCarry && d > 0 ? '<span class="text-amber-700 font-bold">あと1個で左へ交換！</span>' : `${b}個で左へ1個`}
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('boxTotalDecimal').textContent = boxState.total;
+      document.getElementById('boxResultRepr').textContent = boxState.total.toString(b).toUpperCase();
+
+      const terms = [];
+      digits.forEach((d, i) => {
+        if (d > 0 || i === 3) terms.push(`${d}×${weights[i]}`);
+      });
+      document.getElementById('boxBreakdownFormula').textContent = `${terms.join(' + ')} = ${boxState.total}`;
+    }
+
+    // ---------------------------------------------------------
+    // TAB 3: n進法 → 10進法 変換シミュレーター
+    // ---------------------------------------------------------
+    let toDecDigits = [0, 0, 0, 2, 0, 4]; // 6桁固定（左から n^5 〜 n^0）
+
+    function initToDecDigits() {
+      const b = Number(document.getElementById('toDecBaseSelect').value);
+      toDecDigits = toDecDigits.map(d => (d >= b ? b - 1 : d));
+      renderToDec();
+    }
+
+    function loadToDecPreset(base, digitsArr) {
+      document.getElementById('toDecBaseSelect').value = String(base);
+      toDecDigits = [...digitsArr];
+      renderToDec();
+    }
+
+    function changeToDecDigit(idx, delta) {
+      const b = Number(document.getElementById('toDecBaseSelect').value);
+      let next = toDecDigits[idx] + delta;
+      if (next < 0) next = b - 1;
+      if (next >= b) next = 0;
+      toDecDigits[idx] = next;
+      renderToDec();
+    }
+
+    function renderToDec() {
+      const b = Number(document.getElementById('toDecBaseSelect').value);
+      const grid = document.getElementById('toDecGrid');
+      grid.innerHTML = '';
+
+      let total = 0;
+      const nonZeroSteps = [];
+      const multSteps = [];
+
+      // 先頭の不要な0を除いた文字列を作る
+      let rawStr = toDecDigits.join('');
+      rawStr = rawStr.replace(/^0+/, '') || '0';
+
+      for (let i = 0; i < 6; i++) {
+        const power = 5 - i;
+        const weight = Math.pow(b, power);
+        const digit = toDecDigits[i];
+        const subTotal = digit * weight;
+        total += subTotal;
+
+        const isLeadingZero = (i < 6 - rawStr.length);
+        if (!isLeadingZero) {
+          multSteps.push(`${digit}×${weight}`);
+          nonZeroSteps.push(`${subTotal}`);
+        }
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border text-center transition ${
+          isLeadingZero ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-white border-indigo-200 shadow-xs'
+        }`;
+        card.innerHTML = `
+          <div class="text-[11px] font-bold text-emerald-700 font-math">${b}<sup>${power}</sup> = ${weight}</div>
+          <div class="flex items-center justify-center gap-1.5 my-2">
+            <button onclick="changeToDecDigit(${i}, -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">−</button>
+            <span class="font-math text-2xl font-extrabold text-slate-900 w-7">${digit}</span>
+            <button onclick="changeToDecDigit(${i}, 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">＋</button>
+          </div>
+          <div class="text-xs font-math font-bold text-indigo-600">小計: ${subTotal}</div>
+        `;
+        grid.appendChild(card);
+      }
+
+      const formulaEl = document.getElementById('toDecFormula');
+      formulaEl.innerHTML = `
+        ${rawStr}<span class="base-sub text-indigo-300">(${b})</span>
+        = ${multSteps.join(' + ')}
+        = ${nonZeroSteps.join(' + ')}
+        = <span class="text-2xl font-extrabold text-amber-400">${total}</span>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // TAB 4: 10進法 → n進法 すだれ算ビジュアライザー
+    // ---------------------------------------------------------
+    let sudareSteps = [];
+    let sudareVisibleCount = 0;
+    let sudareBase = 5;
+    let sudareOriginal = 65;
+
+    function setSudarePreset(num, base) {
+      document.getElementById('fromDecInput').value = num;
+      document.getElementById('fromDecBase').value = String(base);
+      startSudare(false);
+    }
+
+    function startSudare(stepByStep) {
+      let num = parseInt(document.getElementById('fromDecInput').value, 10);
+      const base = parseInt(document.getElementById('fromDecBase').value, 10);
+
+      if (isNaN(num) || num < 1 || num > 999) {
+        showToast('1〜999の整数を入力してください', 'warn');
+        num = 65;
+        document.getElementById('fromDecInput').value = 65;
+      }
+
+      sudareOriginal = num;
+      sudareBase = base;
+      sudareSteps = [];
+
+      let curr = num;
+      let placeIdx = 0;
+      while (curr > 0) {
+        const q = Math.floor(curr / base);
+        const r = curr % base;
+        sudareSteps.push({
+          dividend: curr,
+          divisor: base,
+          quotient: q,
+          remainder: r,
+          weight: Math.pow(base, placeIdx)
+        });
+        curr = q;
+        placeIdx++;
+      }
+
+      sudareVisibleCount = stepByStep ? 1 : sudareSteps.length;
+      renderSudare();
+    }
+
+    function nextSudareStep() {
+      if (sudareVisibleCount < sudareSteps.length) {
+        sudareVisibleCount++;
+        renderSudare();
+      }
+    }
+
+    function renderSudare() {
+      const diag = document.getElementById('sudareDiagram');
+      const nextBtn = document.getElementById('nextSudareStepBtn');
+      const isComplete = sudareVisibleCount >= sudareSteps.length;
+
+      if (isComplete) {
+        nextBtn.classList.add('hidden');
+      } else {
+        nextBtn.classList.remove('hidden');
+      }
+
+      let html = '<div class="inline-block min-w-[290px]">';
+
+      for (let i = 0; i < sudareVisibleCount; i++) {
+        const s = sudareSteps[i];
+        const unitLabel = sudareBase === 5
+          ? (i === 0 ? 'ばら(1)' : i === 1 ? '箱(5)' : i === 2 ? '大箱(25)' : `重み${s.weight}`)
+          : `重み ${s.weight}`;
+
+        html += `
+          <div class="flex items-center animate-pop">
+            <div class="w-12 text-right pr-2.5 py-1.5 font-extrabold text-indigo-600 sudare-divisor">${s.divisor}</div>
+            <div class="w-20 text-right pr-3 py-1.5 font-extrabold text-slate-800 sudare-dividend">${s.dividend}</div>
+            <div class="pl-3 py-1.5 flex items-center gap-2">
+              <span class="text-slate-400 text-sm">・・・</span>
+              <span class="w-7 h-7 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 font-extrabold flex items-center justify-center">${s.remainder}</span>
+              <span class="text-xs font-sans text-slate-500">（${unitLabel}が ${s.remainder}個）</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 最後の商（0）を表示
+      const lastStep = sudareSteps[sudareVisibleCount - 1];
+      html += `
+        <div class="flex items-center">
+          <div class="w-12"></div>
+          <div class="w-20 text-right pr-3 py-1.5 font-extrabold ${lastStep.quotient === 0 ? 'text-emerald-600' : 'text-slate-700'}">
+            ${lastStep.quotient}
+          </div>
+          <div class="pl-3 py-1.5 text-xs font-sans font-bold ${lastStep.quotient === 0 ? 'text-emerald-700' : 'text-amber-700'}">
+            ${lastStep.quotient === 0 ? '← 商が 0 になったので終了！余りを下から読む ↑' : '← まだ割れる！'}
+          </div>
+        </div>
+      `;
+
+      html += '</div>';
+      diag.innerHTML = html;
+
+      // 結果ボックス更新
+      const resBox = document.getElementById('sudareResultBox');
+      const verBox = document.getElementById('sudareVerifyBox');
+
+      if (isComplete) {
+        const reversedDigits = [...sudareSteps].reverse().map(s => s.remainder);
+        const ansStr = reversedDigits.join('');
+        resBox.innerHTML = `${sudareOriginal} ＝ <span class="text-emerald-400">${ansStr}</span><span class="base-sub text-indigo-300">(${sudareBase})</span>`;
+
+        const verifyTerms = reversedDigits.map((d, idx) => {
+          const w = Math.pow(sudareBase, reversedDigits.length - 1 - idx);
+          return `${d}×${w}`;
+        });
+        verBox.textContent = `検算：${verifyTerms.join(' + ')} = ${sudareOriginal} （一致！）`;
+      } else {
+        resBox.innerHTML = `<span class="text-slate-400 text-lg">計算途中…（「次の段を割る」を押してください）</span>`;
+        verBox.textContent = `現在 ${sudareVisibleCount} 段目まで計算中`;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // TAB 5: 2進法の足し算とスイッチ（ランプ＆ステップ筆算）
+    // ---------------------------------------------------------
+    let lampBits = [0, 1, 0, 1]; // 8, 4, 2, 1
+
+    function renderLamps() {
+      const weights = [8, 4, 2, 1];
+      const grid = document.getElementById('lampGrid');
+      grid.innerHTML = '';
+
+      let total = 0;
+      lampBits.forEach((b, idx) => {
+        if (b === 1) total += weights[idx];
+        const card = document.createElement('button');
+        card.onclick = () => {
+          lampBits[idx] = lampBits[idx] === 1 ? 0 : 1;
+          renderLamps();
+        };
+        card.className = `p-3 rounded-2xl border-2 transition-all flex flex-col items-center ${
+          b === 1
+            ? 'bg-amber-50 border-amber-400 shadow-sm'
+            : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+        }`;
+        card.innerHTML = `
+          <span class="text-xs font-bold text-emerald-700 font-math">重み ${weights[idx]}</span>
+          <div class="w-11 h-11 rounded-full my-2 flex items-center justify-center font-math font-extrabold text-lg transition-all ${
+            b === 1
+              ? 'bg-amber-400 text-slate-900 shadow-[0_0_15px_rgba(251,191,36,0.8)]'
+              : 'bg-slate-300 text-slate-600'
+          }">
+            ${b === 1 ? 'ON' : 'OFF'}
+          </div>
+          <span class="font-math text-xl font-extrabold ${b === 1 ? 'text-amber-700' : 'text-slate-500'}">${b}</span>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('lampBinText').innerHTML = `${lampBits.join('')}<span class="base-sub text-indigo-300">(2)</span>`;
+      document.getElementById('lampDecText').textContent = total;
+    }
+
+    function addOneToLamp() {
+      let val = parseInt(lampBits.join(''), 2);
+      val = (val + 1) % 16;
+      lampBits = val.toString(2).padStart(4, '0').split('').map(Number);
+      renderLamps();
+      if (val === 0) {
+        showToast('15 (1111) に +1 してオーバーフローし、0000 に戻りました！', 'warn');
+      }
+    }
+
+    function resetLamp(arr) {
+      lampBits = [...arr];
+      renderLamps();
+    }
+
+    // ステップ実行筆算シミュレーター
+    const addSim = {
+      base: 2,
+      aStr: '101',
+      bStr: '110',
+      cols: 4,
+      carries: [],
+      results: [],
+      currentCol: 3 // 右端のインデックス
+    };
+
+    function loadAdditionPreset(base, a, b) {
+      document.getElementById('addBaseSelect').value = String(base);
+      document.getElementById('addNumA').value = a;
+      document.getElementById('addNumB').value = b;
+      initAdditionSim(base, a, b);
+    }
+
+    function applyCustomAddition() {
+      const base = parseInt(document.getElementById('addBaseSelect').value, 10);
+      const a = document.getElementById('addNumA').value.trim();
+      const b = document.getElementById('addNumB').value.trim();
+      const validRegex = new RegExp(`^[0-${base - 1}]+$`);
+
+      if (!validRegex.test(a) || !validRegex.test(b)) {
+        showToast(`${base}進法では 0〜${base - 1} の数字のみ使えます！`, 'warn');
+        return;
+      }
+      initAdditionSim(base, a, b);
+    }
+
+    function initAdditionSim(base, a, b) {
+      addSim.base = base;
+      addSim.aStr = a;
+      addSim.bStr = b;
+      addSim.cols = Math.max(a.length, b.length) + 1;
+      addSim.carries = Array(addSim.cols).fill(null);
+      addSim.results = Array(addSim.cols).fill(null);
+      addSim.currentCol = addSim.cols - 1;
+      document.getElementById('additionStepCommentary').innerHTML =
+        `右端をそろえて並べました。<strong>${base}進法</strong>なので、合計が <strong>${base}</strong> 以上になると左の位に <strong>1</strong> 繰り上がります。「右の位から1桁計算する」を押してください。`;
+      renderAdditionBoard();
+    }
+
+    function resetAdditionProgress() {
+      initAdditionSim(addSim.base, addSim.aStr, addSim.bStr);
+    }
+
+    function stepAddition() {
+      const c = addSim.currentCol;
+      if (c < 0) return;
+
+      const padA = addSim.aStr.padStart(addSim.cols, '0');
+      const padB = addSim.bStr.padStart(addSim.cols, '0');
+
+      const dA = parseInt(padA[c], 10);
+      const dB = parseInt(padB[c], 10);
+      const carryIn = addSim.carries[c] || 0;
+
+      // 最上位の繰り上がり処理専用列（c === 0）
+      if (c === 0 && dA === 0 && dB === 0 && carryIn === 0) {
+        addSim.currentCol = -1;
+        finishAdditionCommentary();
+        renderAdditionBoard();
+        return;
+      }
+
+      const sum = dA + dB + carryIn;
+      const digitOut = sum % addSim.base;
+      const carryOut = Math.floor(sum / addSim.base);
+
+      addSim.results[c] = digitOut;
+      if (c > 0 && carryOut > 0) {
+        addSim.carries[c - 1] = carryOut;
+      }
+
+      const placeWeight = Math.pow(addSim.base, addSim.cols - 1 - c);
+      let msg = `<div class="font-bold text-indigo-800 mb-1">【重み ${placeWeight} の位の計算】</div>`;
+      msg += `<div class="font-math">${dA} + ${dB}${carryIn > 0 ? ` + <span class="text-rose-600 font-bold">${carryIn}(繰上)</span>` : ''} = ${sum}</div>`;
+
+      if (carryOut > 0) {
+        msg += `<div class="mt-1 text-rose-700 font-bold">→ ${addSim.base}進法では <span class="font-math">${carryOut}${digitOut}<span class="base-sub">(${addSim.base})</span></span> なので、<strong>${digitOut}</strong> を書いて左の位へ <strong>${carryOut}</strong> 繰り上げます！</div>`;
+      } else {
+        msg += `<div class="mt-1 text-emerald-800 font-bold">→ 繰り上がりなし！そのまま <strong>${digitOut}</strong> を書きます。</div>`;
+      }
+
+      addSim.currentCol--;
+
+      // 次の列が最上位で繰り上がりも数字もない場合は完了にする
+      if (addSim.currentCol === 0 && (addSim.carries[0] || 0) === 0 && padA[0] === '0' && padB[0] === '0') {
+        addSim.currentCol = -1;
+      }
+
+      if (addSim.currentCol < 0) {
+        const decA = parseInt(addSim.aStr, addSim.base);
+        const decB = parseInt(addSim.bStr, addSim.base);
+        const resStr = addSim.results.filter(x => x !== null).join('').replace(/^0+/, '') || '0';
+        msg += `<div class="mt-2 pt-2 border-t border-indigo-200 font-bold text-slate-900">
+          🎉 計算完了！ 答えは <span class="font-math text-indigo-700 text-base">${resStr}<span class="base-sub">(${addSim.base})</span></span><br>
+          <span class="text-xs font-math text-slate-600">（10進法検算：${decA} + ${decB} = ${decA + decB}）</span>
+        </div>`;
+      }
+
+      document.getElementById('additionStepCommentary').innerHTML = msg;
+      renderAdditionBoard();
+    }
+
+    function finishAdditionCommentary() {
+      const decA = parseInt(addSim.aStr, addSim.base);
+      const decB = parseInt(addSim.bStr, addSim.base);
+      const resStr = addSim.results.filter(x => x !== null).join('').replace(/^0+/, '') || '0';
+      document.getElementById('additionStepCommentary').innerHTML = `
+        <div class="font-bold text-slate-900">
+          🎉 計算完了！ 答えは <span class="font-math text-indigo-700 text-base">${resStr}<span class="base-sub">(${addSim.base})</span></span><br>
+          <span class="text-xs font-math text-slate-600">（10進法検算：${decA} + ${decB} = ${decA + decB}）</span>
+        </div>`;
+    }
+
+    function renderAdditionBoard() {
+      const board = document.getElementById('additionBoard');
+      const cols = addSim.cols;
+      const padA = addSim.aStr.padStart(cols, ' ');
+      const padB = addSim.bStr.padStart(cols, ' ');
+
+      let html = `<table class="border-collapse text-center">`;
+
+      // 繰り上がり行
+      html += `<tr><td class="w-8"></td>`;
+      for (let i = 0; i < cols; i++) {
+        const cVal = addSim.carries[i];
+        html += `<td class="w-10 h-6 text-xs font-extrabold text-rose-600 align-bottom">${cVal ? cVal : ''}</td>`;
+      }
+      html += `</tr>`;
+
+      // 被加数 A
+      html += `<tr><td></td>`;
+      for (let i = 0; i < cols; i++) {
+        const active = (i === addSim.currentCol);
+        html += `<td class="w-10 py-1 ${active ? 'bg-amber-100 rounded-t-lg' : ''}">${padA[i] === ' ' ? '' : padA[i]}</td>`;
+      }
+      html += `</tr>`;
+
+      // 加数 B (+記号付き)
+      html += `<tr class="border-b-2 border-slate-800"><td class="text-lg text-slate-500 pr-2">＋</td>`;
+      for (let i = 0; i < cols; i++) {
+        const active = (i === addSim.currentCol);
+        html += `<td class="w-10 py-1 ${active ? 'bg-amber-100' : ''}">${padB[i] === ' ' ? '' : padB[i]}</td>`;
+      }
+      html += `</tr>`;
+
+      // 結果行
+      html += `<tr><td class="text-xs text-indigo-600 font-bold align-bottom pb-1">(${addSim.base})</td>`;
+      for (let i = 0; i < cols; i++) {
+        const rVal = addSim.results[i];
+        const active = (i === addSim.currentCol);
+        html += `<td class="w-10 py-1.5 font-extrabold text-indigo-700 ${active ? 'bg-amber-100 rounded-b-lg' : ''}">${rVal !== null ? rVal : ''}</td>`;
+      }
+      html += `</tr></table>`;
+
+      board.innerHTML = html;
+    }
+
+    // ---------------------------------------------------------
+    // TAB 6: 個人ミッション採点 ＆ 無限ランダムドリル
+    // ---------------------------------------------------------
+    function checkAllMissions() {
+      const normalize = s => s.trim().replace(/[ｎＮ]/g, 'n').replace(/^0+/, '');
+
+      const ansA = normalize(document.getElementById('ans-mA').value).toLowerCase();
+      const ansB = normalize(document.getElementById('ans-mB').value);
+      const ansC = normalize(document.getElementById('ans-mC').value);
+      const ansD = normalize(document.getElementById('ans-mD').value);
+
+      const results = [
+        { id: 'mA', ok: ansA === 'n' },
+        { id: 'mB', ok: ansB === '35' },
+        { id: 'mC', ok: ansC === '113' },
+        { id: 'mD', ok: ansD === '1010' }
+      ];
+
+      let score = 0;
+      results.forEach(r => {
+        const badge = document.getElementById(`res-${r.id}`);
+        const exp = document.getElementById(`exp-${r.id}`);
+        exp.classList.remove('hidden');
+        if (r.ok) {
+          score++;
+          badge.className = 'text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded';
+          badge.textContent = '⭕ 正解！';
+        } else {
+          badge.className = 'text-xs font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded';
+          badge.textContent = '❌ もう一度確認';
+        }
+      });
+
+      showToast(`個人ミッション採点結果：4問中 ${score}問 正解！`, score === 4 ? 'success' : 'info');
+    }
+
+    let drillItems = [];
+
+    function generateDrillProblems() {
+      drillItems = [];
+
+      // 問題1：n進法 → 10進法（4進, 5進, 7進, 8進からランダム）
+      const bases1 = [4, 5, 7, 8];
+      const b1 = bases1[Math.floor(Math.random() * bases1.length)];
+      const dec1 = Math.floor(Math.random() * 120) + 20;
+      const rep1 = dec1.toString(b1);
+      drillItems.push({
+        tag: `${b1}進法 → 10進法`,
+        qHtml: `<span class="font-math font-bold">${rep1}<span class="base-sub">(${b1})</span></span> を10進法で表せ。`,
+        answer: String(dec1),
+        suffix: '',
+        hint: `${b1}進法の各位の重み（${b1*b1}, ${b1}, 1）を掛けて合計します。`
+      });
+
+      // 問題2：10進法 → n進法（2進, 4進, 5進, 7進からランダム）
+      const bases2 = [2, 4, 5, 7];
+      const b2 = bases2[Math.floor(Math.random() * bases2.length)];
+      const dec2 = Math.floor(Math.random() * 90) + 15;
+      const rep2 = dec2.toString(b2);
+      drillItems.push({
+        tag: `10進法 → ${b2}進法`,
+        qHtml: `10進法の <span class="font-math font-bold">${dec2}</span> を <span class="font-math font-bold">${b2}</span>進法で表せ（数字のみ入力）。`,
+        answer: rep2,
+        suffix: `(${b2})`,
+        hint: `${dec2} を ${b2} で商が0になるまで割り、余りを下から順に並べます。`
+      });
+
+      // 問題3：2進法の加法
+      const a3 = Math.floor(Math.random() * 20) + 5;
+      const b3 = Math.floor(Math.random() * 15) + 3;
+      const sum3 = (a3 + b3).toString(2);
+      drillItems.push({
+        tag: '2進法の足し算',
+        qHtml: `<span class="font-math font-bold">${a3.toString(2)}<span class="base-sub">(2)</span> + ${b3.toString(2)}<span class="base-sub">(2)</span></span> を2進法で計算せよ。`,
+        answer: sum3,
+        suffix: '(2)',
+        hint: `右端をそろえ、2になったら左の位に1繰り上げます（10進法検算：${a3} + ${b3} = ${a3 + b3}）。`
+      });
+
+      // 問題4：8進法などの転移問題
+      const dec4 = Math.floor(Math.random() * 60) + 16;
+      const rep4 = dec4.toString(8);
+      drillItems.push({
+        tag: '未知の進法への挑戦（8進法）',
+        qHtml: `<span class="font-math font-bold">${rep4}<span class="base-sub">(8)</span></span> を10進法で表せ。`,
+        answer: String(dec4),
+        suffix: '',
+        hint: `8進法は8個でまとまるので、右から重み 1, 8, 64 を掛けます。`
+      });
+
+      renderDrills();
+    }
+
+    function renderDrills() {
+      const container = document.getElementById('drillContainer');
+      container.innerHTML = '';
+
+      drillItems.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${item.tag}</span>
+              <span id="drill-status-${idx}" class="text-xs font-bold"></span>
+            </div>
+            <p class="text-sm text-slate-800 mb-3">${item.qHtml}</p>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <input type="text" id="drill-input-${idx}" placeholder="答えを入力"
+                class="w-36 px-3 py-1.5 rounded-lg border border-slate-300 font-math font-bold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <span class="font-math font-bold text-indigo-600 text-sm">${item.suffix}</span>
+              <button onclick="checkSingleDrill(${idx})" class="ml-auto px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+                判定
+              </button>
+            </div>
+            <div id="drill-fb-${idx}" class="hidden mt-2 text-xs p-2 rounded bg-slate-50 border border-slate-200 text-slate-700"></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function checkSingleDrill(idx) {
+      const item = drillItems[idx];
+      const userVal = document.getElementById(`drill-input-${idx}`).value.trim().replace(/^0+/, '') || '0';
+      const status = document.getElementById(`drill-status-${idx}`);
+      const fb = document.getElementById(`drill-fb-${idx}`);
+
+      fb.classList.remove('hidden');
+      if (userVal === item.answer) {
+        status.className = 'text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded';
+        status.textContent = '⭕ 正解！';
+        fb.innerHTML = `<span class="text-emerald-700 font-bold">すばらしい！</span> ${item.hint}`;
+      } else {
+        status.className = 'text-xs font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded';
+        status.textContent = '❌ 不正解';
+        fb.innerHTML = `<span class="text-rose-700 font-bold">正答：${item.answer}${item.suffix}</span><br>${item.hint}`;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 初期描画（window.onload）
+    // ---------------------------------------------------------
+    window.onload = function () {
+      renderFingers();
+      renderBoxes();
+      renderToDec();
+      startSudare(false);
+      renderLamps();
+      initAdditionSim(2, '101', '110');
+      generateDrillProblems();
+    };
+  </script>
+</body>
+</html>

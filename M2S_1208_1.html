@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数学Ⅱ「微分の本質」第1時 インタラクティブ探究＆自習ラボ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Meiryo', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 標準 MathML 数式オブジェクトの美しい組版設定 */
+    math {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+      font-size: 1.09em;
+      vertical-align: middle;
+      margin: 0 0.08em;
+    }
+    math mfrac {
+      font-size: 1.03em;
+    }
+    math munder {
+      font-size: 1.02em;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- トップヘッダー：タイトル・学習進捗・公式カード・テーマ切替 -->
+  <header class="bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 backdrop-blur px-3 sm:px-5 py-3 shadow-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-serif font-extrabold text-xl shadow-md">
+          f′
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+            微分の本質 第1時：変化の規則を発見する
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-700">数学Ⅱ｜授業＆自習対応</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">公式を丸暗記せず、グラフと図形を動かして「なぜそうなるか」を自分の手で確かめよう</p>
+        </div>
+      </div>
+
+      <!-- 右側ステータス＆補助ツール -->
+      <div class="flex items-center flex-wrap gap-2">
+        <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
+          <span class="text-amber-600 dark:text-amber-400">⭐ <span id="xpDisplay" class="font-mono">0</span> XP</span>
+          <span class="text-slate-300 dark:text-slate-600">|</span>
+          <span class="text-emerald-600 dark:text-emerald-400">✅ 演習: <span id="clearedDisplay" class="font-mono">0/6</span></span>
+        </div>
+
+        <button type="button" id="openCheatBtn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          📖 まとめカード
+        </button>
+
+        <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] font-bold">
+          <button type="button" id="themeLightBtn" data-theme="light" class="px-2 py-1 rounded-lg transition">☀️</button>
+          <button type="button" id="themeDarkBtn" data-theme="dark" class="px-2 py-1 rounded-lg transition">🌙</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 7ステップ学習ナビゲーション（ワークシート構成と完全一致） -->
+  <nav class="bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5">
+    <div id="stepNavBar" class="max-w-6xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+  </nav>
+
+  <!-- 各ステップの「先生なしの自習ガイド＆今日のねらい」常時バー -->
+  <section class="bg-blue-50/80 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800 px-3 sm:px-5 py-2">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="font-extrabold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+        <span>🎯 この画面のゴール：</span>
+        <span id="stepGoalText"></span>
+      </div>
+      <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        💡 このアプリだけで導入〜演習まで完結！まずは図やスライダーを動かして予想してみよう
+      </div>
+    </div>
+  </section>
+
+  <!-- メインコンテンツ領域 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5">
+    <div id="mainContent"></div>
+
+    <!-- 下部ステップ移動ボタン -->
+    <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+      <button type="button" id="prevStepBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40">
+        &larr; 前のステップへ
+      </button>
+      <span id="stepFooterIndicator" class="text-xs font-extrabold text-slate-400">1 / 7</span>
+      <button type="button" id="nextStepBtn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-md transition disabled:opacity-40">
+        次のステップへ &rarr;
+      </button>
+    </div>
+  </main>
+
+  <!-- テスト前復習・まとめカードモーダル -->
+  <div id="cheatModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 max-w-2xl w-full rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📖 第1時 まとめカード（いつでも見返せる要点）</h3>
+        <button type="button" id="closeCheatBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <div id="cheatModalBody" class="space-y-3 text-xs sm:text-sm leading-relaxed"></div>
+      <div class="text-right pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" id="closeCheatBtn2" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       標準 MathML 数式オブジェクトビルダー（素の / や ^ や √ は一切使わない）
+       ========================================================================= */
+    function escXml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const M = {
+      v(name) {
+        const s = String(name);
+        return s.length > 1
+          ? `<mrow>${s.split('').map(c => `<mi>${escXml(c)}</mi>`).join('')}</mrow>`
+          : `<mi>${escXml(s)}</mi>`;
+      },
+      n(val) { return `<mn>${escXml(String(val))}</mn>`; },
+      t(str) { return `<mi mathvariant="normal">${escXml(String(str))}</mi>`; },
+      op(sym) {
+        const map = { '-': '&minus;', '−': '&minus;', '×': '&times;', '·': '&middot;', '÷': '&divide;', '≠': '&ne;', '→': '&rarr;', '⇒': '&rArr;', '<': '&lt;', '>': '&gt;', '…': '&hellip;' };
+        return `<mo>${map[sym] || escXml(sym)}</mo>`;
+      },
+      prime(base) {
+        return `<msup><mrow>${base}</mrow><mo>&prime;</mo></msup>`;
+      },
+      fn(name, ...args) {
+        return `<mrow>${M.v(name)}<mo>(</mo>${args.join('')}<mo>)</mo></mrow>`;
+      },
+      fnP(name, ...args) {
+        return `<mrow>${M.prime(M.v(name))}<mo>(</mo>${args.join('')}<mo>)</mo></mrow>`;
+      },
+      lim(vName, toVal, ...body) {
+        return `<mrow><munder><mi mathvariant="normal">lim</mi><mrow>${M.v(vName)}<mo>&rarr;</mo>${toVal}</mrow></munder><mspace width="0.14em"/>${body.join('')}</mrow>`;
+      },
+      frac(num, den) {
+        return `<mfrac><mrow>${num}</mrow><mrow>${den}</mrow></mfrac>`;
+      },
+      sup(base, exp) {
+        return `<msup><mrow>${base}</mrow><mrow>${exp}</mrow></msup>`;
+      },
+      paren(...parts) {
+        return `<mrow><mo>(</mo>${parts.join('')}<mo>)</mo></mrow>`;
+      }
+    };
+
+    function E(...parts) {
+      return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow>${parts.join('')}</mrow></math>`;
+    }
+
+    // SVG 内に数式オブジェクト付きピルバッジを配置（重なり防止）
+    function svgBadge(x, y, w, h, htmlContent, bg, border, color, fontSize = 11.5) {
+      return `
+        <foreignObject x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w}" height="${h}">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+            <span style="padding:2px 7px;border-radius:7px;background:${bg};border:1.8px solid ${border};color:${color};font-weight:800;font-size:${fontSize}px;line-height:1.15;white-space:nowrap;box-shadow:0 1px 3px rgba(15,23,42,0.10);">
+              ${htmlContent}
+            </span>
+          </div>
+        </foreignObject>
+      `;
+    }
+
+    /* =========================================================================
+       7ステップ定義（ワークシート構成と完全一致）
+       ========================================================================= */
+    const STEPS = [
+      { id: 0, short: '導', title: 'スピードメーターの謎', goal: '「0で割る」のではなく「幅を0に限りなく近づける」ことで瞬間の速さがわかる仕組みをつかむ' },
+      { id: 1, short: '活動 1', title: '変化の仕方を比べる', goal: '定数・1次・2次関数の隣り合う値の差を比べ、2次関数は場所で変化が違うと実感する' },
+      { id: 2, short: '活動 2', title: '2乗・3乗の規則発見', goal: '正方形と立方体の増加図・極限から微分公式 (xⁿ)′ = n xⁿ⁻¹ を自分の手で発見する' },
+      { id: 3, short: '活動 3', title: '定数・係数・分数', goal: '定数の微分が 0 になる理由と、係数倍・負の数・分数係数の微分を納得して計算できる' },
+      { id: 4, short: '活動 4', title: '積の形を展開して微分', goal: '積の形を「各括弧ごと微分」できない理由を知り、展開してから微分する力を身につける' },
+      { id: 5, short: '活動 5', title: '類似問題道場 (全6問)', goal: 'ワークシート①〜⑥（＋無限類題）を自力で解き、つまずきを診断して克服する' },
+      { id: 6, short: '★まとめ', title: '振り返り＆テスト対策', goal: '定数が0の理由・2乗の微分の理由・展開の工夫を自分の言葉で説明できるようになる' }
+    ];
+
+    /* =========================================================================
+       活動5：ワークシート全6問のデータベース（誤答ピンポイント診断付き）
+       ========================================================================= */
+    const DRILL_PROBLEMS = [
+      {
+        id: 1, priority: true,
+        tag: '基本①｜負の係数と定数',
+        exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.op('−'), M.n(4), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(7)),
+        breakdown: `2つの項に分けて見よう：<strong>${E(M.op('−'), M.n(4), M.sup(M.v('x'), M.n(2)))}</strong> と <strong>${E(M.op('+'), M.n(7))}</strong>`,
+        hint: `まず ${E(M.sup(M.v('x'), M.n(2)))} の微分は ${E(M.n(2), M.v('x'))}。そこに係数 ${E(M.op('−'), M.n(4))} を掛けます。後ろの定数 7 はどうなる？`,
+        steps: [
+          `① 第1項 ${E(M.op('−'), M.n(4), M.sup(M.v('x'), M.n(2)))}：係数 ${E(M.op('−'), M.n(4))} はそのまま残し、${E(M.sup(M.v('x'), M.n(2)))} を微分して ${E(M.n(2), M.v('x'))} を掛ける ⇒ ${E(M.op('−'), M.n(4), M.op('×'), M.n(2), M.v('x'), M.op('='), M.op('−'), M.n(8), M.v('x'))}`,
+          `② 第2項 ${E(M.op('+'), M.n(7))}：定数なので変化率は <strong>0</strong>`,
+          `③ 合わせて：<strong>${E(M.fnP('f', M.v('x')), M.op('='), M.op('−'), M.n(8), M.v('x'))}</strong>`
+        ],
+        choices: [
+          { k: 'ok', label: E(M.op('−'), M.n(8), M.v('x')) },
+          { k: 'const', label: E(M.op('−'), M.n(8), M.v('x'), M.op('+'), M.n(7)) },
+          { k: 'sign', label: E(M.n(8), M.v('x')) },
+          { k: 'mul', label: E(M.op('−'), M.n(4), M.v('x')) }
+        ],
+        diag: {
+          const: '【定数 7 を残してしまったミス！】定数 7 は入力 x が変わってもずっと 7 のまま（変化量 0）なので、微分すると 0 になります！',
+          sign: '【マイナスの見落とし！】負の係数 −4 は変化の向きが逆という意味。微分後もマイナスはそのまま残って −8x です！',
+          mul: '【指数 2 を前に掛け忘れ！】x² の微分は 2x なので、−4 × 2x ＝ −8x になります！'
+        }
+      },
+      {
+        id: 2, priority: false,
+        tag: '基本②｜3次多項式',
+        exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.n(3), M.sup(M.v('x'), M.n(3)), M.op('−'), M.n(2), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(5)),
+        breakdown: `3つの項に分けて見よう：<strong>${E(M.n(3), M.sup(M.v('x'), M.n(3)))}</strong>、<strong>${E(M.op('−'), M.n(2), M.sup(M.v('x'), M.n(2)))}</strong>、<strong>${E(M.op('+'), M.n(5))}</strong>`,
+        hint: `各項を別々に微分して足し引きしよう！ ${E(M.sup(M.v('x'), M.n(3)))} → ${E(M.n(3), M.sup(M.v('x'), M.n(2)))}、${E(M.sup(M.v('x'), M.n(2)))} → ${E(M.n(2), M.v('x'))}、定数 5 → 0！`,
+        steps: [
+          `① ${E(M.n(3), M.sup(M.v('x'), M.n(3)))} の微分：${E(M.n(3), M.op('×'), M.n(3), M.sup(M.v('x'), M.n(2)), M.op('='), M.n(9), M.sup(M.v('x'), M.n(2)))}`,
+          `② ${E(M.op('−'), M.n(2), M.sup(M.v('x'), M.n(2)))} の微分：${E(M.op('−'), M.n(2), M.op('×'), M.n(2), M.v('x'), M.op('='), M.op('−'), M.n(4), M.v('x'))}`,
+          `③ 定数 5 の微分は 0。よって <strong>${E(M.fnP('f', M.v('x')), M.op('='), M.n(9), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(4), M.v('x'))}</strong>`
+        ],
+        choices: [
+          { k: 'ok', label: E(M.n(9), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(4), M.v('x')) },
+          { k: 'const', label: E(M.n(9), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(4), M.v('x'), M.op('+'), M.n(5)) },
+          { k: 'add', label: E(M.n(6), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(4), M.v('x')) },
+          { k: 'exp', label: E(M.n(9), M.sup(M.v('x'), M.n(3)), M.op('−'), M.n(4), M.sup(M.v('x'), M.n(2))) }
+        ],
+        diag: {
+          const: '【定数 5 の消し忘れ！】5 は定数なので変化率は 0 です。',
+          add: '【3 と 3 を足してしまったミス！】3x³ の微分は「係数 3 × 指数 3 ＝ 9」で 9x² になります！',
+          exp: '【指数を 1 減らし忘れ！】(xⁿ)′ = n xⁿ⁻¹ なので、3乗は2乗に、2乗は1乗に1つずつ下がります！'
+        }
+      },
+      {
+        id: 3, priority: true,
+        tag: '基本③｜定数関数',
+        exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.n(9)),
+        breakdown: `入力 ${E(M.v('x'))} がどこにも含まれていない<strong>定数関数</strong>！グラフは高さ 9 の真横の直線だよ。`,
+        hint: `入力 ${E(M.v('x'))} を 1 → 2 → 3 と変えても、${E(M.fn('f', M.v('x')))} はずっと 9 のまま！どれだけ変化したかな？`,
+        steps: [
+          `① ${E(M.fn('f', M.v('x')), M.op('='), M.n(9))} は定数関数。${E(M.v('x'))} がどんな値に変わっても高さはずっと 9 のまま（真横の水平線）。`,
+          `② 変化量が常に 0 なので、<strong>${E(M.fnP('f', M.v('x')), M.op('='), M.n(0))}</strong>`
+        ],
+        choices: [
+          { k: 'ok', label: E(M.n(0)) },
+          { k: 'stay', label: E(M.n(9)) },
+          { k: 'one', label: E(M.n(1)) },
+          { k: 'x', label: E(M.n(9), M.v('x')) }
+        ],
+        diag: {
+          stay: '【定数をそのまま残すミス！】9 は「高さ」であって「変化率」ではありません！x が増えても値が一切変わらないので、変化率は 0 です！',
+          one: '【x の微分と混同！】(x)′ ＝ 1 ですが、9 には x が付いていないので変化量 0 ⇒ 微分は 0 です！',
+          x: '【積分と逆の動き！】微分は変化率を調べる計算なので、定数 9 の変化率は 0 になります！'
+        }
+      },
+      {
+        id: 4, priority: true,
+        tag: '基本④｜2次＋1次＋定数',
+        exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.n(6), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(3), M.v('x'), M.op('+'), M.n(1)),
+        breakdown: `3つの項に分けて見よう：<strong>${E(M.n(6), M.sup(M.v('x'), M.n(2)))}</strong>、<strong>${E(M.op('−'), M.n(3), M.v('x'))}</strong>、<strong>${E(M.op('+'), M.n(1))}</strong>`,
+        hint: `1次の項 ${E(M.op('−'), M.n(3), M.v('x'))} は、${E(M.v('x'))} が 1 増えるごとに −3 変化する直線！だから微分すると −3 になるよ。`,
+        steps: [
+          `① ${E(M.n(6), M.sup(M.v('x'), M.n(2)))} の微分：${E(M.n(6), M.op('×'), M.n(2), M.v('x'), M.op('='), M.n(12), M.v('x'))}`,
+          `② ${E(M.op('−'), M.n(3), M.v('x'))} の微分：${E(M.op('−'), M.n(3), M.op('×'), M.n(1), M.op('='), M.op('−'), M.n(3))}`,
+          `③ 定数 1 の微分は 0。合わせて <strong>${E(M.fnP('f', M.v('x')), M.op('='), M.n(12), M.v('x'), M.op('−'), M.n(3))}</strong>`
+        ],
+        choices: [
+          { k: 'ok', label: E(M.n(12), M.v('x'), M.op('−'), M.n(3)) },
+          { k: 'keepx', label: E(M.n(12), M.v('x'), M.op('−'), M.n(3), M.v('x')) },
+          { k: 'const', label: E(M.n(12), M.v('x'), M.op('−'), M.n(3), M.op('+'), M.n(1)) },
+          { k: 'zero3', label: E(M.n(12), M.v('x')) }
+        ],
+        diag: {
+          keepx: '【1次項の x を消し忘れ！】−3x の x は 1乗なので、微分すると x⁰ = 1 となり −3 だけが残ります！',
+          const: '【定数 1 の消し忘れ！】最後の +1 は定数なので微分すると 0 になります！',
+          zero3: '【1次項まで 0 にしてしまったミス！】定数 1 は 0 になりますが、−3x は傾き −3 の直線なので微分すると −3 が残ります！'
+        }
+      },
+      {
+        id: 5, priority: false,
+        tag: '標準⑤｜分数係数の微分',
+        exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.op('−'), M.frac(M.n(3), M.n(4)), M.sup(M.v('x'), M.n(3)), M.op('+'), M.frac(M.n(7), M.n(2)), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(2), M.v('x'), M.op('+'), M.n(4)),
+        breakdown: `分数もただの係数！指数を<strong>分子に掛けて</strong>、約分できるところはスッキリさせよう。`,
+        hint: `分数の係数もまったく同じ！指数を前に掛けて、約分できるところはスッキリ約分しよう（${E(M.frac(M.n(7), M.n(2)), M.op('×'), M.n(2), M.op('='), M.n(7))}）！`,
+        steps: [
+          `① ${E(M.op('−'), M.frac(M.n(3), M.n(4)), M.sup(M.v('x'), M.n(3)))} の微分：${E(M.op('−'), M.frac(M.n(3), M.n(4)), M.op('×'), M.n(3), M.sup(M.v('x'), M.n(2)), M.op('='), M.op('−'), M.frac(M.n(9), M.n(4)), M.sup(M.v('x'), M.n(2)))}`,
+          `② ${E(M.op('+'), M.frac(M.n(7), M.n(2)), M.sup(M.v('x'), M.n(2)))} の微分：${E(M.frac(M.n(7), M.n(2)), M.op('×'), M.n(2), M.v('x'), M.op('='), M.n(7), M.v('x'))}（分母の 2 と約分！）`,
+          `③ ${E(M.op('−'), M.n(2), M.v('x'))} → ${E(M.op('−'), M.n(2))}、定数 4 → 0。よって <strong>${E(M.fnP('f', M.v('x')), M.op('='), M.op('−'), M.frac(M.n(9), M.n(4)), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(7), M.v('x'), M.op('−'), M.n(2))}</strong>`
+        ],
+        choices: [
+          { k: 'ok', label: E(M.op('−'), M.frac(M.n(9), M.n(4)), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(7), M.v('x'), M.op('−'), M.n(2)) },
+          { k: 'noRed', label: E(M.op('−'), M.frac(M.n(9), M.n(4)), M.sup(M.v('x'), M.n(2)), M.op('+'), M.frac(M.n(7), M.n(2)), M.v('x'), M.op('−'), M.n(2)) },
+          { k: 'den', label: E(M.op('−'), M.frac(M.n(9), M.n(12)), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(7), M.v('x'), M.op('−'), M.n(2)) },
+          { k: 'sign', label: E(M.frac(M.n(9), M.n(4)), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(7), M.v('x'), M.op('−'), M.n(2)) }
+        ],
+        diag: {
+          noRed: '【第2項で指数 2 を掛け忘れ！】x² の微分は 2x なので、(7/2) × 2x ＝ 7x と分母の 2 がきれいに約分されます！',
+          den: '【分母にも 3 を掛けてしまったミス！】整数 3 を分数に掛けるときは「分子だけ」に掛けます！ (−3/4) × 3 ＝ −9/4 です！',
+          sign: '【先頭のマイナスを落とし忘れ！】最初の係数は負なので −(9/4)x² です！'
+        }
+      },
+      {
+        id: 6, priority: false,
+        tag: '応用⑥｜積の形を展開してから微分',
+        exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.paren(M.v('x'), M.op('+'), M.n(5)), M.paren(M.v('x'), M.op('−'), M.n(5)), M.paren(M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(25))),
+        breakdown: `括弧の掛け算（積の形）なので、<strong>そのまま微分できない！</strong>まず「和と差の積」を2回使って多項式に直そう。`,
+        hint: `いきなり微分しない！まず前の2つの括弧 ${E(M.paren(M.v('x'), M.op('+'), M.n(5)), M.paren(M.v('x'), M.op('−'), M.n(5)))} を「和と差の積」で展開してみよう！`,
+        steps: [
+          `① 前の2つを展開：${E(M.paren(M.v('x'), M.op('+'), M.n(5)), M.paren(M.v('x'), M.op('−'), M.n(5)), M.op('='), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(25))}`,
+          `② もう一度「和と差の積」で展開：${E(M.paren(M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(25)), M.paren(M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(25)), M.op('='), M.sup(M.v('x'), M.n(4)), M.op('−'), M.n(625))}`,
+          `③ 多項式を微分（定数 −625 は 0！）：<strong>${E(M.fnP('f', M.v('x')), M.op('='), M.n(4), M.sup(M.v('x'), M.n(3)))}</strong>`
+        ],
+        choices: [
+          { k: 'ok', label: E(M.n(4), M.sup(M.v('x'), M.n(3))) },
+          { k: 'each', label: E(M.n(2), M.v('x')) },
+          { k: 'const', label: E(M.n(4), M.sup(M.v('x'), M.n(3)), M.op('−'), M.n(625)) },
+          { k: 'sq', label: E(M.n(4), M.sup(M.v('x'), M.n(4))) }
+        ],
+        diag: {
+          each: '【各括弧ごとに微分して掛けてしまったミス！】(1)×(1)×(2x) ＝ 2x は誤りです！必ず先に展開して x⁴ − 625 にしてから微分しよう！',
+          const: '【定数 −625 の消し忘れ！】625 はどんなに大きい数でも「ただの定数」なので、微分すると 0 になります！',
+          sq: '【指数を 1 減らし忘れ！】x⁴ を微分すると 4x³ になります！'
+        }
+      }
+    ];
+
+    /* =========================================================================
+       アプリケーション状態管理
+       ========================================================================= */
+    let currentStep = 0;
+    let xp = 0;
+    const clearedDrillIds = new Set();
+
+    // 導入（スピードメーター）状態
+    let s0T0 = 0.65;      // 観測時刻 t0 (0.3, 0.5, 0.65, 0.8)
+    let s0DeltaIdx = 0;   // 0..4
+    let s0TryZero = false; // 禁断の h=0 実験
+    let s0QuizAns = null;
+
+    // 活動1（3関数比較）状態
+    let s1FocusX = 2;
+    let s1TableRev = { f: false, g: false, q: false };
+    let s1QuizDiff = null; // 2次関数の差を当てるミニクイズ
+
+    // 活動2（正方形・立方体・極限）状態
+    let s2X = 3;
+    let s2H = 1;
+    let s2Tab = 'sq'; // 'sq', 'cube', 'gen'
+    let s2Animating = false;
+    let s2AnimTimer = null;
+    let s2SqQuiz = null; // 正方形の平均変化率クイズ
+    let s2CubeX = 2;
+    let s2CubeH = 0.5;
+    let s2GenN = 4;     // べき乗微分マシンの次数 n (1〜6)
+    let s2Q4Ans = null;
+    let s2Q5Ans = null; // 5乗の追加確認クイズ
+
+    // 活動3（定数・係数・分数）状態
+    let s3A = 1;
+    let s3C = 2;
+    let s3X0 = 1; // 調べる地点 x0 (-2〜2)
+    let s3TermStep = { t1: false, t2: false, t3: false }; // 例1の1項ずつ微分体験
+    let s3Ex2Rev = false;
+    let s3MiniQuiz = null; // 分数・負の係数の即席確認
+
+    // 活動4（積の形と反例）状態
+    let s4TestX = 3; // 反例シミュレーターの x (1〜5)
+    let s4ShowCounter = true;
+    let s4Step = 1;
+    let s4MiniAns = null; // (x+2)(x+3) の展開→微分ミニ練習
+
+    // 活動5（全6問道場＋無限類題）状態
+    let s5Mode = 'ws';
+    let s5ProbId = 1;
+    let s5ShowHint = false;
+    let s5Picked = {};
+    let s5RandProb = null;
+    let s5RandPicked = null;
+    let s5RandStreak = 0;
+
+    // まとめ（振り返り）状態
+    let s6RefRev = { 1: false, 2: false, 3: false };
+    let s6Cloze = { c1: null, c2: null, c3: null };
+    let s6Checks = { lim: false, zero: false, exp: false };
+
+    function stopS2Anim() {
+      if (s2AnimTimer) {
+        clearInterval(s2AnimTimer);
+        s2AnimTimer = null;
+      }
+      s2Animating = false;
+    }
+
+    function awardXp(pts) {
+      xp += pts;
+      updateHeader();
+    }
+
+    function updateHeader() {
+      document.getElementById('xpDisplay').textContent = xp;
+      document.getElementById('clearedDisplay').textContent = `${clearedDrillIds.size}/6`;
+    }
+
+    /* =========================================================================
+       テーマ・モーダル・ナビ制御
+       ========================================================================= */
+    function setTheme(mode) {
+      const root = document.documentElement;
+      if (mode === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+      const actCls = 'px-2 py-1 rounded-lg transition bg-white dark:bg-slate-900 shadow-sm';
+      const inactCls = 'px-2 py-1 rounded-lg transition opacity-60 hover:opacity-100';
+      document.getElementById('themeLightBtn').className = mode === 'light' ? actCls : inactCls;
+      document.getElementById('themeDarkBtn').className = mode === 'dark' ? actCls : inactCls;
+      renderCurrent();
+    }
+
+    function renderCheatModal() {
+      document.getElementById('cheatModalBody').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 space-y-1.5">
+          <div class="font-extrabold text-blue-800 dark:text-blue-200">① 微分の本質（平均変化率 → 極限）</div>
+          <div class="font-bold">${E(M.fnP('f', M.v('x')), M.op('='), M.lim('h', M.n(0), M.frac(M.fn('f', M.v('x'), M.op('+'), M.v('h')) + M.op('−') + M.fn('f', M.v('x')), M.v('h'))))}</div>
+          <p class="text-xs font-bold text-slate-600 dark:text-slate-300">※「0 で割る」のではなく、${E(M.v('h'), M.op('≠'), M.n(0))} で割って約分したあとで ${E(M.v('h'), M.op('→'), M.n(0))} に近づける！</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold">
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 space-y-1">
+            <div class="font-extrabold text-emerald-800 dark:text-emerald-200">② べき乗の規則</div>
+            <div class="text-base">${E(M.prime(M.paren(M.sup(M.v('x'), M.v('n')))), M.op('='), M.v('n'), M.sup(M.v('x'), M.v('n') + M.op('−') + M.n(1)))}</div>
+            <div>指数を前に掛け算して、指数を 1 減らす！</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-1">
+            <div class="font-extrabold text-amber-800 dark:text-amber-200">③ 定数・係数・和</div>
+            <div>・定数（数字だけ）の微分 ＝ <strong>0</strong>（変化しないから）</div>
+            <div>・係数（負や分数も）はそのまま掛けてOK！</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700 font-bold text-rose-900 dark:text-rose-200 text-xs">
+          ⚠ <strong>積の形（括弧の掛け算）：</strong>括弧ごとに微分して掛けるのはNG！（反例：${E(M.paren(M.v('x'), M.op('×'), M.v('x')))} の微分は ${E(M.n(1), M.op('×'), M.n(1), M.op('='), M.n(1))} ではなく ${E(M.n(2), M.v('x'))}！）必ず<strong>展開してから微分</strong>しよう！
+        </div>
+      `;
+    }
+
+    function selectStep(n) {
+      if (n < 0 || n >= STEPS.length) return;
+      stopS2Anim();
+      currentStep = n;
+      renderStepNav();
+      document.getElementById('stepGoalText').textContent = STEPS[currentStep].goal;
+      document.getElementById('prevStepBtn').disabled = currentStep === 0;
+      document.getElementById('nextStepBtn').disabled = currentStep === STEPS.length - 1;
+      document.getElementById('stepFooterIndicator').textContent = `${currentStep + 1} / ${STEPS.length}`;
+      renderCurrent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStepNav() {
+      const nav = document.getElementById('stepNavBar');
+      nav.innerHTML = STEPS.map(s => {
+        const isCur = s.id === currentStep;
+        return `
+          <button type="button" data-step="${s.id}" class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold transition text-left ${isCur ? 'bg-blue-600 text-white shadow-md' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50'}">
+            <div class="text-[10px] opacity-80">${s.short}</div>
+            <div>${s.title}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCurrent() {
+      const box = document.getElementById('mainContent');
+      if (currentStep === 0) box.innerHTML = renderStep0();
+      else if (currentStep === 1) box.innerHTML = renderStep1();
+      else if (currentStep === 2) box.innerHTML = renderStep2();
+      else if (currentStep === 3) box.innerHTML = renderStep3();
+      else if (currentStep === 4) box.innerHTML = renderStep4();
+      else if (currentStep === 5) box.innerHTML = renderStep5();
+      else box.innerHTML = renderStep6();
+    }
+
+    /* =========================================================================
+       STEP 0｜導入：スピードメーターの謎（平均の速さ → 瞬間の速さ実験）
+       ========================================================================= */
+    function renderStep0() {
+      // 車の走行モデル：s(t) = 60 t² (1時間で 0km → 60km に加速し続ける車！)
+      const t0 = s0T0;
+      const trueInst = 120 * t0; // 瞬間の速さ (km/h)
+      const min0 = Math.round(t0 * 60);
+      const deltas = [
+        { label: '0.20時間 (12分)', dt: 0.20 },
+        { label: '0.10時間 (6分)',  dt: 0.10 },
+        { label: '0.05時間 (3分)',  dt: 0.05 },
+        { label: '0.01時間 (36秒)', dt: 0.01 },
+        { label: '0.001時間 (3.6秒)', dt: 0.001 }
+      ];
+      const curD = deltas[s0DeltaIdx];
+      const s = t => 60 * t * t;
+      const dist0 = s(t0);
+      const distDiff = s(t0 + curD.dt) - s(t0);
+      const avgSpeed = distDiff / curD.dt;
+
+      // 走行グラフ SVG（t: 0〜1, s: 0〜60）
+      const W = 380, H = 224, padL = 46, padB = 34, padT = 22, gw = 304, gh = 160;
+      const mx = t => padL + Math.min(1, t) * gw;
+      const my = y => (H - padB) - (Math.min(62, y) / 60) * gh;
+
+      let curveD = '';
+      for (let i = 0; i <= 60; i++) {
+        const t = i / 60;
+        curveD += (i === 0 ? `M ${mx(t).toFixed(1)},${my(s(t)).toFixed(1)}` : ` L ${mx(t).toFixed(1)},${my(s(t)).toFixed(1)}`);
+      }
+      const p1 = { x: mx(t0), y: my(s(t0)) };
+      const p2 = { x: mx(t0 + curD.dt), y: my(s(t0 + curD.dt)) };
+
+      const slope = avgSpeed;
+      const tA = Math.max(0.05, t0 - 0.22), tB = Math.min(1.0, t0 + curD.dt + 0.12);
+      const yA = s(t0) + slope * (tA - t0), yB = s(t0) + slope * (tB - t0);
+      const needleDeg = -130 + (Math.min(120, avgSpeed) / 120) * 260;
+
+      // 道路上の車の位置 (%)
+      const carPct = Math.min(92, Math.max(4, (dist0 / 60) * 90));
+
+      return `
+        <div class="space-y-4 animate-pop">
+          <!-- この画面だけでわかる問題＆状況説明カード -->
+          <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-4 sm:p-5 shadow-md space-y-1.5">
+            <div class="text-xs font-extrabold text-blue-100">導入｜スピードメーターの謎（この画面だけでわかる！）</div>
+            <h2 class="text-base sm:text-xl font-extrabold">問題：1時間で 60 km 進んだ車は、ずっと時速 60 km だったのかな？</h2>
+            <p class="text-xs sm:text-sm text-blue-50 leading-relaxed">
+              信号で止まったり加速したりするので、1時間平均の時速 60 km は「平均の速さ」にすぎません。では<strong>「今この瞬間の速さ（スピードメーターの値）」</strong>を正確に知るには、測定する時間をどうすればよいでしょう？下の実験で確かめよう！
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左：道路の車＋走行グラフ＋スピードメーター実験 -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <!-- 道路上の車の現在位置ビジュアル -->
+              <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
+                  <span>🚗 加速しながら走る車（1時間で 60 km）</span>
+                  <span class="text-blue-700 dark:text-blue-300">現在：${min0}分時点（${dist0.toFixed(1)} km 地点）</span>
+                </div>
+                <div class="relative h-8 bg-slate-300 dark:bg-slate-800 rounded-lg overflow-hidden border border-slate-400/50">
+                  <div class="absolute inset-y-0 left-0 bg-blue-500/20" style="width:${carPct}%"></div>
+                  <div class="absolute top-1/2 -translate-y-1/2 border-t-2 border-dashed border-white/80 w-full"></div>
+                  <div class="absolute top-1/2 -translate-y-1/2 text-lg transition-all duration-300" style="left:calc(${carPct}% - 10px)">🚗</div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
+                  <span>0 km (出発)</span>
+                  <div class="flex gap-1">
+                    ${[0.3, 0.5, 0.65, 0.8].map(tv => `
+                      <button type="button" data-s0-t0="${tv}" class="px-2 py-0.5 rounded border transition ${s0T0 === tv ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">${Math.round(tv * 60)}分地点</button>
+                    `).join('')}
+                  </div>
+                  <span>60 km (1時間後)</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                <!-- 走行距離グラフ -->
+                <div class="sm:col-span-8 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+                  <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none">
+                    <line x1="${padL}" y1="${H - padB}" x2="${W - 14}" y2="${H - padB}" stroke="#94a3b8" stroke-width="1.6" />
+                    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#94a3b8" stroke-width="1.6" />
+                    <text x="${W - 18}" y="${H - 12}" text-anchor="end" font-size="10.5" font-weight="800" fill="#64748b">時間 (1時間)</text>
+                    <text x="${padL + 6}" y="${padT + 8}" font-size="10.5" font-weight="800" fill="#64748b">距離 60km</text>
+
+                    <!-- 1時間全体の平均(60km/h) -->
+                    <line x1="${mx(0)}" y1="${my(0)}" x2="${mx(1)}" y2="${my(60)}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4" />
+                    <path d="${curveD}" fill="none" stroke="#1e3a5f" class="dark:stroke-slate-300" stroke-width="2.8" />
+
+                    <!-- 測定区間の割線（赤） -->
+                    <line x1="${mx(tA).toFixed(1)}" y1="${my(yA).toFixed(1)}" x2="${mx(tB).toFixed(1)}" y2="${my(yB).toFixed(1)}" stroke="#dc2626" stroke-width="2.8" />
+                    <line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p1.y.toFixed(1)}" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 2" />
+                    <line x1="${p2.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 2" />
+
+                    <circle cx="${p1.x.toFixed(1)}" cy="${p1.y.toFixed(1)}" r="5.5" fill="#dc2626" stroke="#fff" stroke-width="2" />
+                    <circle cx="${p2.x.toFixed(1)}" cy="${p2.y.toFixed(1)}" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="1.6" />
+                    ${svgBadge(126, 46, 152, 26, `幅 ${curD.label}`, '#eff6ff', '#2563eb', '#1d4ed8', 10.5)}
+                  </svg>
+                </div>
+
+                <!-- スピードメーター -->
+                <div class="sm:col-span-4 bg-slate-900 text-white rounded-2xl p-3.5 text-center space-y-2 shadow-inner border border-slate-700">
+                  <div class="text-[10px] font-extrabold text-slate-400">区間内の平均の速さ</div>
+                  <svg viewBox="0 0 140 100" class="w-full max-w-[140px] mx-auto">
+                    <path d="M 22,82 A 54,54 0 1,1 118,82" fill="none" stroke="#334155" stroke-width="10" stroke-linecap="round" />
+                    <path d="M 22,82 A 54,54 0 0,1 108,36" fill="none" stroke="#3b82f6" stroke-width="10" stroke-linecap="round" opacity="0.5" />
+                    <g transform="translate(70,74) rotate(${needleDeg.toFixed(1)})">
+                      <line x1="0" y1="6" x2="0" y2="-44" stroke="#f97316" stroke-width="3.5" stroke-linecap="round" />
+                    </g>
+                    <circle cx="70" cy="74" r="6" fill="#f8fafc" />
+                  </svg>
+                  <div class="text-xl font-mono font-extrabold text-amber-400">${s0TryZero ? 'エラー!' : avgSpeed.toFixed(2)} <span class="text-xs">${s0TryZero ? '' : 'km/h'}</span></div>
+                  <div class="text-[10px] font-bold text-emerald-300">真の瞬間の速さ：${trueInst.toFixed(1)} km/h</div>
+                </div>
+              </div>
+
+              <!-- 時間幅を縮めるボタン群 ＋ 禁断の h=0 実験 -->
+              <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-3.5 space-y-2.5 text-xs">
+                <div class="font-extrabold text-blue-900 dark:text-blue-200">🎛️ 測定する「時間の幅」を左から右へどんどん短くしてみよう！</div>
+                <div class="flex flex-wrap gap-1.5 font-extrabold">
+                  ${deltas.map((d, idx) => `
+                    <button type="button" data-s0-delta="${idx}" class="px-2.5 py-1.5 rounded-lg border transition ${!s0TryZero && s0DeltaIdx === idx ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 hover:border-blue-400'}">${d.label}</button>
+                  `).join('')}
+                  <button type="button" data-action="s0-try-zero" class="px-2.5 py-1.5 rounded-lg border-2 transition ${s0TryZero ? 'bg-rose-600 border-rose-600 text-white shadow' : 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 text-rose-700 dark:text-rose-300 hover:border-rose-500'}">⚠️ 幅 0秒 を入れてみる</button>
+                </div>
+
+                ${s0TryZero ? `
+                  <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-400 font-bold text-rose-900 dark:text-rose-200 animate-pop">
+                    🚨 <strong>計算不能（エラー）！</strong> 時間幅をぴったり 0 にすると、進んだ距離も 0 km なので ${E(M.frac(M.n(0), M.n(0)))} となり、<strong>0 で割ることはできません！</strong><br>
+                    👉 だから 0 以外のすごく小さい幅（3.6秒など）で割って、<strong>0 に限りなく近づける</strong>のです！
+                  </div>
+                ` : `
+                  <div class="font-bold text-slate-700 dark:text-slate-200 pt-1">
+                    計算：${E(M.frac(M.t('進んだ距離'), M.t('かかった時間')), M.op('='), M.frac(M.n(distDiff.toFixed(4)), M.n(curD.dt)), M.op('='))} <strong>${avgSpeed.toFixed(2)} km/h</strong>
+                    ${s0DeltaIdx === 4 ? ` <span class="text-emerald-600 dark:text-emerald-400">← 真の速さ ${trueInst.toFixed(1)} km/h にピタリと近づいた！</span>` : ''}
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <!-- 右：丁寧な自習解説＆導入確認クイズ -->
+            <div class="lg:col-span-5 space-y-4 text-xs">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 leading-relaxed">
+                <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">📖 先生なしでもわかる！微分のいちばん大切な考え方</div>
+                <p class="font-bold text-slate-700 dark:text-slate-200">
+                  「1時間で 60 km」のように長い区間で測るのが<strong>平均変化率（平均の速さ）</strong>。それに対して、時間を 12分 → 6分 → 36秒 → 3.6秒 とどんどん縮めていった先に見えるのが<strong>瞬間の変化率（微分）</strong>です！
+                </p>
+                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 font-bold text-amber-950 dark:text-amber-200">
+                  💡 <strong>キーワード：</strong>時間を 0 にして「割る」のではなく、0 に限りなく<strong>「近づける」</strong>ことで瞬間の変化率を求める！
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                <div class="font-extrabold text-blue-700 dark:text-blue-300 text-sm">✍️ 理解チェッククイズ（+40 XP）</div>
+                <p class="font-bold text-slate-800 dark:text-slate-100">
+                  「瞬間の変化率」を求めるとき、時間の幅 ${E(M.v('h'))} をどう扱うのが正しい？
+                </p>
+                <div class="space-y-2 font-bold">
+                  <button type="button" data-s0-quiz="ok" class="w-full p-3 rounded-xl border-2 text-left transition ${s0QuizAns === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 hover:border-blue-400'}">
+                    A. 0 で割るのではなく、${E(M.v('h'), M.op('≠'), M.n(0))} で割ってから 0 に限りなく「近づける」
+                  </button>
+                  <button type="button" data-s0-quiz="ng" class="w-full p-3 rounded-xl border-2 text-left transition ${s0QuizAns === 'ng' ? 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-200' : 'border-slate-200 dark:border-slate-700 hover:border-blue-400'}">
+                    B. 最初から時間 ${E(M.v('h'), M.op('='), M.n(0))} を代入して 0 で割り算する
+                  </button>
+                </div>
+                ${s0QuizAns ? `
+                  <div class="p-3 rounded-xl font-bold animate-pop ${s0QuizAns === 'ok' ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-400 text-rose-900 dark:text-rose-200'}">
+                    ${s0QuizAns === 'ok'
+                      ? '⭕ <strong>大正解！</strong> まず 0 以外の幅 h で割り算して式を簡単にしてから、最後に h を 0 に「近づける」のが微分です！活動1へ進もう！'
+                      : '❌ 左の「⚠️ 幅 0秒 を入れてみる」を試してみよう！0 で割ることはできないので、0 に「近づける」のが正解です！'}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 1｜活動1：同じだけ進んでも変化は違う（3つの関数の階段比較）
+       ========================================================================= */
+    function renderStep1() {
+      const xs = [0, 1, 2, 3, 4];
+      const funcs = [
+        { k: 'f', title: `定数 ${E(M.fn('f', M.v('x')), M.op('='), M.n(6))}`, vals: [6, 6, 6, 6, 6], diffs: [0, 0, 0, 0], col: '#475569', note: 'どこでも高さが同じ → 差はずっと 0！' },
+        { k: 'g', title: `一次 ${E(M.fn('g', M.v('x')), M.op('='), M.n(2), M.v('x'))}`, vals: [0, 2, 4, 6, 8], diffs: [2, 2, 2, 2], col: '#2563eb', note: 'どこでも同じ傾き → 差はずっと +2！' },
+        { k: 'q', title: `二次 ${E(M.fn('q', M.v('x')), M.op('='), M.sup(M.v('x'), M.n(2)))}`, vals: [0, 1, 4, 9, 16], diffs: [1, 3, 5, 7], col: '#ea580c', note: '場所によって急になる → 差が 1, 3, 5, 7 と変わる！' }
+      ];
+
+      const renderMiniGraph = (fn) => {
+        const W = 210, H = 148, padL = 26, padB = 24, gw = 164, gh = 104;
+        const mx = x => padL + (x / 4) * gw;
+        const my = y => (H - padB) - (y / 16) * gh;
+
+        const pts = fn.vals.map((v, i) => ({ x: mx(i), y: my(v) }));
+        const poly = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const pA = pts[s1FocusX], pB = pts[s1FocusX + 1];
+        const diffVal = fn.diffs[s1FocusX];
+
+        return `
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 select-none">
+            <line x1="${padL}" y1="${H - padB}" x2="${W - 10}" y2="${H - padB}" stroke="#94a3b8" stroke-width="1.4" />
+            <line x1="${padL}" y1="12" x2="${padL}" y2="${H - padB}" stroke="#94a3b8" stroke-width="1.4" />
+            <rect x="${pA.x.toFixed(1)}" y="14" width="${(pB.x - pA.x).toFixed(1)}" height="${(H - padB - 14)}" fill="rgba(245, 158, 11, 0.14)" />
+            <path d="${poly}" fill="none" stroke="${fn.col}" stroke-width="2.6" />
+            <line x1="${pA.x.toFixed(1)}" y1="${pA.y.toFixed(1)}" x2="${pB.x.toFixed(1)}" y2="${pA.y.toFixed(1)}" stroke="#d97706" stroke-width="2.4" stroke-dasharray="3 2" />
+            <line x1="${pB.x.toFixed(1)}" y1="${pA.y.toFixed(1)}" x2="${pB.x.toFixed(1)}" y2="${pB.y.toFixed(1)}" stroke="#dc2626" stroke-width="3" />
+            ${pts.map((p, i) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(i === s1FocusX || i === s1FocusX + 1) ? 4.8 : 3.2}" fill="${fn.col}" /><text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" font-weight="bold" fill="#64748b">${i}</text>`).join('')}
+            ${svgBadge(W / 2 + 6, 24, 134, 22, `${s1FocusX}→${s1FocusX + 1} の変化：${diffVal > 0 ? '+' : ''}${diffVal}`, '#fffbeb', '#d97706', '#92400e', 10.5)}
+          </svg>
+        `;
+      };
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- 問題提示と操作ガイド -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">活動 1｜問題：3つの関数で「x が 1 増えたときの変化量」を比べよう</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">下の区間ボタン（0→1〜3→4）を切り替えて、赤い縦棒（増え方）を比べよう！</h2>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs font-extrabold">
+                <span class="text-slate-500">見る区間：</span>
+                ${[0, 1, 2, 3].map(i => `
+                  <button type="button" data-s1-focus="${i}" class="px-2.5 py-1.5 rounded-lg border transition ${s1FocusX === i ? 'bg-amber-500 border-amber-500 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${i} → ${i + 1}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${funcs.map(fn => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
+                  <div class="font-extrabold text-sm text-center">${fn.title}</div>
+                  ${renderMiniGraph(fn)}
+                  <div class="text-xs font-bold text-center text-slate-600 dark:text-slate-300">${fn.note}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 比較表 ＋ 確認クイズ -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">📊 隣り合う値の差を表で確かめよう（各行をタップで表示）</span>
+                <button type="button" data-action="s1-rev-all" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-extrabold">すべて表示</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-center border-collapse border border-slate-200 dark:border-slate-700 font-bold">
+                  <tr class="bg-slate-100 dark:bg-slate-800">
+                    <th class="border border-slate-200 dark:border-slate-700 p-2">入力 ${E(M.v('x'))}</th>
+                    ${xs.map(x => `<th class="border border-slate-200 dark:border-slate-700 p-2">${x}</th>`).join('')}
+                    <th class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300">隣り合う値の差</th>
+                  </tr>
+                  ${funcs.map(fn => {
+                    const open = s1TableRev[fn.k];
+                    return `
+                      <tr data-s1-row="${fn.k}" class="cursor-pointer hover:bg-blue-50/40 dark:hover:bg-blue-950/30">
+                        <td class="border border-slate-200 dark:border-slate-700 p-2">${fn.title}</td>
+                        ${fn.vals.map(v => `<td class="border border-slate-200 dark:border-slate-700 p-2">${v}</td>`).join('')}
+                        <td class="border border-slate-200 dark:border-slate-700 p-2 ${open ? 'text-emerald-700 dark:text-emerald-300 font-extrabold' : 'text-slate-400'}">
+                          ${open ? fn.diffs.join(' , ') : 'タップして確認'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </table>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-amber-600 dark:text-amber-400 text-sm">✍️ 理解チェック：二次関数 ${E(M.fn('q', M.v('x')), M.op('='), M.sup(M.v('x'), M.n(2)))} の続きを予想！</div>
+              <p class="font-bold text-slate-700 dark:text-slate-200 leading-relaxed">
+                ${E(M.v('x'))} が 0→1→2→3→4 と増えると、差は <strong>1, 3, 5, 7</strong> でした。<br>
+                では、次に ${E(M.v('x'))} が <strong>4 → 5</strong> へ増えたとき、値（16 → 25）の差はいくつになる？
+              </p>
+              <div class="grid grid-cols-3 gap-2 font-extrabold">
+                ${['7', '9', '11'].map(v => `
+                  <button type="button" data-s1-qdiff="${v}" class="py-2 rounded-xl border-2 transition ${s1QuizDiff === v ? (v === '9' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">+${v}</button>
+                `).join('')}
+              </div>
+              ${s1QuizDiff ? `
+                <div class="p-3 rounded-xl font-bold animate-pop ${s1QuizDiff === '9' ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-400 text-rose-900 dark:text-rose-200'}">
+                  ${s1QuizDiff === '9'
+                    ? `⭕ <strong>大正解！（+30 XP）</strong> ${E(M.n(25), M.op('−'), M.n(16), M.op('='), M.n(9))}！このように二次関数は場所によって変化量がどんどん変わるため、次の活動2で「ある1点 ${E(M.v('x'))} での瞬間の変化率」を正方形で解き明かします！`
+                    : `❌ ${E(M.sup(M.n(5), M.n(2)), M.op('−'), M.sup(M.n(4), M.n(2)), M.op('='), M.n(25), M.op('−'), M.n(16), M.op('='))} <strong>9</strong> になります！`}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 2｜活動2：二乗・三乗の微分はなぜそうなるか？（正方形・立方体・べき乗マシン）
+       ========================================================================= */
+    function renderStep2() {
+      const avgVal = 2 * s2X + s2H;
+      const incArea = 2 * s2X * s2H + s2H * s2H;
+      const sX = 112;
+      const visRatio = Math.max(0.025, Math.min(0.42, (s2H / s2X) * 1.15));
+      const sH = sX * visRatio;
+      const sx = 64, sy = 44 + (48 - sH);
+      const hPresets = [1, 0.5, 0.1, 0.01, 0.001];
+
+      // 立方体（3乗）の動的数値
+      const cBoards = 3 * s2CubeX * s2CubeX; // 3x²
+      const cBars = 3 * s2CubeX * s2CubeH;   // 3xh
+      const cCorner = s2CubeH * s2CubeH;     // h²
+      const cAvg = cBoards + cBars + cCorner;
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- サブタブ：2乗 / 3乗 / 一般規則 -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">活動 2｜問題：なぜ ${E(M.sup(M.v('x'), M.n(2)))} の微分は ${E(M.n(2), M.v('x'))}、${E(M.sup(M.v('x'), M.n(3)))} は ${E(M.n(3), M.sup(M.v('x'), M.n(2)))} になるのか？</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">3つのタブで図形を動かし、微分の一般公式を自分の手で発見しよう！</h2>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+              <button type="button" data-s2-tab="sq" class="px-3 py-1.5 rounded-xl border transition ${s2Tab === 'sq' ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">① 2乗：正方形ラボ</button>
+              <button type="button" data-s2-tab="cube" class="px-3 py-1.5 rounded-xl border transition ${s2Tab === 'cube' ? 'bg-teal-600 border-teal-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">② 3乗：立方体ラボ</button>
+              <button type="button" data-s2-tab="gen" class="px-3 py-1.5 rounded-xl border transition ${s2Tab === 'gen' ? 'bg-indigo-600 border-indigo-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">③ 一般規則＆べき乗マシン</button>
+            </div>
+          </div>
+
+          ${s2Tab === 'sq' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <!-- 左：動く正方形 SVG ＋ 自動縮小アニメーション -->
+              <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">📐 1辺 ${E(M.v('x'))} の正方形を ${E(M.v('h'))} だけ伸ばす実験</span>
+                  <button type="button" data-action="s2-animate-h" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shadow transition ${s2Animating ? 'bg-rose-600 text-white' : 'bg-orange-500 hover:bg-orange-400 text-white'}">
+                    ${s2Animating ? '⏹ アニメ停止' : '▶ h→0 自動縮小アニメ'}
+                  </button>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+                  <svg viewBox="0 0 320 245" class="w-full h-auto max-h-[250px] select-none">
+                    <rect x="${sx}" y="${(sy + sH).toFixed(1)}" width="${sX}" height="${sX}" fill="#e2e8f0" stroke="#334155" stroke-width="2" />
+                    <rect x="${sx}" y="${sy.toFixed(1)}" width="${sX}" height="${sH.toFixed(1)}" fill="rgba(59,130,246,0.32)" stroke="#2563eb" stroke-width="2" />
+                    <rect x="${sx + sX}" y="${(sy + sH).toFixed(1)}" width="${sH.toFixed(1)}" height="${sX}" fill="rgba(59,130,246,0.32)" stroke="#2563eb" stroke-width="2" />
+                    <rect x="${sx + sX}" y="${sy.toFixed(1)}" width="${sH.toFixed(1)}" height="${sH.toFixed(1)}" fill="rgba(249,115,22,0.52)" stroke="#ea580c" stroke-width="2" />
+
+                    <text x="${sx + sX / 2}" y="${(sy + sH + sX / 2 - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">元の面積</text>
+                    <text x="${sx + sX / 2}" y="${(sy + sH + sX / 2 + 16).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="900" fill="#1e293b">x² = ${s2X * s2X}</text>
+
+                    ${sH >= 18 ? `
+                      <text x="${sx + sX / 2}" y="${(sy + sH / 2 + 5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="900" fill="#1d4ed8">xh</text>
+                      <text x="${(sx + sX + sH / 2).toFixed(1)}" y="${(sy + sH + sX / 2 + 5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="900" fill="#1d4ed8">xh</text>
+                      <text x="${(sx + sX + sH / 2).toFixed(1)}" y="${(sy + sH / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="900" fill="#c2410c">h²</text>
+                    ` : ''}
+
+                    <text x="${sx + sX / 2}" y="${(sy + sH + sX + 18).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="900" class="fill-slate-700 dark:fill-slate-200">x = ${s2X}</text>
+                    <text x="${(sx + sX + Math.max(18, sH / 2)).toFixed(1)}" y="${(sy + sH + sX + 18).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ea580c">h=${s2H}</text>
+                    <text x="${sx - 16}" y="${(sy + sH + sX / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="900" class="fill-slate-700 dark:fill-slate-200">x</text>
+
+                    ${svgBadge(262, 54, 112, 42, `右上 h²<br/>= ${(s2H * s2H).toFixed(6).replace(/\.?0+$/, '')}`, '#fff7ed', '#ea580c', '#c2410c', 10.5)}
+                    ${svgBadge(160, 22, 240, 24, `増加量 = 2xh + h² = ${incArea.toFixed(6).replace(/\.?0+$/, '')}`, '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                  </svg>
+                </div>
+
+                <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-3.5 space-y-2.5 text-xs">
+                  <div class="flex items-center justify-between font-extrabold">
+                    <span>① 1辺の長さ ${E(M.v('x'))} を選ぶ：<strong>x ＝ ${s2X}</strong></span>
+                    <div class="flex gap-1">
+                      ${[1, 2, 3, 4, 5].map(v => `<button type="button" data-s2-x="${v}" class="w-7 h-7 rounded-lg border font-mono ${s2X === v ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${v}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="font-extrabold text-orange-700 dark:text-orange-300 mb-1">② 伸ばす幅 ${E(M.v('h'))} を小さくして、右上のオレンジ色 ${E(M.sup(M.v('h'), M.n(2)))} が消える様子を見よう！</div>
+                    <div class="flex flex-wrap gap-1.5 font-mono font-extrabold">
+                      ${hPresets.map(hv => `<button type="button" data-s2-h="${hv}" class="px-2.5 py-1 rounded-lg border transition ${s2H === hv ? 'bg-orange-500 border-orange-500 text-white shadow' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">h = ${hv}</button>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右：数式展開＆x=3の極限テーブル＆理解チェック -->
+              <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 font-bold leading-relaxed">
+                  <div class="text-xs font-extrabold text-blue-700 dark:text-blue-300">📐 面積増加から「平均変化率 → 微分」への3ステップ</div>
+                  <div>① 増えた面積（青2枚＋橙1枚）：${E(M.sup(M.paren(M.v('x'), M.op('+'), M.v('h')), M.n(2)), M.op('−'), M.sup(M.v('x'), M.n(2)), M.op('='), M.n(2), M.v('x'), M.v('h'), M.op('+'), M.sup(M.v('h'), M.n(2)))}</div>
+                  <div>② 伸ばした長さ ${E(M.v('h'))}（${E(M.v('h'), M.op('≠'), M.n(0))}）で割る（約分！）：<br>
+                    ${E(M.frac(M.sup(M.paren(M.v('x'), M.op('+'), M.v('h')), M.n(2)) + M.op('−') + M.sup(M.v('x'), M.n(2)), M.v('h')), M.op('='), M.n(2), M.v('x'), M.op('+'), M.v('h'))}</div>
+                  <div class="text-orange-700 dark:text-orange-300">③ 今の平均変化率（${E(M.v('x'), M.op('='), M.n(s2X), M.op(','), M.v('h'), M.op('='), M.n(s2H))}）：${E(M.n(2), M.op('×'), M.n(s2X), M.op('+'), M.n(s2H), M.op('='))} <strong class="text-base">${avgVal}</strong></div>
+                  <div class="pt-1 border-t border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-300">
+                    ④ ${E(M.v('h'), M.op('→'), M.n(0))} の極限：<strong>${E(M.fnP('f', M.v('x')), M.op('='), M.lim('h', M.n(0), M.paren(M.n(2), M.v('x'), M.op('+'), M.v('h'))), M.op('='), M.n(2), M.v('x'))}</strong>
+                  </div>
+                </div>
+
+                <!-- x=3 の収束チェックテーブル -->
+                <div class="space-y-1.5 text-xs">
+                  <div class="font-extrabold text-slate-700 dark:text-slate-300">📊 数値で確認（1辺 ${E(M.v('x'), M.op('='), M.n(3))} のとき ${E(M.n(2), M.v('x'), M.op('+'), M.v('h'))} は何に近づく？）</div>
+                  <table class="w-full text-center border-collapse border border-slate-200 dark:border-slate-700 font-bold">
+                    <tr class="bg-slate-100 dark:bg-slate-800">
+                      <th class="border border-slate-200 dark:border-slate-700 p-1.5">幅 ${E(M.v('h'))}</th>
+                      <th class="border border-slate-200 dark:border-slate-700 p-1.5">1</th>
+                      <th class="border border-slate-200 dark:border-slate-700 p-1.5">0.1</th>
+                      <th class="border border-slate-200 dark:border-slate-700 p-1.5">0.01</th>
+                      <th class="border border-slate-200 dark:border-slate-700 p-1.5">0.001</th>
+                      <th class="border border-slate-200 dark:border-slate-700 p-1.5 text-emerald-700 dark:text-emerald-300">近づく値</th>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-200 dark:border-slate-700 p-1.5">${E(M.n(2), M.v('x'), M.op('+'), M.v('h'))}</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-1.5">7</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-1.5">6.1</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-1.5 text-blue-700 dark:text-blue-300">6.01</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-1.5 text-blue-700 dark:text-blue-300">6.001</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-1.5 text-emerald-700 dark:text-emerald-300 font-extrabold">6 (= 2×3)</td>
+                    </tr>
+                  </table>
+                </div>
+
+                <!-- 1問チェック -->
+                <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 space-y-2 text-xs">
+                  <div class="font-extrabold text-amber-900 dark:text-amber-200">❓ 理解チェック：${E(M.v('x'), M.op('='), M.n(5))} のとき、${E(M.sup(M.v('x'), M.n(2)))} の瞬間の変化率（微分係数）はいくつ？</div>
+                  <div class="grid grid-cols-3 gap-2 font-extrabold">
+                    ${['10', '25', '5'].map(v => `
+                      <button type="button" data-s2-sqq="${v}" class="py-1.5 rounded-lg border-2 ${s2SqQuiz === v ? (v === '10' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">${v}</button>
+                    `).join('')}
+                  </div>
+                  ${s2SqQuiz ? `<div class="font-bold ${s2SqQuiz === '10' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${s2SqQuiz === '10' ? `⭕ 正解！ ${E(M.n(2), M.v('x'), M.op('='), M.n(2), M.op('×'), M.n(5), M.op('='), M.n(10))}！（25 は元の面積、10 がその瞬間の増え方！）` : `❌ 25 は面積そのものです。瞬間の変化率は ${E(M.n(2), M.v('x'), M.op('='), M.n(2), M.op('×'), M.n(5), M.op('='), M.n(10))} です！`}</div>` : ''}
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${s2Tab === 'cube' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+                <div class="font-extrabold text-teal-700 dark:text-teal-300 text-sm text-center">🧊 3乗（立方体）の体積増加を分解して見よう</div>
+                <svg viewBox="0 0 280 205" class="w-full max-w-[280px] mx-auto bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <rect x="64" y="76" width="96" height="96" fill="rgba(20,184,166,0.22)" stroke="#0f766e" stroke-width="2.4" />
+                  <polygon points="64,76 104,44 200,44 160,76" fill="rgba(20,184,166,0.34)" stroke="#0f766e" stroke-width="2.4" />
+                  <polygon points="160,76 200,44 200,140 160,172" fill="rgba(20,184,166,0.16)" stroke="#0f766e" stroke-width="2.4" />
+                  ${svgBadge(132, 58, 92, 22, '上の板 x²h', '#f0fdfa', '#0f766e', '#0f766e', 10.5)}
+                  ${svgBadge(112, 124, 92, 22, '前の板 x²h', '#eff6ff', '#2563eb', '#1d4ed8', 10.5)}
+                  ${svgBadge(214, 110, 92, 22, '右の板 x²h', '#fff7ed', '#ea580c', '#c2410c', 10.5)}
+                  <text x="140" y="194" text-anchor="middle" font-size="11" font-weight="900" fill="#0f766e">3つの面に面積 x² の薄い板が張り付く！</text>
+                </svg>
+
+                <!-- 立方体の x, h インタラクティブ実験 -->
+                <div class="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 space-y-2 text-xs">
+                  <div class="flex items-center justify-between font-extrabold">
+                    <span>1辺 ${E(M.v('x'))}：<strong>${s2CubeX}</strong></span>
+                    <div class="flex gap-1">
+                      ${[1, 2, 3, 4].map(v => `<button type="button" data-s2-cx="${v}" class="w-7 h-6 rounded border font-mono ${s2CubeX === v ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${v}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between flex-wrap gap-1 font-extrabold">
+                    <span>幅 ${E(M.v('h'))}：</span>
+                    <div class="flex gap-1 font-mono">
+                      ${[1, 0.5, 0.1, 0.01].map(hv => `<button type="button" data-s2-ch="${hv}" class="px-2 py-0.5 rounded border ${s2CubeH === hv ? 'bg-orange-500 border-orange-500 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${hv}</button>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 text-xs sm:text-sm font-bold leading-relaxed">
+                <div class="text-teal-700 dark:text-teal-300 font-extrabold text-sm">📐 三乗 ${E(M.sup(M.v('x'), M.n(3)))} の展開とパーツ別の収束実験</div>
+                <div class="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-2">
+                  <div>① 増えた体積：${E(M.sup(M.paren(M.v('x'), M.op('+'), M.v('h')), M.n(3)), M.op('−'), M.sup(M.v('x'), M.n(3)), M.op('='), M.n(3), M.sup(M.v('x'), M.n(2)), M.v('h'), M.op('+'), M.n(3), M.v('x'), M.sup(M.v('h'), M.n(2)), M.op('+'), M.sup(M.v('h'), M.n(3)))}</div>
+                  <div>② ${E(M.v('h'))} で割る（平均変化率）：${E(M.frac(M.sup(M.paren(M.v('x'), M.op('+'), M.v('h')), M.n(3)) + M.op('−') + M.sup(M.v('x'), M.n(3)), M.v('h')), M.op('='), M.n(3), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(3), M.v('x'), M.v('h'), M.op('+'), M.sup(M.v('h'), M.n(2)))}</div>
+                </div>
+
+                <!-- リアルタイム3パーツ比較 -->
+                <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300">
+                    <div class="text-[10px] text-emerald-700 dark:text-emerald-300">3枚の板 (${E(M.n(3), M.sup(M.v('x'), M.n(2)))})</div>
+                    <div class="text-base font-mono font-extrabold text-emerald-700 dark:text-emerald-300">${cBoards}</div>
+                    <div class="text-[10px] text-slate-500">ずっと残る！</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-300">
+                    <div class="text-[10px] text-orange-700 dark:text-orange-300">3本の棒 (${E(M.n(3), M.v('x'), M.v('h'))})</div>
+                    <div class="text-base font-mono font-extrabold text-orange-600">${cBars.toFixed(4).replace(/\.?0+$/, '')}</div>
+                    <div class="text-[10px] text-slate-500">h→0 で 0 に！</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300">
+                    <div class="text-[10px] text-rose-700 dark:text-rose-300">角の粒 (${E(M.sup(M.v('h'), M.n(2)))})</div>
+                    <div class="text-base font-mono font-extrabold text-rose-600">${cCorner.toFixed(4).replace(/\.?0+$/, '')}</div>
+                    <div class="text-[10px] text-slate-500">h→0 で 0 に！</div>
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                  今の合計：<strong>${cAvg.toFixed(4).replace(/\.?0+$/, '')}</strong> → ${E(M.v('h'), M.op('→'), M.n(0))} で後ろ2つが消え、<strong>${E(M.prime(M.paren(M.sup(M.v('x'), M.n(3)))), M.op('='), M.n(3), M.sup(M.v('x'), M.n(2)))}</strong>（${E(M.v('x'), M.op('='), M.n(s2CubeX))} なら ${cBoards}）に収束！
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${s2Tab === 'gen' ? `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-base">🌟 べき乗微分マシン：次数 ${E(M.v('n'))} を動かして規則を体感しよう！</div>
+
+              <!-- 1〜6乗を自在に試せるインタラクティブマシン -->
+              <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border-2 border-indigo-300 dark:border-indigo-700 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="text-xs font-extrabold text-indigo-900 dark:text-indigo-200">🎛️ 次数 ${E(M.v('n'))} を選んでみよう：</span>
+                  <div class="flex flex-wrap gap-1.5 font-mono font-extrabold text-xs">
+                    ${[1, 2, 3, 4, 5, 6].map(nv => `
+                      <button type="button" data-s2-gn="${nv}" class="px-3 py-1.5 rounded-xl border-2 transition ${s2GenN === nv ? 'bg-indigo-600 border-indigo-600 text-white shadow' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">n = ${nv}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-center space-y-1.5">
+                  <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                    ${E(M.prime(M.paren(M.sup(M.v('x'), M.n(s2GenN)))), M.op('='))}
+                    <span class="text-indigo-600 dark:text-indigo-400">
+                      ${s2GenN === 1 ? E(M.n(1)) : s2GenN === 2 ? E(M.n(2), M.v('x')) : E(M.n(s2GenN), M.sup(M.v('x'), M.n(s2GenN - 1)))}
+                    </span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    指数 <strong class="text-indigo-600">${s2GenN}</strong> が前に掛け算として降りてきて、右上の指数が <strong>${s2GenN} − 1 ＝ ${s2GenN - 1}</strong> に 1つ減る！
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4乗＆5乗の確認クイズ2連 -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div class="font-extrabold">❓ チェック①：${E(M.prime(M.paren(M.sup(M.v('x'), M.n(4)))))} はどれ？</div>
+                  <div class="grid grid-cols-3 gap-2 font-extrabold">
+                    ${[
+                      { k: 'ok', l: E(M.n(4), M.sup(M.v('x'), M.n(3))) },
+                      { k: 'w1', l: E(M.n(4), M.sup(M.v('x'), M.n(4))) },
+                      { k: 'w2', l: E(M.n(3), M.sup(M.v('x'), M.n(4))) }
+                    ].map(o => `
+                      <button type="button" data-s2-q4="${o.k}" class="py-2 rounded-xl border-2 transition ${s2Q4Ans === o.k ? (o.k === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                    `).join('')}
+                  </div>
+                  ${s2Q4Ans ? `<div class="font-bold ${s2Q4Ans === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${s2Q4Ans === 'ok' ? `⭕ 大正解！(+40 XP) 4 が前に出て 4−1＝3 乗！` : `❌ 指数が前に出て、右上の指数は 1 減ります！正解は ${E(M.n(4), M.sup(M.v('x'), M.n(3)))}！`}</div>` : ''}
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div class="font-extrabold">❓ チェック②：${E(M.prime(M.paren(M.sup(M.v('x'), M.n(5)))))} はどれ？</div>
+                  <div class="grid grid-cols-3 gap-2 font-extrabold">
+                    ${[
+                      { k: 'w1', l: E(M.n(5), M.sup(M.v('x'), M.n(5))) },
+                      { k: 'ok', l: E(M.n(5), M.sup(M.v('x'), M.n(4))) },
+                      { k: 'w2', l: E(M.n(4), M.sup(M.v('x'), M.n(4))) }
+                    ].map(o => `
+                      <button type="button" data-s2-q5="${o.k}" class="py-2 rounded-xl border-2 transition ${s2Q5Ans === o.k ? (o.k === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                    `).join('')}
+                  </div>
+                  ${s2Q5Ans ? `<div class="font-bold ${s2Q5Ans === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${s2Q5Ans === 'ok' ? `⭕ 完璧！(+40 XP) 一般公式がもう自分のものになったね！` : `❌ 5 が前に掛かり、指数は 5−1＝4 なので ${E(M.n(5), M.sup(M.v('x'), M.n(4)))} です！`}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border-2 border-indigo-400 text-center space-y-1">
+                <div class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">★ 発見した一般公式（公式は発見した規則の短縮メモ！）</div>
+                <div class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                  ${E(M.prime(M.paren(M.sup(M.v('x'), M.v('n')))), M.op('='), M.v('n'), M.sup(M.v('x'), M.v('n') + M.op('−') + M.n(1)))}　（${E(M.v('n'), M.op('='), M.n(1), M.op(','), M.n(2), M.op(','), M.n(3), M.op(','), M.op('…'))}）
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 3｜活動3：定数・係数・足し算の意味（上下移動グラフ＋1項ずつ微分ラボ）
+       ========================================================================= */
+    function renderStep3() {
+      const W = 380, H = 236, ox = 190, oy = 152, sx = 52, sy = 18;
+      const mx = x => ox + x * sx;
+      const my = y => oy - y * sy;
+
+      let curveD = '';
+      let started = false;
+      for (let i = -30; i <= 30; i++) {
+        const x = i / 10;
+        const y = s3A * x * x + s3C;
+        if (y < -4.2 || y > 8.2) continue;
+        curveD += (!started ? `M ${mx(x).toFixed(1)},${my(y).toFixed(1)}` : ` L ${mx(x).toFixed(1)},${my(y).toFixed(1)}`);
+        started = true;
+      }
+
+      const x0 = s3X0, y0 = s3A * x0 * x0 + s3C, slope = 2 * s3A * x0;
+      const tx1 = x0 - 0.75, tx2 = x0 + 0.75;
+      const ty1 = y0 + slope * (tx1 - x0), ty2 = y0 + slope * (tx2 - x0);
+
+      const allTermsDone = s3TermStep.t1 && s3TermStep.t2 && s3TermStep.t3;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：定数 c・係数 a・調べる地点 x₀ を自在に動かすグラフ実験 -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">活動 3｜グラフ実験：定数項 c・係数 a・地点 x₀ のちがい</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">定数 ${E(M.v('c'))} を上下に動かしても、赤い接線の傾きは 1ミリも変わらない！</h2>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[245px] select-none">
+                <line x1="20" y1="${oy}" x2="${W - 20}" y2="${oy}" stroke="#94a3b8" stroke-width="1.5" />
+                <line x1="${ox}" y1="14" x2="${ox}" y2="${H - 14}" stroke="#94a3b8" stroke-width="1.5" />
+                <line x1="${mx(x0)}" y1="18" x2="${mx(x0)}" y2="${H - 18}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" />
+                <text x="${mx(x0)}" y="${oy + 15}" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">x = ${x0}</text>
+
+                <path d="${curveD}" fill="none" stroke="#2563eb" stroke-width="3" />
+                <line x1="${mx(tx1).toFixed(1)}" y1="${my(ty1).toFixed(1)}" x2="${mx(tx2).toFixed(1)}" y2="${my(ty2).toFixed(1)}" stroke="#dc2626" stroke-width="3" />
+                <circle cx="${mx(x0)}" cy="${my(y0).toFixed(1)}" r="5.5" fill="#dc2626" stroke="#fff" stroke-width="2" />
+
+                ${svgBadge(96, 26, 168, 26, `f(x) = ${s3A}x² ${s3C >= 0 ? '＋' : '−'} ${Math.abs(s3C)}`, '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                ${svgBadge(284, 26, 168, 26, `傾き f′(${x0}) = ${slope}`, '#fef2f2', '#dc2626', '#dc2626', 11.5)}
+              </svg>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-3.5 text-xs">
+              <div>
+                <label class="font-extrabold text-teal-700 dark:text-teal-300 block mb-1">① 定数 ${E(M.v('c'))}（${s3C >= 0 ? '+' : ''}${s3C}）</label>
+                <input type="range" min="-3" max="5" step="1" value="${s3C}" data-input="s3-c" class="w-full cursor-pointer">
+                <div class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mt-1">上下しても傾き不変！</div>
+              </div>
+              <div>
+                <label class="font-extrabold text-blue-700 dark:text-blue-300 block mb-1">② 係数 ${E(M.v('a'))}（${s3A}）</label>
+                <input type="range" min="-2" max="3" step="0.5" value="${s3A}" data-input="s3-a" class="w-full cursor-pointer">
+                <div class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mt-1">傾きもそのまま a 倍！</div>
+              </div>
+              <div>
+                <label class="font-extrabold text-amber-700 dark:text-amber-300 block mb-1">③ 地点 ${E(M.v('x'))}（${x0}）</label>
+                <input type="range" min="-1.5" max="1.5" step="0.5" value="${x0}" data-input="s3-x0" class="w-full cursor-pointer">
+                <div class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mt-1">接点を左右に移動</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：1項ずつタップして微分する体験＆分数係数＆即席確認 -->
+          <div class="lg:col-span-5 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-blue-700 dark:text-blue-300 text-sm">👆 体験例1：各項をタップして 1つずつ微分しよう！</div>
+              <div class="text-sm font-extrabold text-center py-1">${E(M.fn('f', M.v('x')), M.op('='), M.n(3), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(2), M.v('x'), M.op('+'), M.n(5))}</div>
+
+              <div class="grid grid-cols-3 gap-2 text-center font-extrabold">
+                <button type="button" data-s3-term="t1" class="p-2.5 rounded-xl border-2 transition ${s3TermStep.t1 ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                  <div>${E(M.n(3), M.sup(M.v('x'), M.n(2)))}</div>
+                  <div class="text-[10px] mt-1 ${s3TermStep.t1 ? 'text-blue-600' : 'text-slate-400'}">${s3TermStep.t1 ? `↓ 3×2x = ${E(M.n(6), M.v('x'))}` : 'タップで微分'}</div>
+                </button>
+                <button type="button" data-s3-term="t2" class="p-2.5 rounded-xl border-2 transition ${s3TermStep.t2 ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                  <div>${E(M.op('+'), M.n(2), M.v('x'))}</div>
+                  <div class="text-[10px] mt-1 ${s3TermStep.t2 ? 'text-teal-600' : 'text-slate-400'}">${s3TermStep.t2 ? `↓ 傾き = ${E(M.op('+'), M.n(2))}` : 'タップで微分'}</div>
+                </button>
+                <button type="button" data-s3-term="t3" class="p-2.5 rounded-xl border-2 transition ${s3TermStep.t3 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                  <div>${E(M.op('+'), M.n(5))}</div>
+                  <div class="text-[10px] mt-1 ${s3TermStep.t3 ? 'text-amber-700' : 'text-slate-400'}">${s3TermStep.t3 ? '↓ 定数 = 0' : 'タップで微分'}</div>
+                </button>
+              </div>
+
+              ${allTermsDone ? `
+                <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-center font-extrabold text-emerald-900 dark:text-emerald-200 animate-pop">
+                  合体！ ${E(M.fnP('f', M.v('x')), M.op('='), M.n(6), M.v('x'), M.op('+'), M.n(2))}（※定数 5 は変化量が 0 ！）
+                </div>
+              ` : ''}
+
+              <!-- 例2：分数係数 -->
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="font-extrabold">例2（負の分数係数）：${E(M.prime(M.paren(M.op('−'), M.frac(M.n(3), M.n(4)), M.sup(M.v('x'), M.n(3)))))}</span>
+                  <button type="button" data-action="s3-ex2" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-extrabold">${s3Ex2Rev ? '隠す' : '答えを見る'}</button>
+                </div>
+                ${s3Ex2Rev ? `
+                  <div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 font-bold text-emerald-900 dark:text-emerald-200 animate-pop">
+                    ${E(M.op('−'), M.frac(M.n(3), M.n(4)), M.op('×'), M.n(3), M.sup(M.v('x'), M.n(2)), M.op('='))} <strong>${E(M.op('−'), M.frac(M.n(9), M.n(4)), M.sup(M.v('x'), M.n(2)))}</strong>（分子だけに 3 を掛ける！）
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- 即席ミニ確認クイズ（分数＋約分） -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-2.5">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300">✍️ 確認クイズ：${E(M.fn('f', M.v('x')), M.op('='), M.frac(M.n(5), M.n(2)), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(10))} を微分すると？</div>
+              <div class="grid grid-cols-3 gap-2 font-extrabold">
+                ${[
+                  { k: 'ok', l: E(M.n(5), M.v('x')) },
+                  { k: 'w1', l: E(M.n(5), M.v('x'), M.op('−'), M.n(10)) },
+                  { k: 'w2', l: E(M.frac(M.n(5), M.n(4)), M.v('x')) }
+                ].map(o => `
+                  <button type="button" data-s3-mq="${o.k}" class="py-2 rounded-xl border-2 ${s3MiniQuiz === o.k ? (o.k === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                `).join('')}
+              </div>
+              ${s3MiniQuiz ? `<div class="font-bold ${s3MiniQuiz === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${s3MiniQuiz === 'ok' ? `⭕ 大正解！(+40 XP) ${E(M.frac(M.n(5), M.n(2)), M.op('×'), M.n(2), M.v('x'), M.op('='), M.n(5), M.v('x'))} で分母の 2 がきれいに約分され、定数 −10 は 0！` : `❌ 指数 2 を分子に掛けると ${E(M.frac(M.n(5), M.n(2)), M.op('×'), M.n(2), M.v('x'), M.op('='), M.n(5), M.v('x'))}、定数 −10 は 0 なので正解は ${E(M.n(5), M.v('x'))}！`}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 4｜活動4：式の見方を変える（積の形は展開してから微分＋数値反例実験）
+       ========================================================================= */
+    function renderStep4() {
+      const steps = [
+        { s: 1, title: '① 前の2つの括弧に「和と差の積」を使う！', expr: `${E(M.paren(M.n(2), M.v('x'), M.op('+'), M.n(3)), M.paren(M.n(2), M.v('x'), M.op('−'), M.n(3)), M.op('='), M.n(4), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(9))}` },
+        { s: 2, title: '② もう一度「和と差の積」でスッキリ展開！', expr: `${E(M.fn('f', M.v('x')), M.op('='), M.paren(M.n(4), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(9)), M.paren(M.n(4), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(9)), M.op('='), M.n(16), M.sup(M.v('x'), M.n(4)), M.op('−'), M.n(81))}` },
+        { s: 3, title: '③ 知っている多項式の形になったので一気に微分！', expr: `<strong>${E(M.fnP('f', M.v('x')), M.op('='), M.n(16), M.op('×'), M.n(4), M.sup(M.v('x'), M.n(3)), M.op('−'), M.n(0), M.op('='), M.n(64), M.sup(M.v('x'), M.n(3)))}</strong>` }
+      ];
+
+      const realSlope = 2 * s4TestX;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：例題のステップ展開 ＋ 普通の展開ミニ練習 -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                  <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">活動 4｜問題：複雑な積の形を「知っている形」に直して微分しよう！</span>
+                  <h2 class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
+                    例題：${E(M.fn('f', M.v('x')), M.op('='), M.paren(M.n(2), M.v('x'), M.op('+'), M.n(3)), M.paren(M.n(2), M.v('x'), M.op('−'), M.n(3)), M.paren(M.n(4), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(9)))}
+                  </h2>
+                </div>
+                <button type="button" data-action="s4-next" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow">
+                  ${s4Step >= 3 ? '🔄 最初から' : '次のステップへ &darr;'}
+                </button>
+              </div>
+
+              <div class="space-y-2.5 text-xs sm:text-sm">
+                ${steps.map(st => st.s <= s4Step ? `
+                  <div class="p-3.5 rounded-xl border-2 animate-pop ${st.s === 3 ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950'}">
+                    <div class="font-extrabold text-blue-700 dark:text-blue-300 text-xs">${st.title}</div>
+                    <div class="mt-1 font-bold">${st.expr}</div>
+                  </div>
+                ` : `
+                  <div data-s4-set="${st.s}" class="cursor-pointer p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-400 font-bold hover:border-blue-400">
+                    🔒 ${st.title}（タップで表示）
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 普通の展開のミニ練習 -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2.5 text-xs">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">✍️ ミニ練習：和と差の積じゃない普通の展開でもやってみよう！</div>
+              <p class="font-bold text-slate-800 dark:text-slate-100">
+                ${E(M.fn('f', M.v('x')), M.op('='), M.paren(M.v('x'), M.op('+'), M.n(2)), M.paren(M.v('x'), M.op('+'), M.n(3)))} を展開してから微分すると、${E(M.fnP('f', M.v('x')))} はどれ？
+              </p>
+              <div class="grid grid-cols-3 gap-2 font-extrabold">
+                ${[
+                  { k: 'ok', l: E(M.n(2), M.v('x'), M.op('+'), M.n(5)) },
+                  { k: 'w1', l: E(M.n(1)) },
+                  { k: 'w2', l: E(M.n(2), M.v('x'), M.op('+'), M.n(6)) }
+                ].map(o => `
+                  <button type="button" data-s4-mini="${o.k}" class="py-2 rounded-xl border-2 ${s4MiniAns === o.k ? (o.k === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                `).join('')}
+              </div>
+              ${s4MiniAns ? `<div class="font-bold animate-pop ${s4MiniAns === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${s4MiniAns === 'ok' ? `⭕ 大正解！(+40 XP) 展開すると ${E(M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(5), M.v('x'), M.op('+'), M.n(6))} ⇒ 微分して ${E(M.n(2), M.v('x'), M.op('+'), M.n(5))}！` : `❌ まず展開して ${E(M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(5), M.v('x'), M.op('+'), M.n(6))} にしてから微分しよう！正解は ${E(M.n(2), M.v('x'), M.op('+'), M.n(5))} です！`}</div>` : ''}
+            </div>
+          </div>
+
+          <!-- 右：リアルタイム数値反例シミュレーター -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border-2 border-rose-300 dark:border-rose-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="font-extrabold text-rose-700 dark:text-rose-300 text-sm">🧪 反例実験：なぜ「括弧ごとに微分して掛ける」はダメ？</div>
+            <p class="font-bold text-slate-700 dark:text-slate-200 leading-relaxed">
+              一番シンプルな積 <strong>${E(M.v('x'), M.op('×'), M.v('x'), M.op('='), M.sup(M.v('x'), M.n(2)))}</strong> で、好きな ${E(M.v('x'))} を入れて「誤答」と「本当の傾き」を比べてみよう！
+            </p>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="flex justify-between font-extrabold">
+                <span>🎛️ テストする地点 ${E(M.v('x'))} を選ぶ：</span>
+                <span class="text-rose-600 font-mono">x ＝ ${s4TestX}</span>
+              </div>
+              <input type="range" min="1" max="5" step="1" value="${s4TestX}" data-input="s4-tx" class="w-full cursor-pointer">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-center font-extrabold">
+              <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-400 space-y-1">
+                <div class="text-rose-700 dark:text-rose-300">❌ それぞれ微分して掛ける</div>
+                <div class="text-[11px]">${E(M.prime(M.paren(M.v('x'))), M.op('×'), M.prime(M.paren(M.v('x'))), M.op('='), M.n(1), M.op('×'), M.n(1))}</div>
+                <div class="text-2xl font-mono text-rose-600">1</div>
+                <div class="text-[10px] text-slate-500">x を変えてもずっと 1！</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-400 space-y-1">
+                <div class="text-emerald-700 dark:text-emerald-300">⭕ 本当の傾き (${E(M.n(2), M.v('x'))})</div>
+                <div class="text-[11px]">${E(M.n(2), M.op('×'), M.n(s4TestX))}</div>
+                <div class="text-2xl font-mono text-emerald-600">${realSlope}</div>
+                <div class="text-[10px] text-slate-500">x ＝ ${s4TestX} の本物の傾き！</div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-300 font-bold text-rose-900 dark:text-rose-200 leading-relaxed">
+              👉 ${E(M.n(1), M.op('≠'), M.n(realSlope))} で大ハズレ！だから積の形は必ず<strong>展開して足し算・引き算の形に直してから微分</strong>しよう！
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 5｜活動5：類似問題道場（全6問＋5タイプ無限ランダム類題モード）
+       ========================================================================= */
+    function generateRandomProblem() {
+      const types = ['const', 'quad', 'poly', 'frac', 'expand'];
+      const tp = types[Math.floor(Math.random() * types.length)];
+      if (tp === 'const') {
+        const k = [7, 12, -5, 100][Math.floor(Math.random() * 4)];
+        const ks = k < 0 ? [M.op('−'), M.n(Math.abs(k))] : [M.n(k)];
+        return {
+          tag: '🎲 ランダム類題（定数関数）',
+          exprHtml: E(M.fn('f', M.v('x')), M.op('='), ...ks),
+          choices: [
+            { k: 'ok', label: E(M.n(0)) },
+            { k: 'w1', label: E(...ks) },
+            { k: 'w2', label: E(M.n(1)) }
+          ].sort(() => Math.random() - 0.5),
+          explain: `定数 ${k} は入力 x が変わってもずっと同じ値（変化量 0）なので、微分すると <strong>0</strong>！`
+        };
+      } else if (tp === 'quad') {
+        const a = [3, 5, -2, -4][Math.floor(Math.random() * 4)];
+        const b = [4, -5, 7, -3][Math.floor(Math.random() * 4)];
+        const c = [2, -8, 9][Math.floor(Math.random() * 3)];
+        const aS = a < 0 ? [M.op('−'), M.n(Math.abs(a))] : [M.n(a)];
+        const bS = b < 0 ? [M.op('−'), M.n(Math.abs(b))] : [M.op('+'), M.n(b)];
+        const cS = c < 0 ? [M.op('−'), M.n(Math.abs(c))] : [M.op('+'), M.n(c)];
+        const da = a * 2;
+        const daS = da < 0 ? [M.op('−'), M.n(Math.abs(da))] : [M.n(da)];
+        return {
+          tag: '🎲 ランダム類題（2次多項式）',
+          exprHtml: E(M.fn('f', M.v('x')), M.op('='), ...aS, M.sup(M.v('x'), M.n(2)), ...bS, M.v('x'), ...cS),
+          choices: [
+            { k: 'ok', label: E(...daS, M.v('x'), ...bS) },
+            { k: 'w1', label: E(...daS, M.v('x'), ...bS, M.v('x')) },
+            { k: 'w2', label: E(...daS, M.v('x'), ...bS, ...cS) }
+          ].sort(() => Math.random() - 0.5),
+          explain: `2次項は ${E(...daS, M.v('x'))}、1次項は係数だけ残って ${E(...bS)}、定数項は 0 ⇒ <strong>${E(...daS, M.v('x'), ...bS)}</strong>！`
+        };
+      } else if (tp === 'poly') {
+        const a = [2, 3, -2, -3, 4][Math.floor(Math.random() * 5)];
+        const b = [2, 3, 5, -4, -5][Math.floor(Math.random() * 5)];
+        const c = [3, 7, -6, 11][Math.floor(Math.random() * 4)];
+        const aSign = a < 0 ? [M.op('−'), M.n(Math.abs(a))] : [M.n(a)];
+        const bSign = b < 0 ? [M.op('−'), M.n(Math.abs(b))] : [M.op('+'), M.n(b)];
+        const cSign = c < 0 ? [M.op('−'), M.n(Math.abs(c))] : [M.op('+'), M.n(c)];
+        const da = a * 3, db = b * 2;
+        const daS = da < 0 ? [M.op('−'), M.n(Math.abs(da))] : [M.n(da)];
+        const dbS = db < 0 ? [M.op('−'), M.n(Math.abs(db))] : [M.op('+'), M.n(db)];
+        return {
+          tag: '🎲 ランダム類題（3次多項式）',
+          exprHtml: E(M.fn('f', M.v('x')), M.op('='), ...aSign, M.sup(M.v('x'), M.n(3)), ...bSign, M.sup(M.v('x'), M.n(2)), ...cSign),
+          choices: [
+            { k: 'ok', label: E(...daS, M.sup(M.v('x'), M.n(2)), ...dbS, M.v('x')) },
+            { k: 'w1', label: E(...daS, M.sup(M.v('x'), M.n(2)), ...dbS, M.v('x'), ...cSign) },
+            { k: 'w2', label: E(...aSign, M.sup(M.v('x'), M.n(2)), ...bSign, M.v('x')) }
+          ].sort(() => Math.random() - 0.5),
+          explain: `各項を微分すると ${E(...daS, M.sup(M.v('x'), M.n(2)), ...dbS, M.v('x'))}（定数 ${c} の微分は 0）！`
+        };
+      } else if (tp === 'frac') {
+        const k = [3, 5, 7][Math.floor(Math.random() * 3)];
+        const m = [5, 7, 9][Math.floor(Math.random() * 3)];
+        return {
+          tag: '🎲 ランダム類題（分数係数）',
+          exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.frac(M.n(k), M.n(3)), M.sup(M.v('x'), M.n(3)), M.op('−'), M.frac(M.n(m), M.n(2)), M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(8)),
+          choices: [
+            { k: 'ok', label: E(M.n(k), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(m), M.v('x')) },
+            { k: 'w1', label: E(M.frac(M.n(k), M.n(3)), M.sup(M.v('x'), M.n(2)), M.op('−'), M.frac(M.n(m), M.n(2)), M.v('x')) },
+            { k: 'w2', label: E(M.n(k), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(m), M.v('x'), M.op('+'), M.n(8)) }
+          ].sort(() => Math.random() - 0.5),
+          explain: `分母の 3・2 と指数 3・2 がきれいに約分され、定数 8 は 0 ⇒ <strong>${E(M.n(k), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(m), M.v('x'))}</strong>！`
+        };
+      } else {
+        const k = [2, 3, 4, 6][Math.floor(Math.random() * 4)];
+        const k2 = k * k;
+        return {
+          tag: '🎲 ランダム類題（和と差の積を展開！）',
+          exprHtml: E(M.fn('f', M.v('x')), M.op('='), M.paren(M.v('x'), M.op('+'), M.n(k)), M.paren(M.v('x'), M.op('−'), M.n(k)), M.paren(M.sup(M.v('x'), M.n(2)), M.op('+'), M.n(k2))),
+          choices: [
+            { k: 'ok', label: E(M.n(4), M.sup(M.v('x'), M.n(3))) },
+            { k: 'w1', label: E(M.n(2), M.v('x')) },
+            { k: 'w2', label: E(M.n(4), M.sup(M.v('x'), M.n(3)), M.op('−'), M.n(k2 * k2)) }
+          ].sort(() => Math.random() - 0.5),
+          explain: `2回展開すると ${E(M.sup(M.v('x'), M.n(4)), M.op('−'), M.n(k2 * k2))}。定数の微分は 0 なので <strong>${E(M.n(4), M.sup(M.v('x'), M.n(3)))}</strong>！`
+        };
+      }
+    }
+
+    function renderStep5() {
+      const prob = DRILL_PROBLEMS.find(p => p.id === s5ProbId) || DRILL_PROBLEMS[0];
+      const picked = s5Picked[prob.id] || null;
+      const isOk = picked === 'ok';
+      const nextId = prob.id < 6 ? prob.id + 1 : 1;
+
+      if (s5Mode === 'rand' && !s5RandProb) s5RandProb = generateRandomProblem();
+
+      return `
+        <div class="space-y-4 animate-pop">
+          <!-- モード＆問題番号切替バー -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+              <button type="button" data-s5-mode="ws" class="px-3 py-1.5 rounded-xl border transition ${s5Mode === 'ws' ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">📝 演習 全6問（基本→応用）</button>
+              <button type="button" data-s5-mode="rand" class="px-3 py-1.5 rounded-xl border transition ${s5Mode === 'rand' ? 'bg-teal-600 border-teal-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">🎲 無限ランダム類題 (5タイプ)</button>
+            </div>
+            <div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+              ${s5Mode === 'ws'
+                ? `クリア済み：${clearedDrillIds.size} / 6問 ${clearedDrillIds.size === 6 ? '🏆 全問制覇！' : ''}`
+                : `🔥 ランダム連続正解：${s5RandStreak}問`}
+            </div>
+          </div>
+
+          ${s5Mode === 'ws' ? `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex flex-wrap gap-2 text-xs font-extrabold">
+                ${DRILL_PROBLEMS.map(p => {
+                  const isCur = p.id === prob.id;
+                  const isClr = clearedDrillIds.has(p.id);
+                  return `
+                    <button type="button" data-s5-prob="${p.id}" class="px-3 py-1.5 rounded-xl border-2 transition flex items-center gap-1 ${isCur ? 'border-blue-600 bg-blue-600 text-white shadow' : isClr ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                      <span>問${p.id}</span>
+                      ${p.priority ? `<span class="text-[9px] px-1 rounded ${isCur ? 'bg-amber-400 text-slate-950' : 'bg-blue-100 text-blue-700'}">優先</span>` : ''}
+                      ${isClr ? '<span>✅</span>' : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- 問題文＋項の分解ガイド -->
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">${prob.tag}</span>
+                  <button type="button" data-action="s5-toggle-hint" class="px-3 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+                    💡 ヒント${s5ShowHint ? 'を隠す' : 'を見る'}
+                  </button>
+                </div>
+                <div class="text-xs font-bold text-slate-500">問題：次の関数 ${E(M.fn('f', M.v('x')))} を微分して、導関数 ${E(M.fnP('f', M.v('x')))} を求めよ。</div>
+                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white py-1">${prob.exprHtml}</div>
+                <div class="text-xs font-bold text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200 dark:border-slate-800">🔍 見方のコツ：${prob.breakdown}</div>
+              </div>
+
+              ${s5ShowHint ? `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 text-xs font-bold text-amber-950 dark:text-amber-200 animate-pop">💡 ${prob.hint}</div>` : ''}
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm sm:text-base font-extrabold">
+                ${prob.choices.map((ch, idx) => {
+                  let cls = 'p-4 rounded-xl border-2 text-left transition flex items-center gap-3 ';
+                  if (!picked) {
+                    cls += 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 hover:border-blue-500';
+                  } else if (picked === ch.k) {
+                    cls += ch.k === 'ok'
+                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                      : 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-200';
+                  } else if (ch.k === 'ok') {
+                    cls += 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30';
+                  } else {
+                    cls += 'border-slate-200 dark:border-slate-800 opacity-50';
+                  }
+                  return `
+                    <button type="button" data-s5-pick="${ch.k}" class="${cls}">
+                      <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-xs font-mono text-slate-500 shrink-0">${idx + 1}</span>
+                      <span>${E(M.fnP('f', M.v('x')), M.op('='))} ${ch.label}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${picked ? `
+                <div class="p-4 rounded-2xl border-2 space-y-3 text-xs sm:text-sm animate-pop ${isOk ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30' : 'border-rose-400 bg-rose-50/50 dark:bg-rose-950/30'}">
+                  <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="font-extrabold ${isOk ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">
+                      ${isOk ? '⭕ 大正解！（+80 XP）' : '❌ 惜しい！どこで間違えたか診断を確認しよう'}
+                    </span>
+                    <button type="button" data-s5-prob="${nextId}" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow">
+                      ${prob.id < 6 ? `次の問題 (問${nextId}) へ →` : '問1 へ戻る'}
+                    </button>
+                  </div>
+                  ${!isOk && prob.diag[picked] ? `<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-400/50 text-xs font-bold text-rose-900 dark:text-rose-200">${prob.diag[picked]}</div>` : ''}
+                  <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold space-y-1 leading-relaxed">
+                    <div class="text-blue-700 dark:text-blue-300 font-extrabold">📖 丁寧な途中式解説</div>
+                    ${prob.steps.map(st => `<div>${st}</div>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 border-2 border-teal-400 dark:border-teal-700 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-200 text-xs font-extrabold">${s5RandProb.tag}</span>
+                <button type="button" data-action="s5-new-rand" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shadow">🎲 次のランダム問題へ</button>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center space-y-1">
+                <div class="text-xs font-bold text-slate-500">次の関数を微分して ${E(M.fnP('f', M.v('x')))} を求めよ</div>
+                <div class="text-xl font-extrabold">${s5RandProb.exprHtml}</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm font-extrabold">
+                ${s5RandProb.choices.map(ch => `
+                  <button type="button" data-s5-rpick="${ch.k}" class="p-3.5 rounded-xl border-2 transition ${s5RandPicked === ch.k ? (ch.k === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-teal-500'}">
+                    ${E(M.fnP('f', M.v('x')), M.op('='))} ${ch.label}
+                  </button>
+                `).join('')}
+              </div>
+              ${s5RandPicked ? `
+                <div class="p-3.5 rounded-xl border-2 text-xs font-bold leading-relaxed animate-pop flex items-center justify-between flex-wrap gap-2 ${s5RandPicked === 'ok' ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200' : 'border-rose-400 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200'}">
+                  <span>${s5RandPicked === 'ok' ? '⭕ 大正解！(+40 XP) ' : '💡 解説：'}${s5RandProb.explain}</span>
+                  <button type="button" data-action="s5-new-rand" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white font-extrabold">もう1問挑戦 →</button>
+                </div>
+              ` : ''}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 6｜★まとめ：理由を完成させる穴埋めチェック ＆ 復習ナビ
+       ========================================================================= */
+    function renderStep6() {
+      const clozes = [
+        {
+          k: 'c1', title: '① 定数の微分が 0 になる理由',
+          text: `入力 ${E(M.v('x'))} が変わっても値が変わらず、［ ？ ］が常に 0 だから。`,
+          opts: [{ v: 'ok', l: '変化量' }, { v: 'ng', l: 'グラフの高さ' }],
+          ans: `定数は「消えた」のではなく、入力が変わっても値が動かないので<strong>変化量が常に 0</strong> だから！`
+        },
+        {
+          k: 'c2', title: `② ${E(M.sup(M.v('x'), M.n(2)))} の微分が ${E(M.n(2), M.v('x'))} になる理由`,
+          text: `正方形の増加量 ${E(M.n(2), M.v('x'), M.v('h'), M.op('+'), M.sup(M.v('h'), M.n(2)))} を ${E(M.v('h'))} で割ると ${E(M.n(2), M.v('x'), M.op('+'), M.v('h'))} になり、${E(M.v('h'))} を［ ？ ］と ${E(M.n(2), M.v('x'))} に近づくから。`,
+          opts: [{ v: 'ok', l: '0 に限りなく近づける' }, { v: 'ng', l: '最初から 0 にして割る' }],
+          ans: `${E(M.v('h'), M.op('≠'), M.n(0))} で割って約分したあと、${E(M.v('h'), M.op('→'), M.n(0))} に<strong>限りなく近づける</strong>ことで端っこの ${E(M.v('h'))} が消えて ${E(M.n(2), M.v('x'))} になる！`
+        },
+        {
+          k: 'c3', title: '③ 複雑な式（積の形）を見たときの工夫',
+          text: `積の形は括弧ごとに微分して掛けられないため、先に［ ？ ］してから微分する。`,
+          opts: [{ v: 'ok', l: '展開して多項式に直す' }, { v: 'ng', l: 'そのまま掛けて微分する' }],
+          ans: `反例 ${E(M.v('x'), M.op('×'), M.v('x'))} で見たように括弧ごとの微分は誤り！必ず<strong>展開して足し算・引き算の形に直してから微分</strong>する！`
+        }
+      ];
+
+      const unCleared = DRILL_PROBLEMS.filter(p => !clearedDrillIds.has(p.id));
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="font-extrabold text-blue-600 dark:text-blue-400">★ 仕上げ：3つの「なぜ？」を自分の言葉で完成させよう！</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">空欄に入る正しい言葉を選んで理由を仕上げよう</h2>
+            </div>
+            ${clozes.map(cl => {
+              const picked = s6Cloze[cl.k];
+              return `
+                <div class="p-3.5 rounded-xl border-2 space-y-2 ${picked === 'ok' ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950'}">
+                  <div class="font-extrabold text-sm text-slate-900 dark:text-white">${cl.title}</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200">${cl.text}</div>
+                  <div class="grid grid-cols-2 gap-2 font-extrabold">
+                    ${cl.opts.map(o => `
+                      <button type="button" data-s6-cl="${cl.k}:${o.v}" class="py-2 px-2 rounded-xl border-2 transition ${picked === o.v ? (o.v === 'ok' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-rose-500 bg-rose-500 text-white') : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                    `).join('')}
+                  </div>
+                  ${picked ? `<div class="font-bold pt-1 ${picked === 'ok' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-700 dark:text-rose-300'}">${picked === 'ok' ? '⭕ 完璧！ ' : '💡 確認：'}${cl.ans}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">✅ 第1時 学習レコード ＆ セルフチェック</div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 font-bold">
+              <div>⭐ 獲得XP：<strong class="text-amber-600 dark:text-amber-400 text-sm">${xp} XP</strong></div>
+              <div>📝 演習クリア：<strong>${clearedDrillIds.size} / 6 問</strong></div>
+              ${unCleared.length > 0 ? `
+                <div class="pt-1 flex flex-wrap items-center gap-1.5">
+                  <span class="text-rose-600 dark:text-rose-400">未クリアを復習：</span>
+                  ${unCleared.map(u => `<button type="button" data-jump-drill="${u.id}" class="px-2 py-0.5 rounded bg-blue-600 text-white font-extrabold">問${u.id}</button>`).join('')}
+                </div>
+              ` : '<div class="text-emerald-600 dark:text-emerald-400 font-extrabold">🏆 全6問パーフェクト制覇！素晴らしい！</div>'}
+            </div>
+
+            <div class="space-y-2 font-bold">
+              ${[
+                { k: 'lim', l: '0 で割らずに 0 に近づける意味がわかる' },
+                { k: 'zero', l: '定数の微分が 0 になる理由を言える' },
+                { k: 'exp', l: '積の形を展開してから微分できた' }
+              ].map(ck => `
+                <button type="button" data-s6-chk="${ck.k}" class="w-full p-3 rounded-xl border-2 text-left flex items-center gap-2 transition ${s6Checks[ck.k] ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700'}">
+                  <span>${s6Checks[ck.k] ? '☑️' : '⬜'}</span>
+                  <span>${ck.l}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="p-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold leading-relaxed space-y-1 shadow">
+              <div class="font-extrabold text-sm">🎉 第1時 コンプリート！</div>
+              <div>公式を「発見した規則」として納得できたあなたは、もう微分計算で迷いません！次は「傾き」と「高さ」から隠された関数の正体を推理する第2時へ進めます！</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       一括イベント委譲（構文エラーゼロ・タッチ＆クリック完全対応）
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCheatModal();
+
+      document.addEventListener('click', (e) => {
+        // まとめカードモーダル
+        if (e.target.closest('#openCheatBtn')) {
+          document.getElementById('cheatModal').classList.remove('hidden');
+          return;
+        }
+        if (e.target.closest('#closeCheatBtn') || e.target.closest('#closeCheatBtn2') || e.target === document.getElementById('cheatModal')) {
+          document.getElementById('cheatModal').classList.add('hidden');
+          return;
+        }
+
+        // テーマ＆ステップ移動
+        const themeBtn = e.target.closest('[data-theme]');
+        if (themeBtn) { setTheme(themeBtn.dataset.theme); return; }
+        const stepBtn = e.target.closest('[data-step]');
+        if (stepBtn) { selectStep(parseInt(stepBtn.dataset.step, 10)); return; }
+        if (e.target.closest('#prevStepBtn')) { selectStep(currentStep - 1); return; }
+        if (e.target.closest('#nextStepBtn')) { selectStep(currentStep + 1); return; }
+
+        // STEP 0
+        const s0t = e.target.closest('[data-s0-t0]');
+        if (s0t) { s0T0 = parseFloat(s0t.dataset.s0T0); s0TryZero = false; renderCurrent(); return; }
+        const s0d = e.target.closest('[data-s0-delta]');
+        if (s0d) { s0DeltaIdx = parseInt(s0d.dataset.s0Delta, 10); s0TryZero = false; renderCurrent(); return; }
+        const s0q = e.target.closest('[data-s0-quiz]');
+        if (s0q) {
+          if (!s0QuizAns && s0q.dataset.s0Quiz === 'ok') awardXp(40);
+          s0QuizAns = s0q.dataset.s0Quiz;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 1
+        const s1f = e.target.closest('[data-s1-focus]');
+        if (s1f) { s1FocusX = parseInt(s1f.dataset.s1Focus, 10); renderCurrent(); return; }
+        const s1r = e.target.closest('[data-s1-row]');
+        if (s1r) { s1TableRev[s1r.dataset.s1Row] = true; renderCurrent(); return; }
+        const s1qd = e.target.closest('[data-s1-qdiff]');
+        if (s1qd) {
+          if (!s1QuizDiff && s1qd.dataset.s1Qdiff === '9') awardXp(30);
+          s1QuizDiff = s1qd.dataset.s1Qdiff;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 2
+        const s2t = e.target.closest('[data-s2-tab]');
+        if (s2t) { stopS2Anim(); s2Tab = s2t.dataset.s2Tab; renderCurrent(); return; }
+        const s2x = e.target.closest('[data-s2-x]');
+        if (s2x) { s2X = parseInt(s2x.dataset.s2X, 10); renderCurrent(); return; }
+        const s2h = e.target.closest('[data-s2-h]');
+        if (s2h) { stopS2Anim(); s2H = parseFloat(s2h.dataset.s2H); renderCurrent(); return; }
+        const s2sqq = e.target.closest('[data-s2-sqq]');
+        if (s2sqq) { s2SqQuiz = s2sqq.dataset.s2Sqq; renderCurrent(); return; }
+        const s2cx = e.target.closest('[data-s2-cx]');
+        if (s2cx) { s2CubeX = parseInt(s2cx.dataset.s2Cx, 10); renderCurrent(); return; }
+        const s2ch = e.target.closest('[data-s2-ch]');
+        if (s2ch) { s2CubeH = parseFloat(s2ch.dataset.s2Ch); renderCurrent(); return; }
+        const s2gn = e.target.closest('[data-s2-gn]');
+        if (s2gn) { s2GenN = parseInt(s2gn.dataset.s2Gn, 10); renderCurrent(); return; }
+        const s2q4 = e.target.closest('[data-s2-q4]');
+        if (s2q4) {
+          if (!s2Q4Ans && s2q4.dataset.s2Q4 === 'ok') awardXp(40);
+          s2Q4Ans = s2q4.dataset.s2Q4;
+          renderCurrent();
+          return;
+        }
+        const s2q5 = e.target.closest('[data-s2-q5]');
+        if (s2q5) {
+          if (!s2Q5Ans && s2q5.dataset.s2Q5 === 'ok') awardXp(40);
+          s2Q5Ans = s2q5.dataset.s2Q5;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 3
+        const s3tm = e.target.closest('[data-s3-term]');
+        if (s3tm) { const k = s3tm.dataset.s3Term; s3TermStep[k] = !s3TermStep[k]; renderCurrent(); return; }
+        const s3mq = e.target.closest('[data-s3-mq]');
+        if (s3mq) {
+          if (!s3MiniQuiz && s3mq.dataset.s3Mq === 'ok') awardXp(40);
+          s3MiniQuiz = s3mq.dataset.s3Mq;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 4
+        const s4s = e.target.closest('[data-s4-set]');
+        if (s4s) { s4Step = parseInt(s4s.dataset.s4Set, 10); renderCurrent(); return; }
+        const s4m = e.target.closest('[data-s4-mini]');
+        if (s4m) {
+          if (!s4MiniAns && s4m.dataset.s4Mini === 'ok') awardXp(40);
+          s4MiniAns = s4m.dataset.s4Mini;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 5
+        const s5m = e.target.closest('[data-s5-mode]');
+        if (s5m) {
+          s5Mode = s5m.dataset.s5Mode;
+          if (s5Mode === 'rand' && !s5RandProb) s5RandProb = generateRandomProblem();
+          renderCurrent();
+          return;
+        }
+        const s5p = e.target.closest('[data-s5-prob]');
+        if (s5p) { s5ProbId = parseInt(s5p.dataset.s5Prob, 10); s5ShowHint = false; renderCurrent(); return; }
+        const s5pk = e.target.closest('[data-s5-pick]');
+        if (s5pk) {
+          const k = s5pk.dataset.s5Pick;
+          if (k === 'ok' && !clearedDrillIds.has(s5ProbId)) {
+            clearedDrillIds.add(s5ProbId);
+            awardXp(80);
+          }
+          s5Picked[s5ProbId] = k;
+          renderCurrent();
+          return;
+        }
+        const s5rpk = e.target.closest('[data-s5-rpick]');
+        if (s5rpk) {
+          const k = s5rpk.dataset.s5Rpick;
+          if (!s5RandPicked) {
+            if (k === 'ok') { awardXp(40); s5RandStreak += 1; }
+            else { s5RandStreak = 0; }
+          }
+          s5RandPicked = k;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 6
+        const s6cl = e.target.closest('[data-s6-cl]');
+        if (s6cl) {
+          const [ck, val] = s6cl.dataset.s6Cl.split(':');
+          if (!s6Cloze[ck] && val === 'ok') awardXp(30);
+          s6Cloze[ck] = val;
+          renderCurrent();
+          return;
+        }
+        const s6ck = e.target.closest('[data-s6-chk]');
+        if (s6ck) { const k = s6ck.dataset.s6Chk; s6Checks[k] = !s6Checks[k]; renderCurrent(); return; }
+        const jumpDrill = e.target.closest('[data-jump-drill]');
+        if (jumpDrill) {
+          s5Mode = 'ws';
+          s5ProbId = parseInt(jumpDrill.dataset.jumpDrill, 10);
+          s5ShowHint = false;
+          selectStep(5);
+          return;
+        }
+
+        // 汎用アクション
+        const actBtn = e.target.closest('[data-action]');
+        if (actBtn) {
+          const act = actBtn.dataset.action;
+          if (act === 's0-try-zero') { s0TryZero = !s0TryZero; renderCurrent(); }
+          else if (act === 's1-rev-all') { s1TableRev = { f: true, g: true, q: true }; renderCurrent(); }
+          else if (act === 's2-animate-h') {
+            if (s2Animating) {
+              stopS2Anim();
+              renderCurrent();
+            } else {
+              const seq = [1, 0.5, 0.1, 0.01, 0.001];
+              let idx = 0;
+              s2Animating = true;
+              s2H = seq[0];
+              renderCurrent();
+              s2AnimTimer = setInterval(() => {
+                idx++;
+                if (idx >= seq.length) {
+                  stopS2Anim();
+                  renderCurrent();
+                  return;
+                }
+                s2H = seq[idx];
+                renderCurrent();
+              }, 850);
+            }
+          }
+          else if (act === 's3-ex2') { s3Ex2Rev = !s3Ex2Rev; renderCurrent(); }
+          else if (act === 's4-next') { s4Step = s4Step >= 3 ? 1 : s4Step + 1; renderCurrent(); }
+          else if (act === 's5-toggle-hint') { s5ShowHint = !s5ShowHint; renderCurrent(); }
+          else if (act === 's5-new-rand') { s5RandProb = generateRandomProblem(); s5RandPicked = null; renderCurrent(); }
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        const inp = e.target.dataset.input;
+        if (inp === 's3-c') { s3C = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 's3-a') { s3A = parseFloat(e.target.value); renderCurrent(); }
+        else if (inp === 's3-x0') { s3X0 = parseFloat(e.target.value); renderCurrent(); }
+        else if (inp === 's4-tx') { s4TestX = parseInt(e.target.value, 10); renderCurrent(); }
+      });
+
+      setTheme('light');
+      selectStep(0);
+    });
+  </script>
+</body>
+</html>

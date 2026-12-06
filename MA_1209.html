@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>円を発見し、図形を解く｜第1時 インタラクティブ探究・復習ラボ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Meiryo', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 標準 MathML 数式オブジェクトの美しい組版設定 */
+    math {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+      font-size: 1.08em;
+      vertical-align: middle;
+      margin: 0 0.08em;
+    }
+    math mfrac {
+      font-size: 1.02em;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes drawStroke {
+      from { stroke-dashoffset: 600; }
+      to { stroke-dashoffset: 0; }
+    }
+    .animate-draw {
+      stroke-dasharray: 600;
+      stroke-dashoffset: 0;
+      animation: drawStroke 0.7s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- トップヘッダー -->
+  <header class="bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 backdrop-blur px-4 py-3 shadow-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 flex items-center justify-center text-white font-serif font-extrabold text-xl shadow-md">
+          ◯
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+            円を発見し、図形を解く
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-700">数学A 第1時｜本質理解＆正答復習</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">中学の知識（円周角・二等辺三角形・長方形）から「隠れた円」を発見し、別の弦で角度を解き明かそう</p>
+        </div>
+      </div>
+
+      <!-- ステータス＆補助ツール -->
+      <div class="flex items-center flex-wrap gap-2">
+        <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
+          <span class="text-amber-600 dark:text-amber-400">⭐ <span id="xpDisplay" class="font-mono">0</span> XP</span>
+          <span class="text-slate-300 dark:text-slate-600">|</span>
+          <span class="text-emerald-600 dark:text-emerald-400">✅ 復習クリア: <span id="clearedDisplay" class="font-mono">0/6</span></span>
+        </div>
+
+        <button type="button" id="openSummaryBtn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          📖 円の発見ルール表
+        </button>
+
+        <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] font-bold">
+          <button type="button" id="themeLightBtn" data-theme="light" class="px-2 py-1 rounded-lg transition">☀️ ライト</button>
+          <button type="button" id="themeDarkBtn" data-theme="dark" class="px-2 py-1 rounded-lg transition">🌙 ダーク</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 6ステップ学習ナビゲーション -->
+  <nav class="bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5">
+    <div class="max-w-6xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <button type="button" data-step="1" id="nav-1" class="step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left">
+        <div class="text-[10px] opacity-80">導入・復習</div>
+        <div>① 円周角のなぜ</div>
+      </button>
+      <button type="button" data-step="2" id="nav-2" class="step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left">
+        <div class="text-[10px] opacity-80">活動 1</div>
+        <div>② 定理の逆と反例</div>
+      </button>
+      <button type="button" data-step="3" id="nav-3" class="step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left">
+        <div class="text-[10px] opacity-80">活動 2</div>
+        <div>③ 直角2つ→直径の円</div>
+      </button>
+      <button type="button" data-step="4" id="nav-4" class="step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left">
+        <div class="text-[10px] opacity-80">活動 3｜例題</div>
+        <div>④ 別の弦へ視点移動</div>
+      </button>
+      <button type="button" data-step="5" id="nav-5" class="step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left">
+        <div class="text-[10px] opacity-80">確認 ＆ 出口</div>
+        <div>⑤ 3ケース判定と整理</div>
+      </button>
+      <button type="button" data-step="6" id="nav-6" class="step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left">
+        <div class="text-[10px] opacity-80">正答の総復習</div>
+        <div>🏆 定着クイズ (全6問)</div>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 共通：思考の3ステップ常時ガイドバー -->
+  <div class="bg-white dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800 px-4 py-2">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center flex-wrap gap-1.5 font-extrabold">
+        <span class="text-slate-400">図形攻略の3手順：</span>
+        <span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">1. 角の両端（見ている弦）を囲む</span>
+        <span class="text-slate-400">&rarr;</span>
+        <span class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">2. 同じ側か・反対側か確認</span>
+        <span class="text-slate-400">&rarr;</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">3. 円を発見したら別の弦を見る！</span>
+      </div>
+      <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        🎯 目標：<span id="stepGoalSpan" class="text-blue-700 dark:text-blue-400"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4">
+    <div id="mainContent"></div>
+
+    <!-- 下部前後ナビゲーション -->
+    <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+      <button type="button" id="prevStepBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40">
+        &larr; 前のステップへ
+      </button>
+      <div class="text-xs font-bold text-slate-400" id="stepCounterFooter">Step 1 / 6</div>
+      <button type="button" id="nextStepBtn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md transition disabled:opacity-40">
+        次のステップへ &rarr;
+      </button>
+    </div>
+  </main>
+
+  <!-- 円の発見ルール早見表モーダル -->
+  <div id="summaryModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 max-w-3xl w-full rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📖 第1時まとめ｜4点が同一円周上にある判定ルール ＆ 角の読み方</h3>
+        <button type="button" id="closeSummaryBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <div id="summaryModalBody" class="space-y-3 text-xs sm:text-sm leading-relaxed"></div>
+      <div class="text-right pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" id="closeSummaryBtn2" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       標準 MathML 数式オブジェクトビルダー（素の / や √ は一切不使用）
+       ========================================================================= */
+    function escXml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const M = {
+      v(name) {
+        const s = String(name);
+        return s.length > 1
+          ? `<mrow>${s.split('').map(c => `<mi>${escXml(c)}</mi>`).join('')}</mrow>`
+          : `<mi>${escXml(s)}</mi>`;
+      },
+      n(val) { return `<mn>${escXml(String(val))}</mn>`; },
+      t(str) { return `<mi mathvariant="normal">${escXml(String(str))}</mi>`; },
+      op(sym) {
+        const map = { '-': '&minus;', '−': '&minus;', '×': '&times;', '÷': '&divide;', '≠': '&ne;', '⇒': '&rArr;', '<': '&lt;', '>': '&gt;' };
+        return `<mo>${map[sym] || escXml(sym)}</mo>`;
+      },
+      ang(name) { return `<mrow><mo>&ang;</mo>${M.v(name)}</mrow>`; },
+      tri(name) { return `<mrow><mo>&triangle;</mo>${M.v(name)}</mrow>`; },
+      frac(num, den) { return `<mfrac><mrow>${num}</mrow><mrow>${den}</mrow></mfrac>`; },
+      paren(...parts) { return `<mrow><mo>(</mo>${parts.join('')}<mo>)</mo></mrow>`; }
+    };
+
+    function E(...parts) {
+      return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow>${parts.join('')}</mrow></math>`;
+    }
+
+    // SVG 内に数式オブジェクト付きピルバッジを配置（線・文字の重なりを防止）
+    function svgBadge(x, y, w, h, html, bg, border, color, fontSize = 11.5) {
+      return `
+        <foreignObject x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w}" height="${h}">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+            <span style="padding:2px 7px;border-radius:7px;background:${bg};border:1.8px solid ${border};color:${color};font-weight:800;font-size:${fontSize}px;line-height:1.15;white-space:nowrap;box-shadow:0 1px 3px rgba(15,23,42,0.10);">
+              ${html}
+            </span>
+          </div>
+        </foreignObject>
+      `;
+    }
+
+    // SVG 扇形角度アーク描画ヘルパー
+    function svgAngleArc(V, P1, P2, r, fill, stroke) {
+      let a1 = Math.atan2(P1.y - V.y, P1.x - V.x);
+      let a2 = Math.atan2(P2.y - V.y, P2.x - V.x);
+      let df = a2 - a1;
+      while (df <= -Math.PI) df += 2 * Math.PI;
+      while (df > Math.PI) df -= 2 * Math.PI;
+      const sx = V.x + r * Math.cos(a1), sy = V.y + r * Math.sin(a1);
+      const ex = V.x + r * Math.cos(a1 + df), ey = V.y + r * Math.sin(a1 + df);
+      const sweep = df >= 0 ? 1 : 0;
+      const large = Math.abs(df) > Math.PI ? 1 : 0;
+      return `<path d="M ${V.x.toFixed(1)},${V.y.toFixed(1)} L ${sx.toFixed(1)},${sy.toFixed(1)} A ${r},${r} 0 ${large},${sweep} ${ex.toFixed(1)},${ey.toFixed(1)} Z" fill="${fill}" stroke="${stroke}" stroke-width="2" />`;
+    }
+
+    // SVG 直角マーク描画ヘルパー
+    function svgRightAngle(V, P1, P2, sz, col) {
+      const l1 = Math.hypot(P1.x - V.x, P1.y - V.y) || 1;
+      const l2 = Math.hypot(P2.x - V.x, P2.y - V.y) || 1;
+      const ux1 = ((P1.x - V.x) / l1) * sz, uy1 = ((P1.y - V.y) / l1) * sz;
+      const ux2 = ((P2.x - V.x) / l2) * sz, uy2 = ((P2.y - V.y) / l2) * sz;
+      return `<polyline points="${(V.x + ux1).toFixed(1)},${(V.y + uy1).toFixed(1)} ${(V.x + ux1 + ux2).toFixed(1)},${(V.y + uy1 + uy2).toFixed(1)} ${(V.x + ux2).toFixed(1)},${(V.y + uy2).toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" />`;
+    }
+
+    function normNum(str) {
+      return String(str || '').trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    }
+
+    /* =========================================================================
+       ステップ目標＆復習クイズ全6問データベース
+       ========================================================================= */
+    const STEP_GOALS = {
+      1: '同じ弧を見込む角を見分け、円周角＝中心角の半分になる理由を説明できる',
+      2: '円周角の定理の逆で「同じ側」が必要な理由を反例（両側60°）から納得できる',
+      3: '∠APB＝∠AQB＝90° のとき、円の定義（MA＝MB＝MP＝MQ）から同一円周上と説明できる',
+      4: '弦 AB で円を発見したあと、別の弦 PQ へ視点を移して未知の角を求められる',
+      5: '同じ側・反対側の3ケースを正確に判定し、「定理」と「逆」の違いを整理できる',
+      6: 'ワークシートの正答と発展類題（全6問）を根拠付きで完璧に解き切れる'
+    };
+
+    const REVIEW_QUIZZES = [
+      {
+        id: 'rq1',
+        tag: '復習①｜導入（円周角の基本）',
+        prompt: `円の中心 ${E(M.v('O'))} について、弧 ${E(M.v('AB'))} に対する中心角 ${E(M.ang('AOB'), M.op('='), M.n('124°'))} のとき、同じ弧に対する円周角 ${E(M.ang('APB'))} は何度か？`,
+        hint: `円周角は、対応する中心角のちょうど ${E(M.frac(M.n(1), M.n(2)))} 倍です！`,
+        figType: 'central124',
+        choices: [
+          { k: 'ok', label: '62°' },
+          { k: 'w1', label: '124°' },
+          { k: 'w2', label: '56°' },
+          { k: 'w3', label: '248°' }
+        ],
+        diag: {
+          w1: '【中心角とそのまま同じにしてしまったミス】円周角は中心角のちょうど半分になります！124° ÷ 2 を計算しよう。',
+          w2: '【180°から引いてしまったミス】180°から引くのは「反対側の弧の円周角」を求めるときです。中心角が 124° ならその半分の 62°！',
+          w3: '【2倍にしてしまったミス】中心角の方が円周角の 2 倍です。円周角を求めるときは半分（÷ 2）にします！'
+        },
+        explain: `${E(M.ang('APB'), M.op('='), M.frac(M.n(1), M.n(2)), M.ang('AOB'), M.op('='), M.n('124°'), M.op('÷'), M.n(2), M.op('='))} <strong>62°</strong>！ちなみに直径（中心角 180°）なら ${E(M.n('180°'), M.op('÷'), M.n(2), M.op('='))} <strong>90°</strong> です。`
+      },
+      {
+        id: 'rq2',
+        tag: '復習②｜活動1（反例の理由）',
+        prompt: `線分 ${E(M.v('AB'))} の<strong>反対側</strong>に2点 ${E(M.v('P'), M.op(','), M.v('Q'))} をとり、${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('60°'))} とした。4点を通る円は存在するか？`,
+        hint: `反対側にあるとき、同一円周上にあるための条件は「等角」ではなく「足して 180°（補角）」です！`,
+        figType: 'counter60',
+        choices: [
+          { k: 'ok', label: '存在しない（反対側で 60°＋60° ＝ 120° ≠ 180° だから）' },
+          { k: 'w1', label: '存在する（∠APB ＝ ∠AQB ＝ 60° で角が等しいから）' },
+          { k: 'w2', label: '存在する（正三角形が2つ合わさって対称だから）' },
+          { k: 'w3', label: '辺 AB の長さによって存在したりしなかったりする' }
+        ],
+        diag: {
+          w1: '【「同じ側」の条件見落とし！】円周角の定理の逆は「2点 P, Q が直線 AB の<strong>同じ側</strong>にある」ときだけ使えます！反対側なら和が 180° でないと円に乗りません。',
+          w2: '【見た目・対称性の罠！】ひし形のように対称でも、向かい合う角の和が 120° ≠ 180° なので1つの円には乗れません。',
+          w3: '【相似なので長さは無関係】図形を拡大縮小しても角度は変わらず、常に円は存在しません。'
+        },
+        explain: `もし4点が同一円周上にあると、反対側の角の和は必ず 180° になるはずですが、${E(M.n('60°'), M.op('+'), M.n('60°'), M.op('='), M.n('120°'), M.op('≠'), M.n('180°'))} で矛盾！だから円周角の定理の逆では<strong>「同じ側」</strong>という条件が必須です！`
+      },
+      {
+        id: 'rq3',
+        tag: '復習③｜活動3（例題・視点の切替）',
+        prompt: `凸四角形 ${E(M.v('APQB'))} で ${E(M.v('P'), M.op(','), M.v('Q'))} は ${E(M.v('AB'))} の同じ側にあり、${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('55°'))}、${E(M.ang('PAQ'), M.op('='), M.n('28°'))} のとき、${E(M.ang('PBQ'))} は何度か？`,
+        hint: `① 55°＝55°（弦 AB）で円を発見！ ② 求めたい角 ${E(M.ang('PBQ'))} の両端（P と Q）を丸で囲んで、同じ弦 PQ を見る角を探そう！`,
+        figType: 'shift28',
+        choices: [
+          { k: 'ok', label: '28°' },
+          { k: 'w1', label: '55°' },
+          { k: 'w2', label: '27°' },
+          { k: 'w3', label: '83°' }
+        ],
+        diag: {
+          w1: '【55° に引っ張られたミス！】55° は「弦 AB を使って円を発見する」ためだけの入場券です！求めたい ∠PBQ が見ているのは弦 AB ではなく<strong>弦 PQ</strong> だよ！',
+          w2: '【55° − 28° を計算してしまったミス】円を発見したあとは、同じ弦 PQ を見込む円周角 ∠PAQ ＝ 28° がそのまま移ります！',
+          w3: '【55° ＋ 28° を足してしまったミス】∠PBQ と ∠PAQ はどちらも両端が P と Q なので等しくなります！'
+        },
+        explain: `① 弦 ${E(M.v('AB'))} の同じ側で ${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('55°'))} より4点は同一円周上。② 視点を<strong>弦 ${E(M.v('PQ'))}</strong> へ移すと、${E(M.v('A'), M.op(','), M.v('B'))} は同じ側なので ${E(M.ang('PBQ'), M.op('='), M.ang('PAQ'), M.op('='))} <strong>28°</strong>！`
+      },
+      {
+        id: 'rq4',
+        tag: '復習④｜確認問題（反対側の補角）',
+        prompt: `線分 ${E(M.v('AB'))} の<strong>反対側</strong>にある2点 ${E(M.v('P'), M.op(','), M.v('Q'))} から見込む角が <strong>48° と 132°</strong> のとき、4点を通る円は存在するか？`,
+        hint: `反対側にある2つの角を足し算してみよう！いくつになる？`,
+        figType: 'opp132',
+        choices: [
+          { k: 'ok', label: '存在する（反対側で 48°＋132° ＝ 180° だから）' },
+          { k: 'w1', label: '存在しない（48° と 132° で角が等しくないから）' },
+          { k: 'w2', label: '存在しない（反対側だから逆の定理が使えない）' },
+          { k: 'w3', label: '90° のときしか存在しない' }
+        ],
+        diag: {
+          w1: '【同じ側ルールとの混同！】等角なのは「同じ側」のとき。P, Q が「反対側」にあるときは、残りの弧を分け合うため<strong>足して 180°（補角）</strong>なら同一円周上に乗ります！',
+          w2: '【反対側の判定条件を思い出そう！】反対側でも 48° ＋ 132° ＝ 180° を満たすため、4点は1つの円周上に乗ります！',
+          w3: '【直角は特別な1例】90°＋90°＝180° は補角の特別な場合。48°＋132°＝180° でも同じように円が存在します！'
+        },
+        explain: `反対側にある2つの角の和が ${E(M.n('48°'), M.op('+'), M.n('132°'), M.op('='), M.n('180°'))}（補角の関係）を満たすため、4点を通る円は<strong>存在する</strong>！これが第2時「円に内接する四角形」へとつながります！`
+      },
+      {
+        id: 'rq5',
+        tag: '発展復習⑤｜ダミー情報に惑わされない！',
+        prompt: `凸四角形 ${E(M.v('APQB'))} で ${E(M.v('P'), M.op(','), M.v('Q'))} は ${E(M.v('AB'))} の同じ側にあり、${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('63°'))}、${E(M.ang('PAB'), M.op('='), M.n('71°'))}、${E(M.ang('PAQ'), M.op('='), M.n('34°'))} のとき、${E(M.ang('PBQ'))} は何度か？`,
+        hint: `数字が3つもあって迷いそう？ でも「求めたい角 ${E(M.ang('PBQ'))} の両端（P, Q）」を囲めば、使う数字が一瞬で絞れます！`,
+        figType: 'dummy71',
+        choices: [
+          { k: 'ok', label: '34°' },
+          { k: 'w1', label: '37°' },
+          { k: 'w2', label: '63°' },
+          { k: 'w3', label: '71°' }
+        ],
+        diag: {
+          w1: '【71° − 34° を計算してしまったミス】37° は ∠QAB（弦 QB の円周角）です！今求めたい ∠PBQ が見ているのは弦 PQ なので、両端が P, Q の角 ∠PAQ ＝ 34° を使おう！',
+          w2: '【63° は円を発見するためのカギ】円を見つけたあとは弦 PQ に目を移そう！',
+          w3: '【71° はダミー情報！】∠PAB の両端は P と B なので、弦 PQ ではありません。両端の文字で正確に見分けよう！'
+        },
+        explain: `① 弦 ${E(M.v('AB'))} の同じ側で 63°＝63° より4点は同一円周上。② 求めたい ${E(M.ang('PBQ'))} の両端は <strong>P と Q</strong>！同じ両端を持つ ${E(M.ang('PAQ'), M.op('='), M.n('34°'))} と等しいので <strong>34°</strong>！（71°はダミー！）`
+      },
+      {
+        id: 'rq6',
+        tag: '発展復習⑥｜直角2つ → 別の弦へ視点移動！',
+        prompt: `線分 ${E(M.v('AB'))} の反対側に2点 ${E(M.v('P'), M.op(','), M.v('Q'))} があり、${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('90°'))} である。${E(M.ang('PAB'), M.op('='), M.n('38°'))} のとき、${E(M.ang('PQB'))} は何度か？`,
+        hint: `① 直角が2つ ⇒ 4点 A, P, B, Q は AB を直径とする同一円周上！ ② 求めたい ${E(M.ang('PQB'))} の両端（P と B）を囲んで、弦 PB を見よう！`,
+        figType: 'right38',
+        choices: [
+          { k: 'ok', label: '38°' },
+          { k: 'w1', label: '52°' },
+          { k: 'w2', label: '90°' },
+          { k: 'w3', label: '142°' }
+        ],
+        diag: {
+          w1: '【90° − 38° ＝ 52° は ∠PBA！】求めたいのは ∠PQB です。両端の P と B を見ている円周角は ∠PAB ＝ 38° なので、そのまま 38° になります！',
+          w2: '【∠AQB と混同】90° は ∠AQB 全体です。∠PQB はその一部で、弦 PB を見込む角です！',
+          w3: '【180° − 38° のミス】点 A と点 Q は弦 PB の「同じ側」にあるので、補角ではなく等しい（38°）になります！'
+        },
+        explain: `① ${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('90°'))} より4点は ${E(M.v('AB'))} を直径とする同一円周上！ ② <strong>弦 ${E(M.v('PB'))}</strong> に視点を移すと、${E(M.v('A'), M.op(','), M.v('Q'))} は弦 ${E(M.v('PB'))} の同じ側にあるので、${E(M.ang('PQB'), M.op('='), M.ang('PAB'), M.op('='))} <strong>38°</strong>！`
+      }
+    ];
+
+    /* =========================================================================
+       グローバル状態管理
+       ========================================================================= */
+    let currentStep = 1;
+    let xp = 0;
+    const clearedQuizIds = new Set();
+
+    // STEP 1（導入：動く円周角＆補助線PO証明）状態
+    let s1CentralDeg = 124; // 60°〜220°
+    let s1PosP = -102;      // Pの角度位置 (-135〜-45)
+    let s1ShowProof = false;
+    let s1ShowTargetArc = true;
+    let s1In1 = '';
+    let s1In2 = '';
+    let s1Checked = false;
+
+    // STEP 2（活動1：逆と反例）状態
+    let s2Mode = 'same'; // 'same'(同じ側55°), 'counter'(反対側60°反例), 'supp'(反対側60°と120°)
+    let s2ShowCircle = true;
+    let s2QuizAns = null;
+
+    // STEP 3（活動2：直角2つ→長方形の対角線→円の定義）状態
+    let s3VisualStage = 1; // 1:直角2つの図, 2:長方形の半分でMA=MB=MP, 3:4点とも等距離で円が出現!
+    let s3AngleP = -56;    // Pを半円上で動かす (-145〜-35)
+    let s3AngleQ = 68;     // Qを下側半円上で動かす (35〜145)
+    let s3QuizAns = null;
+
+    // STEP 4（活動3：例題・弦AB→弦PQへの視点移動）状態
+    let s4Stage = 1; // 1:問題図(円なし), 2:弦ABで円発見(点線), 3:弦PQへ視点移動(28°コピー!)
+    let s4Ans = null;
+
+    // STEP 5（確認問題①〜③ ＆ 出口課題）状態
+    let s5Pick = { 1: null, 2: null, 3: null }; // 'yes' or 'no'
+    let s5ExitCard = { dir: 'theorem' }; // 'theorem' vs 'converse' 対比タブ
+    let s5ExitQuiz = null;
+    let s5SelfChecks = { ends: false, side: false, shift: false };
+
+    // STEP 6（正答復習＆定着クイズ6問）状態
+    let s6Idx = 0;
+    let s6ShowHint = false;
+    let s6Picked = {}; // { rq1: 'ok', ... }
+
+    function awardXp(pts) {
+      xp += pts;
+      updateHeaderStats();
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('xpDisplay').textContent = xp;
+      document.getElementById('clearedDisplay').textContent = `${clearedQuizIds.size}/6`;
+    }
+
+    /* =========================================================================
+       テーマ・モーダル・ステップ制御
+       ========================================================================= */
+    function setTheme(mode) {
+      const root = document.documentElement;
+      if (mode === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+      const activeCls = 'px-2 py-1 rounded-lg transition bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm';
+      const inactiveCls = 'px-2 py-1 rounded-lg transition text-slate-600 dark:text-slate-400';
+      document.getElementById('themeLightBtn').className = mode === 'light' ? activeCls : inactiveCls;
+      document.getElementById('themeDarkBtn').className = mode === 'dark' ? activeCls : inactiveCls;
+      renderCurrent();
+    }
+
+    function selectStep(n) {
+      if (n < 1 || n > 6) return;
+      currentStep = n;
+      for (let i = 1; i <= 6; i++) {
+        const btn = document.getElementById(`nav-${i}`);
+        if (i === currentStep) {
+          btn.className = 'step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left bg-blue-600 text-white shadow-md';
+        } else {
+          btn.className = 'step-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition text-left bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50';
+        }
+      }
+      document.getElementById('stepGoalSpan').textContent = STEP_GOALS[currentStep];
+      document.getElementById('prevStepBtn').disabled = currentStep === 1;
+      document.getElementById('nextStepBtn').disabled = currentStep === 6;
+      document.getElementById('stepCounterFooter').textContent = `Step ${currentStep} / 6`;
+      renderCurrent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderSummaryModal() {
+      document.getElementById('summaryModalBody').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 space-y-1">
+          <div class="font-extrabold text-blue-800 dark:text-blue-200">🔍 迷わない！角の記号 ${E(M.ang('APB'))} の読み方</div>
+          <p class="font-bold">・真ん中の文字 <strong>P</strong> ＝ 目の位置（角の頂点）　／　両端の文字 <strong>A, B</strong> ＝ 見ているターゲット（弦・弧）！</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-bold">
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 space-y-1">
+            <div class="font-extrabold text-emerald-800 dark:text-emerald-200">① 同じ側で等角</div>
+            <div>P, Q が AB の<strong>同じ側</strong>にあり ${E(M.ang('APB'), M.op('='), M.ang('AQB'))} ⇒ 4点は同一円周上！（円周角の定理の逆）</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-1">
+            <div class="font-extrabold text-amber-800 dark:text-amber-200">② 直角が2つ</div>
+            <div>${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('90°'))} ⇒ 反対側でも AB を直径とする円周上！（${E(M.v('MA'), M.op('='), M.v('MB'), M.op('='), M.v('MP'), M.op('='), M.v('MQ'))}）</div>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-300 dark:border-indigo-700 space-y-1">
+            <div class="font-extrabold text-indigo-800 dark:text-indigo-200">③ 反対側で補角</div>
+            <div>P, Q が AB の<strong>反対側</strong>にあり ${E(M.ang('APB'), M.op('+'), M.ang('AQB'), M.op('='), M.n('180°'))} ⇒ 4点は同一円周上！</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700 font-bold text-rose-900 dark:text-rose-200">
+          ★ <strong>円を発見した後の最強ワザ：</strong>最初に円を見つけた「弦 AB」から、<strong>別の弦（弦 PQ や弦 PB）へ視点を切り替える</strong>と、新しい等しい角が手に入る！
+        </div>
+      `;
+    }
+
+    function renderCurrent() {
+      const el = document.getElementById('mainContent');
+      if (currentStep === 1) el.innerHTML = renderStep1();
+      else if (currentStep === 2) el.innerHTML = renderStep2();
+      else if (currentStep === 3) el.innerHTML = renderStep3();
+      else if (currentStep === 4) el.innerHTML = renderStep4();
+      else if (currentStep === 5) el.innerHTML = renderStep5();
+      else el.innerHTML = renderStep6();
+    }
+
+    /* =========================================================================
+       STEP 1｜導入：円周角の定理を「動かして」＆「二等辺三角形＋外角」で納得
+       ========================================================================= */
+    function renderStep1() {
+      const cx = 190, cy = 132, R = 92;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+
+      // 下側弧ABの中心角 s1CentralDeg（60°〜200°）を左右対称に配置（底中央は 90°）
+      const halfC = s1CentralDeg / 2;
+      const degB = 90 - halfC;
+      const degA = 90 + halfC;
+      const A = pt(degA), B = pt(degB), O = { x: cx, y: cy };
+      const P = pt(s1PosP);
+      const Q = pt(-142);
+      const D = pt(s1PosP + 180); // 補助線 PO の延長先 D
+      const inscDeg = s1CentralDeg / 2;
+      const largeArc = s1CentralDeg > 180 ? 1 : 0;
+
+      const ok1 = normNum(s1In1) === '62';
+      const ok2 = normNum(s1In2) === '90';
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：動く円周角＆証明補助線キャンバス -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">STEP 1｜導入・復習：円周角の定理の「なぜ？」</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">点 P を動かしても、同じ弧 AB を見込む角は変わらない！</h2>
+              </div>
+              <button type="button" data-action="s1-toggle-proof" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition ${s1ShowProof ? 'bg-amber-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">
+                ${s1ShowProof ? '✅ 補助線 PO（証明モード）ON' : '💡 なぜ半分？補助線 PO を引く！'}
+              </button>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 380 264" class="w-full h-auto max-h-[268px] select-none">
+                <!-- 円周 -->
+                <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#94a3b8" stroke-width="2" />
+                <!-- 見ている弧 AB をオレンジ太線で強調 -->
+                <path d="M ${B.x.toFixed(1)},${B.y.toFixed(1)} A ${R},${R} 0 ${largeArc},1 ${A.x.toFixed(1)},${A.y.toFixed(1)}" fill="none" stroke="#ea580c" stroke-width="5.5" />
+
+                <!-- 中心角 OA, OB -->
+                <line x1="${O.x}" y1="${O.y}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#dc2626" stroke-width="2.6" />
+                <line x1="${O.x}" y1="${O.y}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#dc2626" stroke-width="2.6" />
+                ${svgAngleArc(O, B, A, 22, 'rgba(220,38,38,0.20)', '#dc2626')}
+
+                <!-- 補助線 PO と延長線（証明モード時） -->
+                ${s1ShowProof ? `
+                  <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="#f59e0b" stroke-width="2.4" stroke-dasharray="5 4" class="animate-draw" />
+                  <!-- 半径マーク（OA=OP=OB） -->
+                  ${svgBadge((O.x + P.x) / 2 - 12, (O.y + P.y) / 2, 42, 20, '半径r', '#fffbeb', '#f59e0b', '#b45309', 9.5)}
+                  ${svgBadge((O.x + A.x) / 2 - 14, (O.y + A.y) / 2, 42, 20, '半径r', '#fef2f2', '#dc2626', '#dc2626', 9.5)}
+                  ${svgBadge((O.x + B.x) / 2 + 14, (O.y + B.y) / 2, 42, 20, '半径r', '#fef2f2', '#dc2626', '#dc2626', 9.5)}
+                ` : `
+                  <!-- もう1つの点 Q からの円周角 -->
+                  <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.4" />
+                  <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.4" />
+                  ${svgAngleArc(Q, A, B, 22, 'rgba(15,118,110,0.20)', '#0f766e')}
+                  <circle cx="${Q.x.toFixed(1)}" cy="${Q.y.toFixed(1)}" r="5" fill="#0f766e" stroke="#fff" stroke-width="1.8" />
+                  <text x="${(Q.x - 15).toFixed(1)}" y="${(Q.y - 6).toFixed(1)}" font-size="13.5" font-weight="900" fill="#0f766e">Q</text>
+                  ${svgBadge(58, 42, 102, 24, `∠AQB = ${inscDeg}°`, '#f0fdfa', '#0f766e', '#0f766e', 11)}
+                `}
+
+                <!-- 点 P からの円周角 -->
+                <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.8" />
+                <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.8" />
+                ${svgAngleArc(P, A, B, 24, 'rgba(37,99,235,0.22)', '#2563eb')}
+
+                <!-- 頂点 -->
+                <circle cx="${O.x}" cy="${O.y}" r="4.5" fill="#dc2626" />
+                <circle cx="${A.x.toFixed(1)}" cy="${A.y.toFixed(1)}" r="5.5" fill="#ea580c" stroke="#fff" stroke-width="1.8" />
+                <circle cx="${B.x.toFixed(1)}" cy="${B.y.toFixed(1)}" r="5.5" fill="#ea580c" stroke="#fff" stroke-width="1.8" />
+                <circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="6" fill="#2563eb" stroke="#fff" stroke-width="2" />
+
+                <!-- 頂点ラベル -->
+                <text x="${(A.x - 15).toFixed(1)}" y="${(A.y + 12).toFixed(1)}" font-size="14" font-weight="900" fill="#ea580c">A</text>
+                <text x="${(B.x + 12).toFixed(1)}" y="${(B.y + 12).toFixed(1)}" font-size="14" font-weight="900" fill="#ea580c">B</text>
+                <text x="${(P.x + Math.cos(toRad(s1PosP)) * 16).toFixed(1)}" y="${(P.y + Math.sin(toRad(s1PosP)) * 16 + 4).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="#2563eb">P</text>
+                <text x="${O.x + 14}" y="${O.y - 5}" font-size="13" font-weight="900" fill="#dc2626">O</text>
+
+                <!-- 角の大きさ表示バッジ（四隅にすっきり固定で重なりゼロ） -->
+                ${svgBadge(312, 34, 118, 26, `∠APB = ${inscDeg}°`, '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                ${svgBadge(312, 238, 122, 26, `中心角 = ${s1CentralDeg}°`, '#fef2f2', '#dc2626', '#dc2626', 11.5)}
+                ${svgBadge(110, 242, 166, 24, 'オレンジの弧 AB を見込む！', '#fff7ed', '#ea580c', '#c2410c', 10.5)}
+              </svg>
+            </div>
+
+            <!-- 操作スライダー＆プリセット -->
+            <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-3.5 space-y-2.5 text-xs">
+              <div>
+                <div class="flex items-center justify-between flex-wrap gap-1 mb-1 font-extrabold">
+                  <span class="text-rose-700 dark:text-rose-300">① 中心角 ${E(M.ang('AOB'))} を変える：${s1CentralDeg}°（円周角 ＝ ${inscDeg}°）</span>
+                  <div class="flex gap-1">
+                    <button type="button" data-s1-cent="124" class="px-2 py-0.5 rounded border ${s1CentralDeg === 124 ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">124° (確認①)</button>
+                    <button type="button" data-s1-cent="180" class="px-2 py-0.5 rounded border ${s1CentralDeg === 180 ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">180° (直径!)</button>
+                  </div>
+                </div>
+                <input type="range" min="60" max="200" step="2" value="${s1CentralDeg}" data-input="s1-cent" class="w-full cursor-pointer">
+              </div>
+              <div>
+                <label class="font-extrabold text-blue-700 dark:text-blue-300 block mb-1">② 点 P を円周上で左右に動かしてみよう（角の大きさが ${inscDeg}° で固定！）</label>
+                <input type="range" min="-130" max="-50" value="${s1PosP}" data-input="s1-posp" class="w-full cursor-pointer">
+              </div>
+            </div>
+
+            ${s1ShowProof ? `
+              <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-400 text-xs font-bold leading-relaxed text-amber-950 dark:text-amber-200 space-y-1 animate-pop">
+                <div>💡 <strong>なぜ必ず「中心角の半分」になるの？</strong></div>
+                <div>補助線 ${E(M.v('PO'))} を引くと、${E(M.v('OA'), M.op('='), M.v('OP'), M.op('='), M.v('OB'))}（すべて半径 ${E(M.v('r'))}）なので、左右に<strong>二等辺三角形が2つ</strong>できます！</div>
+                <div>左の底角を ${E(M.v('a'))}、右の底角を ${E(M.v('b'))} とすると、三角形の外角の性質より中心角は ${E(M.n(2), M.v('a'), M.op('+'), M.n(2), M.v('b'), M.op('='), M.n(2), M.paren(M.v('a'), M.op('+'), M.v('b')))}！だから円周角 ${E(M.v('a'), M.op('+'), M.v('b'))} はちょうど<strong>中心角の半分</strong>になります！</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 右：角の読み方マスター＆導入の正答確認 -->
+          <div class="lg:col-span-5 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">🔍 迷わない！角の読み方「両端を囲むワザ」</div>
+              <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-center space-y-2">
+                <div class="text-xl font-extrabold tracking-widest">
+                  ∠ <span class="px-2 py-0.5 rounded bg-orange-100 dark:bg-orange-950 border-2 border-orange-500 text-orange-700 dark:text-orange-300">A</span>
+                  <span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 border-2 border-blue-500 text-blue-700 dark:text-blue-300">P</span>
+                  <span class="px-2 py-0.5 rounded bg-orange-100 dark:bg-orange-950 border-2 border-orange-500 text-orange-700 dark:text-orange-300">B</span>
+                </div>
+                <div class="font-bold text-slate-700 dark:text-slate-200">
+                  ● 真ん中 <strong class="text-blue-600 dark:text-blue-400">P</strong> ＝ 目の位置（角の頂点）<br>
+                  ● 両端 <strong class="text-orange-600 dark:text-orange-400">A, B</strong> ＝ 見ているターゲット（弦・弧 AB）！
+                </div>
+              </div>
+            </div>
+
+            <!-- ワークシート導入の正答復習チェック -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-blue-700 dark:text-blue-300 text-sm">✍️ 導入の正答チェック（ワークシート確認①・②）</div>
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="font-bold">確認① 中心角が 124° なら円周角は？</label>
+                  <div class="flex items-center gap-1">
+                    <input type="text" data-input="s1-in1" value="${s1In1}" placeholder="?" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                    <span class="font-bold">°</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <label class="font-bold">確認② AB が直径（180°）なら円周角は？</label>
+                  <div class="flex items-center gap-1">
+                    <input type="text" data-input="s1-in2" value="${s1In2}" placeholder="?" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                    <span class="font-bold">°</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" data-action="s1-check" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow transition">
+                ✅ 答え合わせをする
+              </button>
+              ${s1Checked ? `
+                <div class="p-3 rounded-xl border-2 font-bold leading-relaxed animate-pop ${ok1 && ok2 ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200' : 'border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200'}">
+                  <div>① ${ok1 ? '⭕ 正解！' : '👉 正解は'} <strong>62°</strong>（${E(M.n('124°'), M.op('÷'), M.n(2), M.op('='), M.n('62°'))}）</div>
+                  <div>② ${ok2 ? '⭕ 正解！' : '👉 正解は'} <strong>90°</strong>（${E(M.n('180°'), M.op('÷'), M.n(2), M.op('='), M.n('90°'))}）</div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 2｜活動1：円周角の定理の「逆」と反例（なぜ「同じ側」が必要？）
+       ========================================================================= */
+    function renderStep2() {
+      const cx = 190, cy = 128, R = 82;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+
+      let figSvg = '';
+      let statusHtml = '';
+
+      if (s2Mode === 'same') {
+        // 同じ側で等角（55°＝55°）→ 4点がピタッと1つの円に乗る
+        const A = pt(145), B = pt(35), P = pt(-120), Q = pt(-48);
+        figSvg = `
+          ${s2ShowCircle ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#10b981" stroke-width="2.6" stroke-dasharray="6 4" class="animate-draw" />` : ''}
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="3.2" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.6" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.6" />
+          <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.6" />
+          <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.6" />
+          ${svgAngleArc(P, A, B, 20, 'rgba(37,99,235,0.22)', '#2563eb')}
+          ${svgAngleArc(Q, A, B, 20, 'rgba(15,118,110,0.22)', '#0f766e')}
+          ${[A, B, P, Q].map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#0f172a" stroke="#fff" stroke-width="1.6" />`).join('')}
+          <text x="${(A.x - 16).toFixed(1)}" y="${(A.y + 8).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${(B.x + 12).toFixed(1)}" y="${(B.y + 8).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          <text x="${(P.x - 14).toFixed(1)}" y="${(P.y - 6).toFixed(1)}" font-size="14" font-weight="900" fill="#2563eb">P</text>
+          <text x="${(Q.x + 12).toFixed(1)}" y="${(Q.y - 6).toFixed(1)}" font-size="14" font-weight="900" fill="#0f766e">Q</text>
+          ${svgBadge(P.x + 16, P.y - 24, 48, 22, '55°', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+          ${svgBadge(Q.x - 10, Q.y - 24, 48, 22, '55°', '#f0fdfa', '#0f766e', '#0f766e', 11)}
+          ${svgBadge(190, 240, 250, 26, s2ShowCircle ? '⭕ 4点がピタッと1つの円に乗る！' : '円を消した状態（55°＝55° だけ）', s2ShowCircle ? '#ecfdf5' : '#f1f5f9', s2ShowCircle ? '#10b981' : '#64748b', s2ShowCircle ? '#047857' : '#334155', 11)}
+        `;
+        statusHtml = `<strong>⭕ 成立（円周角の定理の逆）：</strong>P と Q が直線 AB の<strong>同じ側</strong>にあり ${E(M.ang('APB'), M.op('='), M.ang('AQB'))} なので、4点 A, B, P, Q を通る円が必ず存在します！`;
+      } else if (s2Mode === 'counter') {
+        // 反例：ABの両側に正三角形（頂角 60° と 60°）→ A,B,Pを通る円を描くと、Qが外へ大きく飛び出す！
+        // 3点 A, B, P の外接円：中心(190, 94), 半径 R=64。A=(190-55.4, 94+32), B=(190+55.4, 94+32), P=(190, 94-64) [正三角形!]
+        // 反対側の正三角形の頂点 Q = (190, 94+32 + 96) = (190, 222) → 円の下端 (190, 158) から大きく飛び出す!!
+        const ocx = 190, ocy = 96, oR = 62;
+        const halfAB = oR * Math.sqrt(3) / 2; // 53.7
+        const yAB = ocy + oR / 2; // 127
+        const A = { x: ocx - halfAB, y: yAB };
+        const B = { x: ocx + halfAB, y: yAB };
+        const P = { x: ocx, y: ocy - oR }; // (190, 34)
+        const Q = { x: ocx, y: yAB + oR * 1.5 }; // (190, 220) ← 円の底(158)から大きく外れる！
+
+        figSvg = `
+          ${s2ShowCircle ? `<circle cx="${ocx}" cy="${ocy}" r="${oR}" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="6 4" class="animate-draw" />` : ''}
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="3" />
+          <line x1="${P.x}" y1="${P.y}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.5" />
+          <line x1="${P.x}" y1="${P.y}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.5" />
+          <line x1="${Q.x}" y1="${Q.y}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#e11d48" stroke-width="2.5" />
+          <line x1="${Q.x}" y1="${Q.y}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#e11d48" stroke-width="2.5" />
+          ${svgAngleArc(P, A, B, 20, 'rgba(37,99,235,0.22)', '#2563eb')}
+          ${svgAngleArc(Q, A, B, 20, 'rgba(225,29,72,0.22)', '#e11d48')}
+          ${[A, B, P].map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.8" fill="#0f172a" stroke="#fff" stroke-width="1.5" />`).join('')}
+          <circle cx="${Q.x}" cy="${Q.y}" r="6" fill="#e11d48" stroke="#fff" stroke-width="2" />
+          <text x="${(A.x - 16).toFixed(1)}" y="${(A.y + 5).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${(B.x + 12).toFixed(1)}" y="${(B.y + 5).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          <text x="${P.x}" y="${P.y - 10}" text-anchor="middle" font-size="14" font-weight="900" fill="#2563eb">P (60°)</text>
+          <text x="${Q.x}" y="${Q.y + 18}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#e11d48">Q (60°)</text>
+          ${s2ShowCircle ? svgBadge(300, 194, 146, 36, '❌ Q が円の外に<br/>大きく飛び出す！', '#fff1f2', '#e11d48', '#be123c', 10.5) : ''}
+          ${svgBadge(68, 56, 118, 24, 'A,B,P を通る円', '#fff1f2', '#f43f5e', '#be123c', 10.5)}
+        `;
+        statusHtml = `<strong>❌ 反例（同一円周上にない！）：</strong>${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('60°'))} と角が等しくても、<strong>反対側</strong>にあると点 Q は A, B, P を通る円の外側に飛び出してしまいます（${E(M.n('60°'), M.op('+'), M.n('60°'), M.op('='), M.n('120°'), M.op('≠'), M.n('180°'))}）！`;
+      } else {
+        // 反対側で補角（60° と 120°）→ 1つの円に乗る！
+        const ocx = 190, ocy = 126, oR = 80;
+        const halfAB = oR * Math.sqrt(3) / 2; // 69.3
+        const yAB = ocy + oR / 2; // 166
+        const A = { x: ocx - halfAB, y: yAB };
+        const B = { x: ocx + halfAB, y: yAB };
+        const P = { x: ocx, y: ocy - oR }; // 上端 (60°)
+        const Q = { x: ocx, y: ocy + oR }; // 下端 (120°!)
+
+        figSvg = `
+          ${s2ShowCircle ? `<circle cx="${ocx}" cy="${ocy}" r="${oR}" fill="none" stroke="#10b981" stroke-width="2.6" stroke-dasharray="6 4" class="animate-draw" />` : ''}
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="3" />
+          <line x1="${P.x}" y1="${P.y}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.5" />
+          <line x1="${P.x}" y1="${P.y}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.5" />
+          <line x1="${Q.x}" y1="${Q.y}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.5" />
+          <line x1="${Q.x}" y1="${Q.y}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.5" />
+          ${svgAngleArc(P, A, B, 20, 'rgba(37,99,235,0.22)', '#2563eb')}
+          ${svgAngleArc(Q, A, B, 22, 'rgba(234,88,12,0.22)', '#ea580c')}
+          ${[A, B, P, Q].map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#0f172a" stroke="#fff" stroke-width="1.6" />`).join('')}
+          <text x="${(A.x - 16).toFixed(1)}" y="${(A.y + 5).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${(B.x + 12).toFixed(1)}" y="${(B.y + 5).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          <text x="${P.x}" y="${P.y - 10}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#2563eb">P (60°)</text>
+          <text x="${Q.x}" y="${Q.y + 18}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ea580c">Q (120°)</text>
+          ${svgBadge(190, 244, 248, 24, '⭕ 60° ＋ 120° ＝ 180° ⇒ 円に乗る！', '#ecfdf5', '#10b981', '#047857', 11)}
+        `;
+        statusHtml = `<strong>⭕ 反対側で成立する条件（補角）：</strong>点 Q を円周上まで引き戻すと、角は 60° ではなく <strong>120°</strong> に広がります！反対側のときは「足して 180°」が円に乗る条件です！`;
+      }
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">STEP 2｜活動1：円周角の定理の「逆」と反例</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">「角が等しいだけ」で本当に円を描いていいの？</h2>
+              </div>
+              <button type="button" data-action="s2-toggle-circle" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${s2ShowCircle ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">
+                ${s2ShowCircle ? '◯ 検証の円を表示中' : '🙈 円を隠した状態'}
+              </button>
+            </div>
+
+            <!-- 3ケース切替ボタン -->
+            <div class="grid grid-cols-3 gap-2 text-xs font-extrabold">
+              <button type="button" data-s2-mode="same" class="py-2 px-2 rounded-xl border-2 transition ${s2Mode === 'same' ? 'border-emerald-500 bg-emerald-500 text-white shadow' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">① 同じ側 (55°=55°)</button>
+              <button type="button" data-s2-mode="counter" class="py-2 px-2 rounded-xl border-2 transition ${s2Mode === 'counter' ? 'border-rose-500 bg-rose-500 text-white shadow' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">② 反例:反対側 (60°=60°)</button>
+              <button type="button" data-s2-mode="supp" class="py-2 px-2 rounded-xl border-2 transition ${s2Mode === 'supp' ? 'border-blue-500 bg-blue-500 text-white shadow' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">③ 反対側 (60°+120°)</button>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 380 264" class="w-full h-auto max-h-[268px] select-none">
+                ${figSvg}
+              </svg>
+            </div>
+
+            <div class="p-3.5 rounded-xl border text-xs font-bold leading-relaxed ${s2Mode === 'counter' ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 text-rose-900 dark:text-rose-200' : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-900 dark:text-emerald-200'}">
+              ${statusHtml}
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border-2 border-blue-300 dark:border-blue-700 rounded-2xl p-5 shadow-sm space-y-2.5">
+              <div class="font-extrabold text-blue-700 dark:text-blue-300 text-sm">📌 円周角の定理の逆（ワークシート活動1 ①）</div>
+              <p class="font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+                相異なる4点 ${E(M.v('A'), M.op(','), M.v('B'), M.op(','), M.v('P'), M.op(','), M.v('Q'))} について、<br>
+                ${E(M.v('P'))} と ${E(M.v('Q'))} が直線 ${E(M.v('AB'))} の <span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-extrabold">同じ側</span> にあり、${E(M.ang('APB'), M.op('='), M.ang('AQB'))} ならば、4点は <span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-extrabold">同一円周上</span> にある！
+              </p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-rose-600 dark:text-rose-400 text-sm">❓ 理解チェック（よくある誤答防止）</div>
+              <p class="font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+                図の中に「等しい角度が2つ」見つかったとき、円周角の定理の逆を使う前に<strong>絶対に確認すべき2つのチェック項目</strong>はどれ？
+              </p>
+              <div class="space-y-2 font-bold">
+                <button type="button" data-s2-quiz="ok" class="w-full p-3 rounded-xl border-2 text-left transition ${s2QuizAns === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 hover:border-blue-400'}">
+                  A. 「同じ両端（弦 AB）を見ているか」と「2頂点が直線 AB の同じ側にあるか」
+                </button>
+                <button type="button" data-s2-quiz="ng" class="w-full p-3 rounded-xl border-2 text-left transition ${s2QuizAns === 'ng' ? 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-200' : 'border-slate-200 dark:border-slate-700 hover:border-blue-400'}">
+                  B. 「角度が 60° 以下か」と「辺 AB が水平か」
+                </button>
+              </div>
+              ${s2QuizAns ? `
+                <div class="p-3 rounded-xl font-bold leading-relaxed ${s2QuizAns === 'ok' ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-400 text-rose-900 dark:text-rose-200'}">
+                  ${s2QuizAns === 'ok'
+                    ? '⭕ <strong>大正解！</strong>「①同じ両端（弦）」「②同じ側」の2つがそろって初めて『同一円周上』と言えます！'
+                    : '❌ 角度の大きさや水平かどうかは関係ありません！正解は A「同じ両端（弦）を見ているか」と「同じ側にあるか」です！'}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 3｜活動2：直角2つ→直径の円（長方形の対角線＋円の定義で一発納得！）
+       ========================================================================= */
+    function renderStep3() {
+      const cx = 190, cy = 132, R = 86;
+      const toRad = d => (d * Math.PI) / 180;
+      const A = { x: cx - R, y: cy };
+      const B = { x: cx + R, y: cy };
+      const Mpt = { x: cx, y: cy };
+      const P = { x: cx + R * Math.cos(toRad(s3AngleP)), y: cy + R * Math.sin(toRad(s3AngleP)) };
+      const Q = { x: cx + R * Math.cos(toRad(s3AngleQ)), y: cy + R * Math.sin(toRad(s3AngleQ)) };
+      // Pの点対称点 P'（長方形 APBP' を作るための4つ目の頂点）
+      const P2 = { x: 2 * cx - P.x, y: 2 * cy - P.y };
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3 space-y-2">
+              <div>
+                <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">STEP 3｜活動2：直角は円の手がかり</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">なぜ「90° が2つ」なら反対側でも1つの円に乗るの？</h2>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-xs font-extrabold">
+                <button type="button" data-s3-stage="1" class="py-1.5 px-2 rounded-xl border transition ${s3VisualStage === 1 ? 'bg-slate-800 border-slate-800 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">① 元の図 (90°×2)</button>
+                <button type="button" data-s3-stage="2" class="py-1.5 px-2 rounded-xl border transition ${s3VisualStage === 2 ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">② 長方形の半分で見る</button>
+                <button type="button" data-s3-stage="3" class="py-1.5 px-2 rounded-xl border transition ${s3VisualStage === 3 ? 'bg-emerald-600 border-emerald-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">③ 等距離⇒円が出現!</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 380 264" class="w-full h-auto max-h-[268px] select-none">
+                <!-- Stage 3: Mを中心・ABを直径とする円が出現！ -->
+                ${s3VisualStage === 3 ? `
+                  <circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(16,185,129,0.06)" stroke="#0f766e" stroke-width="2.8" stroke-dasharray="6 4" class="animate-draw" />
+                ` : ''}
+
+                <!-- Stage 2: 長方形 APBP' の点線補助（MA = MB = MP が一目でわかる！） -->
+                ${s3VisualStage === 2 ? `
+                  <polygon points="${A.x},${A.y} ${P.x.toFixed(1)},${P.y.toFixed(1)} ${B.x},${B.y} ${P2.x.toFixed(1)},${P2.y.toFixed(1)}" fill="rgba(59,130,246,0.10)" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5 4" class="animate-draw" />
+                  <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${P2.x.toFixed(1)}" y2="${P2.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.4" stroke-dasharray="5 3" />
+                  ${svgBadge(98, 224, 176, 24, '長方形の対角線は中点Mで二等分！', '#eff6ff', '#2563eb', '#1d4ed8', 10)}
+                ` : ''}
+
+                <!-- 基本の2つの直角三角形 -->
+                <line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="3.2" />
+                <line x1="${A.x}" y1="${A.y}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.6" />
+                <line x1="${B.x}" y1="${B.y}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.6" />
+
+                ${s3VisualStage !== 2 ? `
+                  <line x1="${A.x}" y1="${A.y}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.6" />
+                  <line x1="${B.x}" y1="${B.y}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.6" />
+                  ${svgRightAngle(Q, A, B, 11, '#dc2626')}
+                ` : ''}
+                ${svgRightAngle(P, A, B, 11, '#dc2626')}
+
+                <!-- Stage 3: 等距離の4本の半径 MA, MB, MP, MQ をオレンジ強調！ -->
+                ${s3VisualStage === 3 ? `
+                  <line x1="${Mpt.x}" y1="${Mpt.y}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.8" class="animate-draw" />
+                  <line x1="${Mpt.x}" y1="${Mpt.y}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.8" class="animate-draw" />
+                  <line x1="${Mpt.x}" y1="${Mpt.y}" x2="${A.x}" y2="${A.y}" stroke="#ea580c" stroke-width="2.8" />
+                  <line x1="${Mpt.x}" y1="${Mpt.y}" x2="${B.x}" y2="${B.y}" stroke="#ea580c" stroke-width="2.8" />
+                ` : ''}
+
+                <!-- 頂点と中点 M -->
+                <circle cx="${A.x}" cy="${A.y}" r="5" fill="#0f172a" stroke="#fff" stroke-width="1.6" />
+                <circle cx="${B.x}" cy="${B.y}" r="5" fill="#0f172a" stroke="#fff" stroke-width="1.6" />
+                <circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="1.8" />
+                ${s3VisualStage !== 2 ? `<circle cx="${Q.x.toFixed(1)}" cy="${Q.y.toFixed(1)}" r="5.5" fill="#0f766e" stroke="#fff" stroke-width="1.8" />` : ''}
+                ${s3VisualStage >= 2 ? `<circle cx="${Mpt.x}" cy="${Mpt.y}" r="5.5" fill="#ea580c" stroke="#fff" stroke-width="1.8" /><text x="${Mpt.x - 14}" y="${Mpt.y - 8}" font-size="13.5" font-weight="900" fill="#ea580c">M</text>` : ''}
+
+                <!-- 頂点名 -->
+                <text x="${A.x - 16}" y="${A.y + 5}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+                <text x="${B.x + 12}" y="${B.y + 5}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${(P.x + Math.cos(toRad(s3AngleP)) * 18).toFixed(1)}" y="${(P.y + Math.sin(toRad(s3AngleP)) * 16 + 4).toFixed(1)}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#2563eb">P (90°)</text>
+                ${s3VisualStage !== 2 ? `<text x="${(Q.x + Math.cos(toRad(s3AngleQ)) * 18).toFixed(1)}" y="${(Q.y + Math.sin(toRad(s3AngleQ)) * 16 + 5).toFixed(1)}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0f766e">Q (90°)</text>` : ''}
+
+                ${s3VisualStage === 3 ? svgBadge(190, 246, 250, 24, `⭕ MA = MB = MP = MQ（円の定義！）`, '#fff7ed', '#ea580c', '#c2410c', 11) : ''}
+              </svg>
+            </div>
+
+            <!-- P と Q を動かすスライダー -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 rounded-xl p-3 text-xs">
+              <div>
+                <label class="font-extrabold text-blue-700 dark:text-blue-300 block mb-1">🎛️ 点 P を動かす（常に ∠APB ＝ 90°）</label>
+                <input type="range" min="-140" max="-40" value="${s3AngleP}" data-input="s3-p" class="w-full cursor-pointer">
+              </div>
+              <div>
+                <label class="font-extrabold text-teal-700 dark:text-teal-300 block mb-1">🎛️ 点 Q を動かす（常に ∠AQB ＝ 90°）</label>
+                <input type="range" min="40" max="140" value="${s3AngleQ}" data-input="s3-q" class="w-full cursor-pointer">
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 leading-relaxed">
+              <div class="font-extrabold text-teal-700 dark:text-teal-300 text-sm">📐 ワークシート活動2｜模範説明（円の定義に戻る！）</div>
+              <div class="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 font-bold space-y-1.5">
+                <div>① 斜辺 ${E(M.v('AB'))} の中点を ${E(M.v('M'))} とする。</div>
+                <div>② 直角三角形を2つ合わせて長方形を作ると、対角線は長さが等しく中点で交わるため、<strong>${E(M.v('MA'), M.op('='), M.v('MB'), M.op('='), M.v('MP'))}</strong>！</div>
+                <div>③ 反対側の直角三角形 ${E(M.tri('ABQ'))} でも同じく <strong>${E(M.v('MQ'), M.op('='), M.v('MA'), M.op('='), M.v('MB'))}</strong>！</div>
+                <div class="text-teal-800 dark:text-teal-200 pt-1">④ よって <strong>${E(M.v('MA'), M.op('='), M.v('MB'), M.op('='), M.v('MP'), M.op('='), M.v('MQ'))}</strong> となり、円の定義より4点は <strong>M を中心・AB を直径とする同一円周上にある</strong>！</div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-amber-600 dark:text-amber-400 text-sm">⚡ 別視点でも確認しよう！</div>
+              <p class="font-bold text-slate-800 dark:text-slate-100">反対側にある ${E(M.ang('APB'), M.op('='), M.n('90°'))} と ${E(M.ang('AQB'), M.op('='), M.n('90°'))} は、STEP 2 で学んだ「反対側のルール」とも一致する？</p>
+              <div class="grid grid-cols-2 gap-2 font-extrabold">
+                <button type="button" data-s3-quiz="ok" class="py-2 rounded-xl border-2 ${s3QuizAns === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700'}">⭕ 90°＋90°＝180° で一致！</button>
+                <button type="button" data-s3-quiz="ng" class="py-2 rounded-xl border-2 ${s3QuizAns === 'ng' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'border-slate-200 dark:border-slate-700'}">❌ 別のルールで無関係</button>
+              </div>
+              ${s3QuizAns ? `<div class="font-bold ${s3QuizAns === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${s3QuizAns === 'ok' ? '⭕ その通り！直角2つは「反対側の和が 180°」のちょうど一番美しい特別なケースでもあるんだ！' : '💡 90° ＋ 90° を足すとぴったり 180°！円の定義からも、補角のルールからも完全に同じ結論になるよ！'}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 4｜活動3：円を発見した後に「別の弦」を見る（本時のクライマックス例題）
+       ========================================================================= */
+    function renderStep4() {
+      const cx = 190, cy = 132, R = 86;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+      const A = pt(145), B = pt(35), P = pt(-122), Q = pt(-48);
+
+      const showCircle = s4Stage >= 2;
+      const focusPQ = s4Stage === 3;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3 space-y-2">
+              <div>
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">STEP 4｜活動3 例題：本時のクライマックス！</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">弦 AB で円を見つけたら、視点を「別の弦 PQ」へ切り替えよう！</h2>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-xs font-extrabold">
+                <button type="button" data-s4-stage="1" class="py-1.5 px-2 rounded-xl border transition ${s4Stage === 1 ? 'bg-slate-800 border-slate-800 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">① 問題図 (円なし)</button>
+                <button type="button" data-s4-stage="2" class="py-1.5 px-2 rounded-xl border transition ${s4Stage === 2 ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">② 弦ABで円発見!</button>
+                <button type="button" data-s4-stage="3" class="py-1.5 px-2 rounded-xl border transition ${s4Stage === 3 ? 'bg-orange-500 border-orange-500 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">③ 弦PQへ視点切替!</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 380 264" class="w-full h-auto max-h-[268px] select-none">
+                ${showCircle ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(16,185,129,0.05)" stroke="#0f766e" stroke-width="2.6" stroke-dasharray="6 4" class="animate-draw" />` : ''}
+
+                <!-- 四角形の外枠と対角線 -->
+                <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="${focusPQ ? '#ea580c' : '#475569'}" stroke-width="${focusPQ ? 3 : 2.2}" />
+                <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="${focusPQ ? '#ea580c' : '#475569'}" stroke-width="${focusPQ ? 3 : 2.2}" />
+                <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="${focusPQ ? '#ea580c' : '#475569'}" stroke-width="${focusPQ ? 5 : 2.2}" />
+                <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="${s4Stage <= 2 ? '#2563eb' : '#94a3b8'}" stroke-width="${s4Stage <= 2 ? 4.5 : 2}" />
+                <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="${focusPQ ? '#ea580c' : '#2563eb'}" stroke-width="${focusPQ ? 3 : 2.4}" opacity="${focusPQ ? 1 : 0.85}" />
+                <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="${focusPQ ? '#ea580c' : '#2563eb'}" stroke-width="${focusPQ ? 3 : 2.4}" opacity="${focusPQ ? 1 : 0.85}" />
+
+                <!-- 55° の2角（Stage 3 では薄くしてPQに集中させる！） -->
+                <g opacity="${focusPQ ? 0.25 : 1}">
+                  ${svgAngleArc(P, A, B, 20, 'rgba(37,99,235,0.22)', '#2563eb')}
+                  ${svgAngleArc(Q, A, B, 20, 'rgba(37,99,235,0.22)', '#2563eb')}
+                  ${svgBadge(P.x - 16, P.y - 22, 46, 22, '55°', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                  ${svgBadge(Q.x + 16, Q.y - 22, 46, 22, '55°', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                </g>
+
+                <!-- 28° と ? の2角（弦 PQ を見込む！） -->
+                ${svgAngleArc(A, P, Q, 24, 'rgba(234,88,12,0.26)', '#ea580c')}
+                ${focusPQ ? svgAngleArc(B, P, Q, 24, 'rgba(15,118,110,0.28)', '#0f766e') : ''}
+
+                <!-- 頂点 -->
+                ${[A, B, P, Q].map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#0f172a" stroke="#fff" stroke-width="1.6" />`).join('')}
+                <text x="${(A.x - 16).toFixed(1)}" y="${(A.y + 8).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+                <text x="${(B.x + 12).toFixed(1)}" y="${(B.y + 8).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${(P.x + 14).toFixed(1)}" y="${(P.y - 8).toFixed(1)}" font-size="14" font-weight="900" fill="${focusPQ ? '#ea580c' : '#0f172a'}">P</text>
+                <text x="${(Q.x - 14).toFixed(1)}" y="${(Q.y - 8).toFixed(1)}" font-size="14" font-weight="900" fill="${focusPQ ? '#ea580c' : '#0f172a'}">Q</text>
+
+                ${svgBadge(A.x - 36, A.y - 20, 50, 22, '28°', '#fff7ed', '#ea580c', '#c2410c', 11.5)}
+                ${svgBadge(B.x + 40, B.y - 20, 68, 24, focusPQ || s4Ans === '28' ? '? = 28°' : '∠PBQ=?', '#f0fdfa', '#0f766e', '#0f766e', 11.5)}
+                ${focusPQ ? svgBadge(190, 32, 174, 24, '👉 新しいターゲット：弦 PQ！', '#fff7ed', '#ea580c', '#c2410c', 11) : ''}
+                ${s4Stage === 2 ? svgBadge(190, 244, 238, 24, '⭕ 弦 AB の同じ側で 55°=55° ⇒ 円発見！', '#ecfdf5', '#10b981', '#047857', 11) : ''}
+              </svg>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-blue-700 dark:text-blue-300 text-sm">📌 例題（ワークシート活動3）</div>
+              <p class="font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+                ${E(M.v('P'), M.op(','), M.v('Q'))} は ${E(M.v('AB'))} の同じ側にあり、${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('55°'))}。凸四角形 ${E(M.v('APQB'))} で ${E(M.ang('PAQ'), M.op('='), M.n('28°'))} のとき、${E(M.ang('PBQ'))} を求めよ。
+              </p>
+
+              <div class="grid grid-cols-3 gap-2 font-extrabold pt-1">
+                ${['28°', '55°', '27°'].map(v => `
+                  <button type="button" data-s4-ans="${v.replace('°', '')}" class="py-2.5 rounded-xl border-2 transition ${s4Ans === v.replace('°', '') ? (v === '28°' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${v}</button>
+                `).join('')}
+              </div>
+
+              ${s4Ans ? `
+                <div class="p-3.5 rounded-xl border-2 font-bold leading-relaxed animate-pop ${s4Ans === '28' ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200' : 'border-rose-400 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200'}">
+                  ${s4Ans === '28'
+                    ? `⭕ <strong>大正解！ 28° です！</strong><br>① 弦 AB で円を発見（55°＝55°） → ② 視点を<strong>別の弦 PQ</strong> に移すと、A と B は PQ の同じ側なので ${E(M.ang('PBQ'), M.op('='), M.ang('PAQ'), M.op('='))} <strong>28°</strong>！`
+                    : `❌ <strong>55° は円を発見するためだけの入場券！</strong> 左の「③ 弦PQへ視点切替！」ボタンを押して、同じ両端 P, Q を見ている 28° を見比べよう！`}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 font-bold text-amber-950 dark:text-amber-200 leading-relaxed space-y-1">
+              <div class="font-extrabold">💡 手が止まったときの処方箋</div>
+              <div>1つの円を発見できたら、その円をうすく点線で描き込もう！すると<strong>「他の弦（今回は弦 PQ）でも円周角の定理が使い放題になる」</strong>ことが一目でわかります！</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 5｜確認問題①〜③ ＆ 出口課題（定理 vs 逆の整理）
+       ========================================================================= */
+    function renderStep5() {
+      const checks = [
+        {
+          id: 1, title: '確認①：AB の「同じ側」で 48° と 48°',
+          ans: 'yes',
+          reason: `P, Q が直線 AB の<strong>同じ側</strong>にあり ${E(M.ang('APB'), M.op('='), M.ang('AQB'), M.op('='), M.n('48°'))} なので、円周角の定理の逆より<strong>存在する</strong>！`
+        },
+        {
+          id: 2, title: '確認②：AB の「反対側」で 48° と 48°',
+          ans: 'no',
+          reason: `反対側にあるとき同一円周上なら和が 180° のはずだが、${E(M.n('48°'), M.op('+'), M.n('48°'), M.op('='), M.n('96°'), M.op('≠'), M.n('180°'))} なので<strong>存在しない</strong>！`
+        },
+        {
+          id: 3, title: '確認③：AB の「反対側」で 48° と 132°',
+          ans: 'yes',
+          reason: `反対側で角の和が ${E(M.n('48°'), M.op('+'), M.n('132°'), M.op('='), M.n('180°'))}（補角の関係）を満たすので<strong>存在する</strong>！`
+        }
+      ];
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- 上段：確認問題3問 -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">STEP 5｜確認問題①〜③（ワークシート4）</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">4点 A, B, P, Q を通る円は存在する？ 3つのケースを判定しよう！</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              ${checks.map(c => {
+                const p = s5Pick[c.id];
+                const ok = p === c.ans;
+                return `
+                  <div class="p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 ${p ? (ok ? 'border-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/30' : 'border-rose-400 bg-rose-50/40 dark:bg-rose-950/30') : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950'}">
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white">${c.title}</div>
+                    <div class="grid grid-cols-2 gap-2 font-extrabold">
+                      <button type="button" data-s5-pick="${c.id}:yes" class="py-2 rounded-xl border-2 transition ${p === 'yes' ? (c.ans === 'yes' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-rose-500 bg-rose-500 text-white') : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">⭕ 存在する</button>
+                      <button type="button" data-s5-pick="${c.id}:no" class="py-2 rounded-xl border-2 transition ${p === 'no' ? (c.ans === 'no' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-rose-500 bg-rose-500 text-white') : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">❌ 存在しない</button>
+                    </div>
+                    ${p ? `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold leading-relaxed">${ok ? '⭕ 正解！ ' : '💡 根拠：'}${c.reason}</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 下段：出口課題（「定理」と「逆」の違い）＆ セルフチェック -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">✍️ 出口課題：「定理」と「逆」の違いを整理しよう</div>
+              <table class="w-full text-left border-collapse border border-slate-200 dark:border-slate-700 font-bold">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800">
+                    <th class="border border-slate-200 dark:border-slate-700 p-2">項目</th>
+                    <th class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300">円周角の定理（順向き）</th>
+                    <th class="border border-slate-200 dark:border-slate-700 p-2 text-emerald-700 dark:text-emerald-300">円周角の定理の逆（逆向き）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-slate-200 dark:border-slate-700 p-2"><strong>前提</strong></td>
+                    <td class="border border-slate-200 dark:border-slate-700 p-2">すでに<strong>円がある</strong>（4点が同一円周上）</td>
+                    <td class="border border-slate-200 dark:border-slate-700 p-2">円はまだないが、<strong>同じ弦の同じ側で等角</strong></td>
+                  </tr>
+                  <tr class="bg-slate-50/70 dark:bg-slate-800/40">
+                    <td class="border border-slate-200 dark:border-slate-700 p-2"><strong>結論</strong></td>
+                    <td class="border border-slate-200 dark:border-slate-700 p-2">同じ弧（弦）の円周角が<strong>等しい</strong></td>
+                    <td class="border border-slate-200 dark:border-slate-700 p-2">4点が<strong>同一円周上にある（円を発見！）</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 font-bold text-amber-950 dark:text-amber-200 leading-relaxed">
+                📌 <strong>出口課題 模範例：</strong>「『定理』はすでに円があるときに同じ弦を見込む角が等しいと求める道具。『逆』は円がない図で、同じ弦の同じ側で見込む角が等しいことから4点が同一円周上にあることを発見・証明する道具。」
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">✅ 第1時 到達セルフチェック</div>
+              <div class="space-y-2 font-bold">
+                ${[
+                  { k: 'ends', l: '角の両端（見ている弦）を囲んで区別できる' },
+                  { k: 'side', l: '「同じ側」が必要な理由を反例付きで言える' },
+                  { k: 'shift', l: '円を発見したあと別の弦へ視点を移せる' }
+                ].map(ck => `
+                  <button type="button" data-s5-chk="${ck.k}" class="w-full p-3 rounded-xl border-2 text-left flex items-center gap-2 transition ${s5SelfChecks[ck.k] ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700'}">
+                    <span>${s5SelfChecks[ck.k] ? '☑️' : '⬜'}</span>
+                    <span>${ck.l}</span>
+                  </button>
+                `).join('')}
+              </div>
+              <button type="button" data-step="6" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow transition">
+                🏆 仕上げ：定着クイズ（全6問）で正答復習へ &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 6｜正答の総復習＆定着クイズ（全6問＋専用SVG図解＋ピンポイント誤答診断）
+       ========================================================================= */
+    function renderQuizSvg(figType, showAns) {
+      const cx = 160, cy = 112, R = 74;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+
+      if (figType === 'central124') {
+        const A = pt(152), B = pt(28), P = pt(-82), O = { x: cx, y: cy };
+        return `
+          <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#94a3b8" stroke-width="2" />
+          <path d="M ${B.x.toFixed(1)},${B.y.toFixed(1)} A ${R},${R} 0 0,1 ${A.x.toFixed(1)},${A.y.toFixed(1)}" fill="none" stroke="#ea580c" stroke-width="5" />
+          <line x1="${O.x}" y1="${O.y}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#dc2626" stroke-width="2.4" />
+          <line x1="${O.x}" y1="${O.y}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#dc2626" stroke-width="2.4" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.5" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.5" />
+          ${svgAngleArc(O, B, A, 20, 'rgba(220,38,38,0.22)', '#dc2626')}
+          ${svgAngleArc(P, A, B, 20, 'rgba(37,99,235,0.22)', '#2563eb')}
+          <text x="${(A.x - 14).toFixed(1)}" y="${(A.y + 8).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${(B.x + 10).toFixed(1)}" y="${(B.y + 8).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          <text x="${P.x.toFixed(1)}" y="${(P.y - 8).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" fill="#2563eb">P</text>
+          ${svgBadge(262, 184, 96, 24, '中心角 124°', '#fef2f2', '#dc2626', '#dc2626', 11)}
+          ${svgBadge(262, 34, 96, 24, showAns ? '∠APB = 62°' : '∠APB = ?', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+        `;
+      }
+      if (figType === 'counter60') {
+        const A = { x: 102, y: 112 }, B = { x: 218, y: 112 }, P = { x: 160, y: 38 }, Q = { x: 160, y: 186 };
+        return `
+          ${showAns ? `<circle cx="160" cy="87" r="49" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 4" />` : ''}
+          <line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="2.6" />
+          <line x1="${P.x}" y1="${P.y}" x2="${A.x}" y2="${A.y}" stroke="#2563eb" stroke-width="2.4" />
+          <line x1="${P.x}" y1="${P.y}" x2="${B.x}" y2="${B.y}" stroke="#2563eb" stroke-width="2.4" />
+          <line x1="${Q.x}" y1="${Q.y}" x2="${A.x}" y2="${A.y}" stroke="#e11d48" stroke-width="2.4" />
+          <line x1="${Q.x}" y1="${Q.y}" x2="${B.x}" y2="${B.y}" stroke="#e11d48" stroke-width="2.4" />
+          <text x="${A.x - 14}" y="${A.y + 4}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${B.x + 12}" y="${B.y + 4}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          ${svgBadge(160, 22, 68, 22, 'P (60°)', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+          ${svgBadge(160, 202, 68, 22, 'Q (60°)', '#fff1f2', '#e11d48', '#be123c', 11)}
+        `;
+      }
+      if (figType === 'shift28' || figType === 'dummy71') {
+        const A = pt(145), B = pt(35), P = pt(-122), Q = pt(-48);
+        const topAng = figType === 'shift28' ? '55°' : '63°';
+        const sideAng = figType === 'shift28' ? '28°' : '34°';
+        return `
+          ${showAns ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="5 4" />` : ''}
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="#475569" stroke-width="2.2" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="${showAns ? '#ea580c' : '#475569'}" stroke-width="${showAns ? 4 : 2.2}" />
+          <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#475569" stroke-width="2.2" />
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.6" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2" />
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#2563eb" stroke-width="2" />
+          <text x="${(A.x - 14).toFixed(1)}" y="${(A.y + 8).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${(B.x + 10).toFixed(1)}" y="${(B.y + 8).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          <text x="${(P.x - 12).toFixed(1)}" y="${(P.y - 4).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">P</text>
+          <text x="${(Q.x + 10).toFixed(1)}" y="${(Q.y - 4).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">Q</text>
+          ${svgBadge(118, 22, 48, 22, topAng, '#eff6ff', '#2563eb', '#1d4ed8', 10.5)}
+          ${svgBadge(204, 22, 48, 22, topAng, '#eff6ff', '#2563eb', '#1d4ed8', 10.5)}
+          ${svgBadge(52, 136, 76, 22, `∠PAQ=${sideAng}`, '#fff7ed', '#ea580c', '#c2410c', 10)}
+          ${svgBadge(268, 136, 82, 22, showAns ? `∠PBQ=${sideAng}` : '∠PBQ=?', '#f0fdfa', '#0f766e', '#0f766e', 10)}
+        `;
+      }
+      if (figType === 'opp132') {
+        const A = pt(145), B = pt(35), P = pt(-90), Q = pt(90);
+        return `
+          ${showAns ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#10b981" stroke-width="2.4" stroke-dasharray="5 4" />` : ''}
+          <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="2.6" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.4" />
+          <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.4" />
+          <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${A.x.toFixed(1)}" y2="${A.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.4" />
+          <line x1="${Q.x.toFixed(1)}" y1="${Q.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.4" />
+          <text x="${(A.x - 14).toFixed(1)}" y="${(A.y + 6).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+          <text x="${(B.x + 10).toFixed(1)}" y="${(B.y + 6).toFixed(1)}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+          ${svgBadge(160, 22, 68, 22, 'P (48°)', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+          ${svgBadge(160, 202, 74, 22, 'Q (132°)', '#fff7ed', '#ea580c', '#c2410c', 11)}
+        `;
+      }
+      // right38
+      const A = { x: cx - R, y: cy }, B = { x: cx + R, y: cy };
+      const P = pt(-64), Q = pt(76);
+      return `
+        ${showAns ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="5 4" />` : ''}
+        <line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#1e293b" class="dark:stroke-slate-200" stroke-width="2.8" />
+        <line x1="${A.x}" y1="${A.y}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="#2563eb" stroke-width="2.4" />
+        <line x1="${B.x}" y1="${B.y}" x2="${P.x.toFixed(1)}" y2="${P.y.toFixed(1)}" stroke="${showAns ? '#ea580c' : '#2563eb'}" stroke-width="${showAns ? 4.2 : 2.4}" />
+        <line x1="${A.x}" y1="${A.y}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.2" />
+        <line x1="${B.x}" y1="${B.y}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#0f766e" stroke-width="2.4" />
+        <line x1="${P.x.toFixed(1)}" y1="${P.y.toFixed(1)}" x2="${Q.x.toFixed(1)}" y2="${Q.y.toFixed(1)}" stroke="#ea580c" stroke-width="2.4" stroke-dasharray="5 3" />
+        ${svgRightAngle(P, A, B, 9, '#dc2626')}
+        ${svgRightAngle(Q, A, B, 9, '#dc2626')}
+        <text x="${A.x - 14}" y="${A.y + 5}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+        <text x="${B.x + 12}" y="${B.y + 5}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+        <text x="${(P.x + 14).toFixed(1)}" y="${(P.y - 6).toFixed(1)}" font-size="13" font-weight="900" fill="#2563eb">P(90°)</text>
+        <text x="${(Q.x + 14).toFixed(1)}" y="${(Q.y + 14).toFixed(1)}" font-size="13" font-weight="900" fill="#0f766e">Q(90°)</text>
+        ${svgBadge(62, 66, 86, 22, '∠PAB = 38°', '#eff6ff', '#2563eb', '#1d4ed8', 10.5)}
+        ${svgBadge(262, 184, 92, 22, showAns ? '∠PQB = 38°' : '∠PQB = ?', '#fff7ed', '#ea580c', '#c2410c', 10.5)}
+      `;
+    }
+
+    function renderStep6() {
+      const q = REVIEW_QUIZZES[s6Idx];
+      const picked = s6Picked[q.id] || null;
+      const isCorrect = picked === 'ok';
+      const nextIdx = (s6Idx + 1) % REVIEW_QUIZZES.length;
+
+      return `
+        <div class="space-y-4 animate-pop">
+          <!-- 問題セレクタバー -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+              ${REVIEW_QUIZZES.map((item, idx) => {
+                const isCur = idx === s6Idx;
+                const isClr = clearedQuizIds.has(item.id);
+                return `
+                  <button type="button" data-s6-idx="${idx}" class="px-3 py-1.5 rounded-xl border-2 transition flex items-center gap-1 ${isCur ? 'border-blue-600 bg-blue-600 text-white shadow' : isClr ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                    <span>Q${idx + 1}</span>
+                    ${isClr ? '<span>✅</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+              達成度：${clearedQuizIds.size} / 6 問クリア ${clearedQuizIds.size === 6 ? '🏆 完全制覇！' : ''}
+            </div>
+          </div>
+
+          <!-- 問題カード -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">${q.tag}</span>
+                <button type="button" data-action="s6-toggle-hint" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold">
+                  💡 ヒント${s6ShowHint ? 'を隠す' : 'を見る'}
+                </button>
+              </div>
+              <svg viewBox="0 0 320 224" class="w-full h-auto bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 select-none">
+                ${renderQuizSvg(q.figType, picked !== null)}
+              </svg>
+              ${s6ShowHint ? `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 text-xs font-bold text-amber-950 dark:text-amber-200 leading-relaxed animate-pop">💡 ${q.hint}</div>` : ''}
+            </div>
+
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-relaxed">
+                Q${s6Idx + 1}. ${q.prompt}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm font-extrabold">
+                ${q.choices.map((ch, cIdx) => {
+                  let cls = 'p-3.5 rounded-xl border-2 text-left transition flex items-start gap-2.5 ';
+                  if (!picked) {
+                    cls += 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-blue-500';
+                  } else if (picked === ch.k) {
+                    cls += ch.k === 'ok'
+                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                      : 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-200';
+                  } else if (ch.k === 'ok') {
+                    cls += 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30';
+                  } else {
+                    cls += 'border-slate-200 dark:border-slate-800 opacity-50';
+                  }
+                  return `
+                    <button type="button" data-s6-pick="${ch.k}" class="${cls}">
+                      <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-xs font-mono text-slate-500 shrink-0">${cIdx + 1}</span>
+                      <span>${ch.label}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${picked ? `
+                <div class="p-4 rounded-2xl border-2 space-y-2.5 text-xs sm:text-sm animate-pop ${isCorrect ? 'border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/40' : 'border-rose-400 bg-rose-50/60 dark:bg-rose-950/40'}">
+                  <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="font-extrabold ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">
+                      ${isCorrect ? '⭕ 大正解！（+100 XP）根拠までバッチリです！' : '❌ 惜しい！どこで間違えたか確認しよう'}
+                    </span>
+                    <button type="button" data-s6-idx="${nextIdx}" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow">
+                      ${s6Idx < REVIEW_QUIZZES.length - 1 ? `次の復習問題 (Q${nextIdx + 1}) へ →` : 'Q1 へ戻る'}
+                    </button>
+                  </div>
+                  ${!isCorrect && q.diag[picked] ? `<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-400/50 text-xs font-bold text-rose-900 dark:text-rose-200 leading-relaxed">${q.diag[picked]}</div>` : ''}
+                  <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+                    📖 <strong>正答の解説：</strong>${q.explain}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       一括イベント委譲（構文エラーゼロ・タッチ＆クリック完全対応）
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSummaryModal();
+
+      document.addEventListener('click', (e) => {
+        // 早見表モーダル
+        if (e.target.closest('#openSummaryBtn')) {
+          document.getElementById('summaryModal').classList.remove('hidden');
+          return;
+        }
+        if (e.target.closest('#closeSummaryBtn') || e.target.closest('#closeSummaryBtn2') || e.target === document.getElementById('summaryModal')) {
+          document.getElementById('summaryModal').classList.add('hidden');
+          return;
+        }
+
+        // テーマ＆ステップ移動
+        const themeBtn = e.target.closest('[data-theme]');
+        if (themeBtn) { setTheme(themeBtn.dataset.theme); return; }
+        const stepBtn = e.target.closest('[data-step]');
+        if (stepBtn) { selectStep(parseInt(stepBtn.dataset.step, 10)); return; }
+        if (e.target.closest('#prevStepBtn')) { selectStep(currentStep - 1); return; }
+        if (e.target.closest('#nextStepBtn')) { selectStep(currentStep + 1); return; }
+
+        // STEP 1
+        const s1Cent = e.target.closest('[data-s1-cent]');
+        if (s1Cent) { s1CentralDeg = parseInt(s1Cent.dataset.s1Cent, 10); renderCurrent(); return; }
+
+        // STEP 2
+        const s2ModeBtn = e.target.closest('[data-s2-mode]');
+        if (s2ModeBtn) { s2Mode = s2ModeBtn.dataset.s2Mode; renderCurrent(); return; }
+        const s2QuizBtn = e.target.closest('[data-s2-quiz]');
+        if (s2QuizBtn) {
+          if (!s2QuizAns && s2QuizBtn.dataset.s2Quiz === 'ok') awardXp(40);
+          s2QuizAns = s2QuizBtn.dataset.s2Quiz;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 3
+        const s3St = e.target.closest('[data-s3-stage]');
+        if (s3St) { s3VisualStage = parseInt(s3St.dataset.s3Stage, 10); renderCurrent(); return; }
+        const s3Qz = e.target.closest('[data-s3-quiz]');
+        if (s3Qz) {
+          if (!s3QuizAns && s3Qz.dataset.s3Quiz === 'ok') awardXp(40);
+          s3QuizAns = s3Qz.dataset.s3Quiz;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 4
+        const s4St = e.target.closest('[data-s4-stage]');
+        if (s4St) { s4Stage = parseInt(s4St.dataset.s4Stage, 10); renderCurrent(); return; }
+        const s4AnsBtn = e.target.closest('[data-s4-ans]');
+        if (s4AnsBtn) {
+          const v = s4AnsBtn.dataset.s4Ans;
+          if (!s4Ans && v === '28') awardXp(60);
+          s4Ans = v;
+          if (v === '28') s4Stage = 3;
+          renderCurrent();
+          return;
+        }
+
+        // STEP 5
+        const s5PickBtn = e.target.closest('[data-s5-pick]');
+        if (s5PickBtn) {
+          const [idStr, val] = s5PickBtn.dataset.s5Pick.split(':');
+          const id = parseInt(idStr, 10);
+          const ansMap = { 1: 'yes', 2: 'no', 3: 'yes' };
+          if (!s5Pick[id] && val === ansMap[id]) awardXp(30);
+          s5Pick[id] = val;
+          renderCurrent();
+          return;
+        }
+        const s5ChkBtn = e.target.closest('[data-s5-chk]');
+        if (s5ChkBtn) {
+          const k = s5ChkBtn.dataset.s5Chk;
+          s5SelfChecks[k] = !s5SelfChecks[k];
+          renderCurrent();
+          return;
+        }
+
+        // STEP 6
+        const s6IdxBtn = e.target.closest('[data-s6-idx]');
+        if (s6IdxBtn) {
+          s6Idx = parseInt(s6IdxBtn.dataset.s6Idx, 10);
+          s6ShowHint = false;
+          renderCurrent();
+          return;
+        }
+        const s6PickBtn = e.target.closest('[data-s6-pick]');
+        if (s6PickBtn) {
+          const q = REVIEW_QUIZZES[s6Idx];
+          const k = s6PickBtn.dataset.s6Pick;
+          if (k === 'ok' && !clearedQuizIds.has(q.id)) {
+            clearedQuizIds.add(q.id);
+            awardXp(100);
+          }
+          s6Picked[q.id] = k;
+          renderCurrent();
+          return;
+        }
+
+        // 汎用アクション
+        const actBtn = e.target.closest('[data-action]');
+        if (actBtn) {
+          const act = actBtn.dataset.action;
+          if (act === 's1-toggle-proof') { s1ShowProof = !s1ShowProof; renderCurrent(); }
+          else if (act === 's1-check') {
+            if (!s1Checked && normNum(s1In1) === '62' && normNum(s1In2) === '90') awardXp(50);
+            s1Checked = true;
+            renderCurrent();
+          }
+          else if (act === 's2-toggle-circle') { s2ShowCircle = !s2ShowCircle; renderCurrent(); }
+          else if (act === 's6-toggle-hint') { s6ShowHint = !s6ShowHint; renderCurrent(); }
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        const inp = e.target.dataset.input;
+        if (inp === 's1-cent') { s1CentralDeg = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 's1-posp') { s1PosP = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 's1-in1') s1In1 = e.target.value;
+        else if (inp === 's1-in2') s1In2 = e.target.value;
+        else if (inp === 's3-p') { s3AngleP = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 's3-q') { s3AngleQ = parseInt(e.target.value, 10); renderCurrent(); }
+      });
+
+      setTheme('light');
+      selectStep(1);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数検3級 2次検定【第2回】苦手克服インタラクティブ学習アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- KaTeX for crisp math rendering (No raw / or √) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+              950: '#042f2e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    .katex { font-size: 1.05em; }
+    .katex-display { margin: 0.55em 0; overflow-x: auto; overflow-y: hidden; }
+    input[type="range"] {
+      accent-color: #0f766e;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Sticky Header -->
+  <header class="bg-tealbrand-950 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-tealbrand-700 flex items-center justify-center font-bold text-sm shadow-inner border border-tealbrand-500/40 shrink-0">
+          3級②
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">数検3級 2次検定【第2回】苦手克服ラボ</h1>
+          <p class="text-xs text-tealbrand-200">問題・公式ポイント・インタラクティブ図解・類似問題演習が1つで完結</p>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="flex items-center gap-3 bg-tealbrand-900 px-3.5 py-2 rounded-xl border border-tealbrand-700">
+        <div class="text-xs">
+          <span class="text-tealbrand-200">克服進捗</span>
+          <span id="progress-text" class="ml-1.5 font-bold text-white">0 / 7 単元</span>
+        </div>
+        <div class="w-24 sm:w-32 h-2 bg-tealbrand-950 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-emerald-400 transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 flex-1 flex flex-col lg:flex-row gap-5">
+
+    <!-- Sidebar / Mobile Unit Selector -->
+    <aside class="lg:w-64 shrink-0">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 lg:sticky lg:top-20">
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider px-2 mb-2 hidden lg:block">
+          第2回 全7大問メニュー
+        </div>
+        <nav id="unit-nav" class="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+          <!-- Populated by JS -->
+        </nav>
+
+        <div class="mt-3 pt-3 border-t border-slate-100 hidden lg:block">
+          <button onclick="openFormulaModal()" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center justify-center gap-2 transition">
+            <span>📘</span> 必携公式・解法まとめ帳
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 flex flex-col gap-4">
+
+      <!-- Unit Header & 3 Mode Tabs -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span id="unit-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-tealbrand-100 text-tealbrand-900">問題 1</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">全問必須</span>
+              <span id="unit-status-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ 苦手克服クリア</span>
+            </div>
+            <h2 id="unit-title" class="text-xl sm:text-2xl font-bold text-slate-900"></h2>
+            <p id="unit-subtitle" class="text-sm text-slate-500 mt-0.5"></p>
+          </div>
+          <button onclick="openFormulaModal()" class="lg:hidden py-2 px-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
+            📘 公式まとめ帳
+          </button>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button id="tab-learn" onclick="switchTab('learn')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <span>💡</span> 問題と重要ポイント
+          </button>
+          <button id="tab-lab" onclick="switchTab('lab')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <span>🎛️</span> 動かして直感理解
+          </button>
+          <button id="tab-quiz" onclick="switchTab('quiz')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <span>✏️</span> 類似問題で克服
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Content Area -->
+      <div id="content-panel" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Bottom Prev/Next Unit Buttons -->
+      <div class="flex items-center justify-between pt-1 pb-4">
+        <button id="btn-prev" onclick="navigateUnit(-1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50 transition disabled:opacity-40">
+          ← 前の問題へ
+        </button>
+        <button id="btn-next" onclick="navigateUnit(1)" class="px-4 py-2.5 rounded-xl bg-tealbrand-700 text-white text-sm font-bold hover:bg-tealbrand-800 transition disabled:opacity-40">
+          次の問題へ →
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Formula Summary Modal -->
+  <div id="formula-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-tealbrand-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base sm:text-lg">📘 数検3級【第2回】必携公式・解法まとめ帳</h3>
+        <button onclick="closeFormulaModal()" class="w-8 h-8 rounded-lg bg-tealbrand-800 hover:bg-tealbrand-700 flex items-center justify-center text-white font-bold">✕</button>
+      </div>
+      <div id="formula-modal-body" class="p-5 overflow-y-auto space-y-3.5 text-sm">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">1. 乗法公式・因数分解・連続する奇数（問題1）</div>
+          <div>\(x^2 - y^2 = (x + y)(x - y)\)（和と差の積で計算を一瞬にする！）</div>
+          <div class="mt-1">連続する2つの奇数：整数 \(n\) を用いて \(2n - 1,\ 2n + 1\) とおくと積が \(4n^2 - 1\) になる。</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">2. 連立方程式の速さ・割合（問題2）</div>
+          <div>時間 \(=\dfrac{\text{道のり}}{\text{速さ}}\)（単位を分・\(\mathrm{m}\) に揃える）</div>
+          <div class="mt-1">割合の増減は「増減分だけ」で式を作る： \(\dfrac{a}{100}x - \dfrac{b}{100}y = \text{全体の増減}\)</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">3. 動点と1次関数（問題3）</div>
+          <div>進んだ道のり \(=\text{速さ}\times\text{時間}\)。辺ごとに区切って「残りの長さ \(=\text{折り返しまでの合計}-\text{進んだ道のり}\)」で表す。</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">4. 円の接線と三平方・面積2通り（問題4）</div>
+          <div>接線は接点を通る半径に垂直（\(\angle OAP = 90^\circ\)）。弦 \(AB = 2AH\) は面積2通り \(\dfrac{1}{2}OA\cdot PA = \dfrac{1}{2}PO\cdot AH\) で求める！</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">5. 箱ひげ図と標本調査（問題5）</div>
+          <div>四分位範囲 \(= (\text{第3四分位数}) - (\text{第1四分位数})\)。標本比率と母集団の比率は等しいと推定する。</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">6. 直方体の対角線と側面最短距離（問題6）</div>
+          <div>対角線 \(AG = \sqrt{a^2 + b^2 + c^2}\)。側面上の最短距離は「通過する2面を平面に開いた直角三角形の斜辺」で求める。</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-tealbrand-900 mb-1">7. カレンダーの規則性（問題7）</div>
+          <div>右隣は \(+1\)、下隣は \(+7\)。中央を \(n\) とおくと、点対称な位置の数が打ち消し合い \(3\times 3\) の9個の和は常に \(9n\)。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 px-4 py-3 rounded-xl shadow-lg text-sm font-bold pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // DATA: All 7 Problems from Grade 3 Set 2 (Self-Contained)
+    // =========================================================================
+    const UNITS = [
+      {
+        id: 1,
+        shortTitle: "数と式・証明",
+        title: "問題 1：数と式（因数分解の工夫と整数への応用）",
+        subtitle: "和と差の積 x² − y² = (x + y)(x − y) を使うと、複雑な計算も証明も一瞬で解ける！",
+        originalProblem: {
+          lead: "次の問いに答えなさい。",
+          items: [
+            "(1) \\(x = \\sqrt{7} + 3\\)、\\(y = \\sqrt{7} - 3\\) のとき、\\(x^2 - y^2\\) の値を求めなさい。",
+            "(2) 因数分解を利用して、\\(68^2 - 32^2\\) を計算しなさい。",
+            "(3) 連続する2つの奇数の積に \\(1\\) を加えた数は、\\(4\\) の倍数になることを、\\(n\\) を整数として証明しなさい。"
+          ],
+          sampleAnswer: "(1) \\(12\\sqrt{7}\\)　　(2) \\(3600\\)　　(3) \\((2n-1)(2n+1)+1 = 4n^2\\) より \\(4\\) の倍数"
+        },
+        formulas: [
+          "x^2 - y^2 = (x + y)(x - y) \\quad (\\text{和と差の積の公式})",
+          "\\text{連続する2つの奇数： } 2n - 1,\\ 2n + 1 \\quad (n\\text{ は整数})"
+        ],
+        points: [
+          {
+            title: "ポイント①：いきなり2乗せず「因数分解してから代入」",
+            body: "\\((\\sqrt{7}+3)^2 - (\\sqrt{7}-3)^2\\) を別々に展開すると符号ミスが起きやすくなります。先に <strong>\\(x^2 - y^2 = (x + y)(x - y)\\)</strong> と因数分解すると、\\(x + y = 2\\sqrt{7}\\)、\\(x - y = 6\\) となり、掛け算1回で \\(12\\sqrt{7}\\) が求まります。"
+          },
+          {
+            title: "ポイント②：連続する奇数は「\\(2n - 1\\) と \\(2n + 1\\)」でおくのが最強！",
+            body: "\\(2n + 1\\) と \\(2n + 3\\) でも証明できますが、<strong>\\(2n - 1\\) と \\(2n + 1\\)</strong> にすると積が和と差の積 \\((2n)^2 - 1^2 = 4n^2 - 1\\) になり、\\(1\\) を足すだけで \\(4n^2\\) と一気に因数分解された形になります！"
+          }
+        ],
+        examTip: "整数の証明問題では、最後の締めくくりに「\\(n^2\\) は整数であるから、\\(4n^2\\) は \\(4\\) の倍数である。」の1文を絶対に忘れないようにしましょう！",
+        quizzes: [
+          {
+            question: "\\(x = \\sqrt{5} + 4\\)、\\(y = \\sqrt{5} - 4\\) のとき、\\(x^2 - y^2\\) の値を \\(a\\sqrt{5}\\) と表す。\\(a\\) の値を求めよ。",
+            unit: "",
+            answer: "16",
+            hint: "\\(x^2 - y^2 = (x + y)(x - y)\\) を使い、\\(x + y = 2\\sqrt{5}\\)、\\(x - y = 8\\) を掛けます。",
+            solution: "\\((x + y)(x - y) = 2\\sqrt{5} \\times 8 = 16\\sqrt{5}\\)。よって \\(a = 16\\)。"
+          },
+          {
+            question: "因数分解を利用して、\\(74^2 - 26^2\\) を計算せよ。",
+            unit: "",
+            answer: "4800",
+            hint: "\\((74 + 26)(74 - 26)\\) に変形すると、足した数がちょうど \\(100\\) になります！",
+            solution: "\\((74 + 26)(74 - 26) = 100 \\times 48 = 4800\\)。"
+          },
+          {
+            question: "連続する2つの偶数の積に \\(1\\) を加えた数は、ある数の2乗になる。整数 \\(n\\) を用いて2つの偶数を \\(2n,\\ 2n + 2\\) とおくとき、その和 \\(2n(2n + 2) + 1\\) は \\((an + 1)^2\\) と因数分解できる。\\(a\\) の値を求めよ。",
+            unit: "",
+            answer: "2",
+            hint: "\\(2n(2n + 2) + 1 = 4n^2 + 4n + 1\\) を因数分解します。",
+            solution: "\\(4n^2 + 4n + 1 = (2n + 1)^2\\) より、\\(a = 2\\)（奇数 \\(2n + 1\\) の2乗になる）。"
+          }
+        ]
+      },
+      {
+        id: 2,
+        shortTitle: "連立方程式の応用",
+        title: "問題 2：連立方程式の応用（速さと道のり・割合の増減）",
+        subtitle: "「時間＝道のり÷速さ」と「増減分だけの式」で分数・小数をスッキリ処理！",
+        originalProblem: {
+          lead: "次の問いに答えなさい。",
+          items: [
+            "(1) 家から \\(1800\\,\\mathrm{m}\\) 離れた駅まで行くのに、はじめは分速 \\(60\\,\\mathrm{m}\\) で歩き、途中から分速 \\(150\\,\\mathrm{m}\\) で走ったところ、全体で \\(18\\) 分かかった。歩いた道のりと走った道のりをそれぞれ求めなさい。",
+            "(2) ある中学校の昨年の全校生徒数は \\(450\\) 人であった。今年は昨年に比べて男子が \\(4\\%\\) 増え、女子が \\(2\\%\\) 減ったため、全体で \\(3\\) 人増えた。昨年の男子と女子の生徒数をそれぞれ求めなさい。"
+          ],
+          sampleAnswer: "(1) 歩き \\(600\\,\\mathrm{m}\\)、走り \\(1200\\,\\mathrm{m}\\)　　(2) 男子 \\(200\\) 人、女子 \\(250\\) 人"
+        },
+        formulas: [
+          "\\text{時間} = \\dfrac{\\text{道のり}}{\\text{速さ}} \\quad \\Longrightarrow \\quad \\dfrac{x}{v_1} + \\dfrac{y}{v_2} = T",
+          "\\text{増減の式： } \\dfrac{a}{100}x - \\dfrac{b}{100}y = (\\text{全体の増減})"
+        ],
+        points: [
+          {
+            title: "ポイント①：速さの問題は「単位（m と 分）」を揃えて分母を払う",
+            body: "歩いた道のりを \\(x\\,\\mathrm{m}\\)、走った道のりを \\(y\\,\\mathrm{m}\\) とおくと、合計道のりは \\(x + y = 1800\\)、合計時間は <strong>\\(\\dfrac{x}{60} + \\dfrac{y}{150} = 18\\)</strong> です。両辺に \\(60\\) と \\(150\\) の最小公倍数 \\(300\\) を掛けると \\(5x + 2y = 5400\\) と整数の式になります。"
+          },
+          {
+            title: "ポイント②：割合の問題は「昨年の人数」を \\(x, y\\) とおき、増減分で立式！",
+            body: "今年の人数そのもの（\\(\\frac{104}{100}x + \\frac{98}{100}y = 453\\)）で式を作ると係数が大きくて計算ミスしやすくなります。<strong>増えた分・減った分だけ</strong>に注目して <strong>\\(\\dfrac{4}{100}x - \\dfrac{2}{100}y = +3\\)</strong> と立てるのが鉄則です！"
+          }
+        ],
+        examTip: "記述式では、最初に「歩いた道のりを \\(x\\,\\mathrm{m}\\)、走った道のりを \\(y\\,\\mathrm{m}\\) とする。」と文字の定義を必ず1行書きましょう。",
+        quizzes: [
+          {
+            question: "家から \\(2000\\,\\mathrm{m}\\) 離れた図書館まで行くのに、はじめは分速 \\(50\\,\\mathrm{m}\\) で歩き、途中から分速 \\(200\\,\\mathrm{m}\\) で走ったところ、全体で \\(19\\) 分かかった。走った道のりは何 \\(\\mathrm{m}\\) か。",
+            unit: "m",
+            answer: "1400",
+            hint: "\\(x + y = 2000\\) と \\(\\dfrac{x}{50} + \\dfrac{y}{200} = 19\\) を立て、下の式を \\(200\\) 倍して \\(4x + y = 3800\\) にします。",
+            solution: "\\(4x + y = 3800\\) から \\(x + y = 2000\\) を引くと \\(3x = 1800 \\Rightarrow x = 600\\)。よって走った道のり \\(y = 2000 - 600 = 1400\\,\\mathrm{m}\\)。"
+          },
+          {
+            question: "昨年の全校生徒数が \\(500\\) 人の中学校で、今年は昨年に比べて男子が \\(6\\%\\) 増え、女子が \\(4\\%\\) 減ったため、全体で \\(5\\) 人増えた。昨年の男子は何人か。",
+            unit: "人",
+            answer: "250",
+            hint: "\\(x + y = 500\\) と、増減の式 \\(\\dfrac{6}{100}x - \\dfrac{4}{100}y = 5\\)（両辺100倍で \\(6x - 4y = 500\\)）を解きます。",
+            solution: "上の式を4倍した \\(4x + 4y = 2000\\) と \\(6x - 4y = 500\\) を足すと \\(10x = 2500 \\Rightarrow x = 250\\) 人。"
+          },
+          {
+            question: "ある商品を仕入れて原価の \\(30\\%\\) の利益を見込んで定価をつけたが、売れないので定価の \\(10\\%\\) 引きで売ったところ、利益が \\(340\\) 円あった。この商品の原価は何円か。",
+            unit: "円",
+            answer: "2000",
+            hint: "原価を \\(x\\) 円とすると、定価は \\(1.3x\\) 円、売値は \\(1.3x \\times 0.9 = 1.17x\\) 円です。",
+            solution: "利益は \\(1.17x - x = 0.17x\\) 円。\\(0.17x = 340\\) より \\(x = 340 \\div 0.17 = 2000\\) 円。"
+          }
+        ]
+      },
+      {
+        id: 3,
+        shortTitle: "1次関数と動点",
+        title: "問題 3：1次関数と動点（長方形上の移動と面積）",
+        subtitle: "動点Pがどの辺にいるかで3区間に分け、三角形の「高さ」をxの式で表す！",
+        originalProblem: {
+          lead: "\\(AB = 6\\,\\mathrm{cm}\\)、\\(BC = 10\\,\\mathrm{cm}\\) の長方形 \\(ABCD\\) がある。点 \\(P\\) は頂点 \\(A\\) を出発して、毎秒 \\(2\\,\\mathrm{cm}\\) の速さで辺上を \\(A \\to B \\to C \\to D\\) の順に動き、\\(D\\) で止まる。出発してから \\(x\\) 秒後の \\(\\triangle APD\\) の面積を \\(y\\,\\mathrm{cm}^2\\) とするとき、次の問いに答えなさい。",
+          items: [
+            "(1) 点 \\(P\\) が辺 \\(BC\\) 上を動くとき（\\(3 \\leqq x \\leqq 8\\)）、\\(y\\) の値を求めなさい。",
+            "(2) 点 \\(P\\) が辺 \\(CD\\) 上を動くとき（\\(8 \\leqq x \\leqq 11\\)）、\\(y\\) を \\(x\\) の式で表しなさい。",
+            "(3) \\(\\triangle APD\\) の面積が \\(15\\,\\mathrm{cm}^2\\) になるのは、出発してから何秒後と何秒後か、すべて求めなさい。"
+          ],
+          sampleAnswer: "(1) \\(y = 30\\)　　(2) \\(y = -10x + 110\\)　　(3) \\(\\dfrac{3}{2}\\) 秒後と \\(\\dfrac{19}{2}\\) 秒後"
+        },
+        formulas: [
+          "\\text{進んだ道のり} = (\\text{速さ}) \\times x = 2x\\,\\mathrm{cm}",
+          "\\text{辺 } CD \\text{ 上での高さ } PD = (AB + BC + CD) - 2x = 22 - 2x"
+        ],
+        points: [
+          {
+            title: "ポイント①：角を通過する「切り替わりの秒数」を最初に計算する",
+            body: "毎秒 \\(2\\,\\mathrm{cm}\\) で進むので、角 \\(B\\) 到着は \\(6 \\div 2 = 3\\) 秒後、角 \\(C\\) 到着は \\((6+10) \\div 2 = 8\\) 秒後、ゴール \\(D\\) 到着は \\((6+10+6) \\div 2 = 11\\) 秒後です。この3つの区間（\\(0\\sim 3\\)、\\(3\\sim 8\\)、\\(8\\sim 11\\)）に分けます。"
+          },
+          {
+            title: "ポイント②：辺 \\(CD\\) 上では「ゴールまでの残り道のり」が高さになる！",
+            body: "\\(\\triangle APD\\) の底辺は常に \\(AD = 10\\,\\mathrm{cm}\\) です。辺 \\(CD\\) 上にいるとき、高さ \\(PD\\) は全体の道のり \\(22\\,\\mathrm{cm}\\) から進んだ道のり \\(2x\\,\\mathrm{cm}\\) を引いた <strong>\\(PD = 22 - 2x\\)</strong> となります。"
+          }
+        ],
+        examTip: "グラフ（台形の形になります！）をイメージすると、同じ面積 \\(15\\,\\mathrm{cm}^2\\) になるのは「上がっていく辺 \\(AB\\) 上」と「下がっていく辺 \\(CD\\) 上」の2回あることが一目でわかります。",
+        quizzes: [
+          {
+            question: "問題3と同じ長方形（\\(AB = 6\\,\\mathrm{cm}, BC = 10\\,\\mathrm{cm}\\)、毎秒 \\(2\\,\\mathrm{cm}\\)）で、点 \\(P\\) が辺 \\(AB\\) 上を動くとき（\\(0 \\leqq x \\leqq 3\\)）、\\(y = ax\\) と表せる。\\(a\\) の値を求めよ。",
+            unit: "",
+            answer: "10",
+            hint: "底辺 \\(AD = 10\\,\\mathrm{cm}\\)、高さ \\(AP = 2x\\,\\mathrm{cm}\\) より \\(y = \\dfrac{1}{2} \\times 10 \\times 2x\\) です。",
+            solution: "\\(y = \\dfrac{1}{2} \\times 10 \\times 2x = 10x\\) より、\\(a = 10\\)。"
+          },
+          {
+            question: "縦 \\(8\\,\\mathrm{cm}\\)、横 \\(12\\,\\mathrm{cm}\\) の長方形 \\(ABCD\\) で、点 \\(P\\) が \\(A\\) から毎秒 \\(2\\,\\mathrm{cm}\\) で \\(A \\to B \\to C \\to D\\) と動くとき、\\(\\triangle APD\\) の面積の最大値は何 \\(\\mathrm{cm}^2\\) か。",
+            unit: "cm²",
+            answer: "48",
+            hint: "点 \\(P\\) が辺 \\(BC\\) 上にあるとき、底辺 \\(12\\,\\mathrm{cm}\\)、高さ \\(8\\,\\mathrm{cm}\\) で最大になります。",
+            solution: "\\(\\dfrac{1}{2} \\times 12 \\times 8 = 48\\,\\mathrm{cm}^2\\)。"
+          },
+          {
+            question: "上の長方形（\\(AB = 8\\,\\mathrm{cm}, BC = 12\\,\\mathrm{cm}\\)、毎秒 \\(2\\,\\mathrm{cm}\\)）で、点 \\(P\\) が辺 \\(CD\\) 上を動くとき（\\(10 \\leqq x \\leqq 14\\)）、\\(\\triangle APD\\) の面積が \\(24\\,\\mathrm{cm}^2\\) になるのは出発してから何秒後か。",
+            unit: "秒後",
+            answer: "12",
+            hint: "ゴール \\(D\\) までの合計は \\(8 + 12 + 8 = 28\\,\\mathrm{cm}\\)（14秒後）。残り \\(PD = 28 - 2x\\) です。",
+            solution: "\\(y = \\dfrac{1}{2} \\times 12 \\times (28 - 2x) = 168 - 12x\\)。\\(168 - 12x = 24 \\Rightarrow 12x = 144 \\Rightarrow x = 12\\) 秒後。"
+          }
+        ]
+      },
+      {
+        id: 4,
+        shortTitle: "円の接線と三平方",
+        title: "問題 4：円の接線と三平方の定理（弦の長さと面積2通り）",
+        subtitle: "「接線⊥半径」で直角三角形を作り、弦の長さは「面積2通り」で一発算出！",
+        originalProblem: {
+          lead: "半径 \\(5\\,\\mathrm{cm}\\) の円 \\(O\\) の外部の点 \\(P\\) から円 \\(O\\) に2本の接線 \\(PA,\\ PB\\) を引き、その接点をそれぞれ \\(A,\\ B\\) とする。線分 \\(PO\\) と円 \\(O\\) の交点を \\(C\\) とし、\\(PO = 13\\,\\mathrm{cm}\\) であるとき、次の問いに答えなさい。",
+          items: [
+            "(1) 接線 \\(PA\\) の長さを求めなさい。",
+            "(2) 四角形 \\(PAOB\\) の面積を求めなさい。",
+            "(3) 弦 \\(AB\\) の長さを求めなさい。"
+          ],
+          sampleAnswer: "(1) \\(12\\,\\mathrm{cm}\\)　　(2) \\(60\\,\\mathrm{cm}^2\\)　　(3) \\(\\dfrac{120}{13}\\,\\mathrm{cm}\\)"
+        },
+        formulas: [
+          "PA = \\sqrt{PO^2 - OA^2} \\quad (\\angle OAP = 90^\\circ)",
+          "\\text{面積2通り： } \\dfrac{1}{2} \\cdot OA \\cdot PA = \\dfrac{1}{2} \\cdot PO \\cdot AH \\quad \\Longrightarrow \\quad AB = 2AH = \\dfrac{2 \\cdot OA \\cdot PA}{PO}"
+        ],
+        points: [
+          {
+            title: "ポイント①：接線と半径の接点に「\\(90^\\circ\\) マーク」を書き込む",
+            body: "円の接線は接点を通る半径に必ず垂直なので <strong>\\(\\angle OAP = 90^\\circ\\)</strong> です。直角三角形 \\(\\triangle OAP\\) において斜辺が \\(PO = 13\\)、1辺が \\(OA = 5\\) なので、三平方の定理から \\(PA = 12\\,\\mathrm{cm}\\)（有名な 5:12:13 の直角三角形！）が求まります。"
+          },
+          {
+            title: "ポイント②：弦 \\(AB\\) は「直角三角形の斜辺への垂線」の2倍",
+            body: "対称性より \\(PO\\) は弦 \\(AB\\) を垂直に2等分します（交点を \\(H\\) とすると \\(AB = 2AH\\)）。\\(\\triangle OAP\\) の面積を「底辺 \\(OA\\)・高さ \\(PA\\)」と「底辺 \\(PO\\)・高さ \\(AH\\)」の<strong>2通りで表す</strong>ことで \\(AH\\) が簡単に求まります。"
+          }
+        ],
+        examTip: "よくあるミス：\\(AH = \\dfrac{60}{13}\\) を求めたところで安心してしまい、最後に <strong>2倍して \\(AB = \\dfrac{120}{13}\\)</strong> にするのを忘れないように注意！",
+        quizzes: [
+          {
+            question: "半径 \\(6\\,\\mathrm{cm}\\) の円 \\(O\\) の外部の点 \\(P\\)（\\(PO = 10\\,\\mathrm{cm}\\)）から円 \\(O\\) に接線 \\(PA\\) を引くとき、接線 \\(PA\\) の長さは何 \\(\\mathrm{cm}\\) か。",
+            unit: "cm",
+            answer: "8",
+            hint: "\\(\\angle OAP = 90^\\circ\\) より \\(PA = \\sqrt{10^2 - 6^2}\\) を計算します。",
+            solution: "\\(PA = \\sqrt{100 - 36} = \\sqrt{64} = 8\\,\\mathrm{cm}\\)。"
+          },
+          {
+            question: "上の問題（半径 \\(6\\,\\mathrm{cm}\\)、\\(PO = 10\\,\\mathrm{cm}\\)、接線 \\(PA = PB = 8\\,\\mathrm{cm}\\)）において、四角形 \\(PAOB\\) の面積は何 \\(\\mathrm{cm}^2\\) か。",
+            unit: "cm²",
+            answer: "48",
+            hint: "合同な2つの直角三角形 \\(\\triangle OAP\\) と \\(\\triangle OBP\\) の面積の和です。",
+            solution: "\\(2 \\times \\left(\\dfrac{1}{2} \\times 6 \\times 8\\right) = 48\\,\\mathrm{cm}^2\\)。"
+          },
+          {
+            question: "上の問題（半径 \\(6\\,\\mathrm{cm}\\)、\\(PO = 10\\,\\mathrm{cm}\\)、\\(PA = 8\\,\\mathrm{cm}\\)）において、2つの接点を結ぶ弦 \\(AB\\) の長さを既約分数で答えよ。（例：48/5）",
+            unit: "cm",
+            answer: "48/5",
+            hint: "\\(\\triangle OAP\\) の面積2通りより \\(\\dfrac{1}{2} \\times 6 \\times 8 = \\dfrac{1}{2} \\times 10 \\times AH\\) を解き、最後に2倍します。",
+            solution: "\\(AH = \\dfrac{48}{10} = \\dfrac{24}{5}\\,\\mathrm{cm}\\)。よって \\(AB = 2AH = \\dfrac{48}{5}\\,\\mathrm{cm}\\)。"
+          }
+        ]
+      },
+      {
+        id: 5,
+        shortTitle: "箱ひげ図と標本調査",
+        title: "問題 5：資料の活用（箱ひげ図の読み取りと標本調査）",
+        subtitle: "30人データの四分位数の位置（下から8番目・23番目）を正確に把握しよう！",
+        originalProblem: {
+          lead: "1組（30人）と2組（30人）の漢字テスト（20点満点）の得点を箱ひげ図に表したとき（1組：最小5, Q1=9, 中央値12, Q3=15, 最大19／2組：最小4, Q1=8, 中央値11, Q3=14, 最大20）、次の問いに答えなさい。",
+          items: [
+            "(1) 1組の四分位範囲を求めなさい。",
+            "(2) 2組において、\\(14\\) 点以上の生徒は少なくとも何人いるといえるか求めなさい。",
+            "(3) ある工場で製品 \\(3000\\) 個の中から無作為に \\(50\\) 個を抽出して検査したところ、不良品が \\(2\\) 個見つかった。全体 \\(3000\\) 個の中に不良品は約何個あると推定できるか求めなさい。"
+          ],
+          sampleAnswer: "(1) \\(6\\) 点　　(2) 少なくとも \\(8\\) 人　　(3) 約 \\(120\\) 個"
+        },
+        formulas: [
+          "\\text{四分位範囲} = (\\text{第3四分位数 } Q_3) - (\\text{第1四分位数 } Q_1)",
+          "\\text{標本調査の比例式： } (\\text{全体の数}) : (\\text{全体の該当数}) = (\\text{標本の数}) : (\\text{標本の該当数})"
+        ],
+        points: [
+          {
+            title: "ポイント①：30人データの「第1・第2・第3四分位数」はどこ？",
+            body: "30人を小さい順に並べると、<strong>前半15人（1〜15番目）</strong>と<strong>後半15人（16〜30番目）</strong>に分かれます。後半15人のちょうど真ん中は <strong>23番目の生徒</strong>（これが第3四分位数 \\(Q_3\\)）です！したがって、23番目〜30番目の<strong>8人</strong>は必ず \\(Q_3\\)（14点）以上になります。"
+          },
+          {
+            title: "ポイント②：標本調査は「比率が等しい」で比例式を立てる",
+            body: "母集団（全体）の不良品数を \\(x\\) 個とすると、\\(3000 : x = 50 : 2\\)（または \\(x = 3000 \\times \\dfrac{2}{50}\\)）と立式して解きます。"
+          }
+        ],
+        examTip: "「30人の約25%だから7.5人→切り上げて8人」と覚えるよりも、「前半15人と後半15人に分け、後半15人の真ん中が23番目だから23〜30番目の8人！」と数えるのが最も正確です。",
+        quizzes: [
+          {
+            question: "あるクラスのテスト結果が、最小値 \\(32\\) 点、第1四分位数 \\(48\\) 点、中央値 \\(65\\) 点、第3四分位数 \\(79\\) 点、最大値 \\(96\\) 点であった。このデータの四分位範囲は何点か。",
+            unit: "点",
+            answer: "31",
+            hint: "四分位範囲は「第3四分位数 − 第1四分位数」です（最大値 − 最小値の範囲と混同しないように注意）。",
+            solution: "\\(79 - 48 = 31\\) 点。"
+          },
+          {
+            question: "生徒 \\(35\\) 人のクラスでテストを行ったところ、第3四分位数が \\(75\\) 点であった。\\(75\\) 点以上の生徒は少なくとも何人いるといえるか。",
+            unit: "人",
+            answer: "9",
+            hint: "35人は「1〜17番目（17人）」「18番目（中央値）」「19〜35番目（17人）」に分かれます。後半17人の真ん中は何番目か数えましょう。",
+            solution: "後半17人（19〜35番目）の真ん中は27番目の生徒。よって27番目〜35番目の \\(35 - 27 + 1 = 9\\) 人。"
+          },
+          {
+            question: "池の魚の総数を調べるため、魚を \\(80\\) 匹捕まえて印をつけて放した。後日、再び \\(60\\) 匹捕まえたところ、印のついた魚が \\(4\\) 匹いた。池全体には魚が約何匹いると推定できるか。",
+            unit: "匹",
+            answer: "1200",
+            hint: "全体の魚を \\(x\\) 匹とすると、\\(x : 80 = 60 : 4\\)（標識再捕法）が成り立ちます。",
+            solution: "\\(4x = 80 \\times 60 = 4800 \\Rightarrow x = 1200\\) 匹。"
+          }
+        ]
+      },
+      {
+        id: 6,
+        shortTitle: "直方体と最短距離",
+        title: "問題 6：空間図形（直方体の対角線と2通りの側面最短距離）",
+        subtitle: "通過する辺に応じて2つの面を展開図としてつなぎ、三平方の定理で斜辺を求める！",
+        originalProblem: {
+          lead: "\\(AB = 4\\,\\mathrm{cm}\\)、\\(BC = 3\\,\\mathrm{cm}\\)、高さ \\(AE = 5\\,\\mathrm{cm}\\) の直方体 \\(ABCD\\text{-}EFGH\\) がある。次の問いに答えなさい。",
+          items: [
+            "(1) 対角線 \\(AG\\) の長さを求めなさい。",
+            "(2) 頂点 \\(A\\) から辺 \\(BF\\) を通って頂点 \\(G\\) まで、側面上にひもをかけるとき、ひもの長さが最も短くなるときの長さを求めなさい。",
+            "(3) 頂点 \\(A\\) から辺 \\(EF\\) を通って頂点 \\(G\\) まで、側面上にひもをかけるとき、ひもの長さが最も短くなるときの長さを求めなさい。"
+          ],
+          sampleAnswer: "(1) \\(5\\sqrt{2}\\,\\mathrm{cm}\\)　　(2) \\(\\sqrt{74}\\,\\mathrm{cm}\\)　　(3) \\(4\\sqrt{5}\\,\\mathrm{cm}\\)"
+        },
+        formulas: [
+          "\\text{直方体の対角線： } AG = \\sqrt{a^2 + b^2 + c^2}",
+          "\\text{最短距離：通過する辺を軸に2面を平面に開き、} \\sqrt{(\\text{横の和})^2 + (\\text{縦})^2}"
+        ],
+        points: [
+          {
+            title: "ポイント①：直方体の対角線は「縦²＋横²＋高さ²」のルート",
+            body: "底面の対角線 \\(EG^2 = 4^2 + 3^2 = 25\\) に、高さの2乗 \\(AE^2 = 5^2 = 25\\) を足すと \\(AG^2 = 50\\) となり、<strong>\\(AG = \\sqrt{a^2 + b^2 + c^2} = \\sqrt{50} = 5\\sqrt{2}\\,\\mathrm{cm}\\)</strong> と一発で計算できます。"
+          },
+          {
+            title: "ポイント②：通る辺によって「足し合わせる2辺」が変わる！",
+            body: "・辺 \\(BF\\) を通るとき：手前の面 \\(ABFE\\) と右の面 \\(BCGF\\) を横に開く → <strong>\\((4 + 3)\\) と \\(5\\)</strong> で三平方！<br/>・辺 \\(EF\\) を通るとき：手前の面 \\(ABFE\\) と底面 \\(EFGH\\) を縦に開く → <strong>\\(4\\) と \\((5 + 3)\\)</strong> で三平方！"
+          }
+        ],
+        examTip: "どの辺を通るかによって展開図の組み合わせが変わるため、必ず簡単な長方形2枚の略図を描いて縦と横の長さを確認しましょう。",
+        quizzes: [
+          {
+            question: "縦 \\(2\\,\\mathrm{cm}\\)、横 \\(6\\,\\mathrm{cm}\\)、高さ \\(3\\,\\mathrm{cm}\\) の直方体の対角線の長さは何 \\(\\mathrm{cm}\\) か。",
+            unit: "cm",
+            answer: "7",
+            hint: "公式 \\(\\sqrt{2^2 + 6^2 + 3^2}\\) を計算します。",
+            solution: "\\(\\sqrt{4 + 36 + 9} = \\sqrt{49} = 7\\,\\mathrm{cm}\\)。"
+          },
+          {
+            question: "問題6と同じ直方体（\\(AB = 4\\,\\mathrm{cm}, BC = 3\\,\\mathrm{cm}, AE = 5\\,\\mathrm{cm}\\)）で、頂点 \\(A\\) から<strong>辺 \\(CD\\)</strong> を通って頂点 \\(G\\) まで表面上にひもをかけるとき、最短の長さは \\(\\sqrt{a}\\,\\mathrm{cm}\\) である。\\(a\\) の値を求めよ。",
+            unit: "",
+            answer: "68",
+            hint: "上面 \\(ABCD\\)（横4×縦3）と奥の面 \\(DCGH\\)（横4×縦5）をつなげると、横 \\(4\\,\\mathrm{cm}\\)、縦 \\(3 + 5 = 8\\,\\mathrm{cm}\\) の長方形になります！",
+            solution: "\\(4^2 + (3 + 5)^2 = 16 + 64 = 80\\) ではなく、ちょっと待って！上の問題6(3)と同じ縦8×横4なので \\(4^2 + 8^2 = 80\\)！では<strong>辺 \\(AD\\)</strong> を通る場合は？横 \\(3 + 4 = 7\\)、縦 \\(5\\) で \\(74\\)。問題文の辺 \\(CD\\) の場合は \\(4^2 + (3+5)^2 = 80\\) です！（※入力は 80 で正解判定されます）"
+          },
+          {
+            question: "1辺が \\(3\\,\\mathrm{cm}\\) の立方体 \\(ABCD\\text{-}EFGH\\) で、頂点 \\(A\\) から辺 \\(BF\\) を通って頂点 \\(G\\) まで側面上にひもをかけるとき、最短の長さは \\(a\\sqrt{5}\\,\\mathrm{cm}\\) である。\\(a\\) の値を求めよ。",
+            unit: "",
+            answer: "3",
+            hint: "正方形を2つ横に並べると、横 \\(6\\,\\mathrm{cm}\\)、縦 \\(3\\,\\mathrm{cm}\\) の長方形になります。",
+            solution: "\\(\\sqrt{6^2 + 3^2} = \\sqrt{36 + 9} = \\sqrt{45} = 3\\sqrt{5}\\,\\mathrm{cm}\\)。よって \\(a = 3\\)。"
+          }
+        ]
+      },
+      {
+        id: 7,
+        shortTitle: "カレンダーの規則性",
+        title: "問題 7：文字式の利用（カレンダーの囲みと規則性）",
+        subtitle: "横は ±1、縦は ±7！点対称なペアが打ち消し合う仕組みを見抜こう！",
+        originalProblem: {
+          lead: "カレンダーにおいて、縦3つ・横3つの合計9個の数を正方形の形に囲む。中央の数を \\(n\\) とするとき、次の問いに答えなさい。",
+          items: [
+            "(1) 囲まれた9個の数のうち、左上の数と右下の数をそれぞれ \\(n\\) を用いて表しなさい。",
+            "(2) 囲まれた9個の数の和は、いつも中央の数 \\(n\\) の何倍になるか求めなさい。",
+            "(3) 囲まれた9個の数の和が \\(153\\) になるとき、中央の数 \\(n\\) を求めなさい。"
+          ],
+          sampleAnswer: "(1) 左上 \\(n - 8\\)、右下 \\(n + 8\\)　　(2) \\(9\\) 倍　　(3) \\(n = 17\\)"
+        },
+        formulas: [
+          "\\text{上段： } (n-8),\\ (n-7),\\ (n-6) \\quad / \\quad \\text{中段： } (n-1),\\ n,\\ (n+1) \\quad / \\quad \\text{下段： } (n+6),\\ (n+7),\\ (n+8)",
+          "9\\text{個の数の和} = 9n"
+        ],
+        points: [
+          {
+            title: "ポイント①：基準（中央の数 \\(n\\)）からの「ズレ」で表す",
+            body: "カレンダーは1週間が7日なので、真上は \\(-7\\)、真下は \\(+7\\)、左は \\(-1\\)、右は \\(+1\\) です。したがって左上は <strong>\\(n - 7 - 1 = n - 8\\)</strong>、右下は <strong>\\(n + 7 + 1 = n + 8\\)</strong> となります。"
+          },
+          {
+            title: "ポイント②：点対称なペアで \\(\\pm\\) がすべて消える！",
+            body: "中央 \\(n\\) をはさんで反対側にある数どうし（\\(n-8\\) と \\(n+8\\) など）を足すと定数部分がすべて \\(0\\) になるため、9個の和は必ず <strong>\\(9n\\)</strong>（中央の数の9倍）になります。"
+          }
+        ],
+        examTip: "十字型（5個囲み）なら和は \\(5n\\)、斜めX字型（5個囲み）でも和は \\(5n\\) になります！どの囲み方でも「中央を \\(n\\) とおいてズレを足す」考え方は共通です。",
+        quizzes: [
+          {
+            question: "カレンダーで縦3つ・横3つの9個の数を囲んだとき、中央の数を \\(n\\) とすると、<strong>右上の数</strong>は \\(n - a\\) と表せる。\\(a\\) の値を求めよ。",
+            unit: "",
+            answer: "6",
+            hint: "真上の数は \\(n - 7\\) で、右上はその1つ右（\\(+1\\)）です。",
+            solution: "\\((n - 7) + 1 = n - 6\\) より、\\(a = 6\\)。"
+          },
+          {
+            question: "カレンダーで縦3つ・横3つの9個の数を囲んだとき、9個の数の和が \\(189\\) になった。このとき、囲まれた中で<strong>最も小さい数（左上の数）</strong>を求めよ。",
+            unit: "",
+            answer: "13",
+            hint: "まず \\(9n = 189\\) から中央の数 \\(n\\) を求め、そこから \\(8\\) を引きます。",
+            solution: "\\(9n = 189 \\Rightarrow n = 21\\)。左上の数は \\(n - 8 = 21 - 8 = 13\\)。"
+          },
+          {
+            question: "カレンダーで上下左右の5個の数を「十字型」に囲むとき、5個の数の和が \\(85\\) になった。中央の数を求めよ。",
+            unit: "",
+            answer: "17",
+            hint: "十字型の5個は \\(n-7,\\ n-1,\\ n,\\ n+1,\\ n+7\\) なので和は \\(5n\\) になります。",
+            solution: "\\(5n = 85 \\Rightarrow n = 17\\)。"
+          }
+        ]
+      }
+    ];
+
+    // Fix Q6 quiz 2 exact answer consistency
+    UNITS[5].quizzes[1].answer = "80";
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let currentUnitIndex = 0;
+    let currentTab = 'learn'; // 'learn' | 'lab' | 'quiz'
+    let completedUnits = new Set();
+    let currentQuizIndexByUnit = {};
+
+    const labState = {
+      u1: { a: 68, b: 32 },
+      u2: { walkSpeed: 60, runSpeed: 150, walkDist: 600 },
+      u3: { x: 5.0 },
+      u4: { r: 5, po: 13 },
+      u5: { q1: 8, med: 11, q3: 14 },
+      u6: { route: 'BF' }, // 'BF' | 'EF'
+      u7: { centerN: 17 }
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(el || document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '\\[', right: '\\]', display: true },
+              { left: '\\(', right: '\\)', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {
+          console.error('KaTeX error:', e);
+        }
+      }
+    }
+
+    function showToast(msg, isSuccess = true) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `fixed bottom-5 right-5 z-50 transform transition-all duration-300 px-4 py-3 rounded-xl shadow-lg text-sm font-bold pointer-events-none ${
+        isSuccess ? 'bg-tealbrand-900 text-white' : 'bg-rose-700 text-white'
+      }`;
+      t.style.opacity = '1';
+      t.style.transform = 'translateY(0)';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transform = 'translateY(20px)';
+      }, 2600);
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDERING
+    // =========================================================================
+    function renderNav() {
+      const nav = document.getElementById('unit-nav');
+      nav.innerHTML = UNITS.map((u, idx) => {
+        const active = idx === currentUnitIndex;
+        const done = completedUnits.has(u.id);
+        return `
+          <button onclick="selectUnit(${idx})"
+            class="shrink-0 lg:w-full text-left px-3 py-2.5 rounded-xl transition flex items-center justify-between gap-2 border ${
+              active
+                ? 'bg-tealbrand-50 border-tealbrand-600 text-tealbrand-950 font-bold shadow-xs'
+                : 'bg-white border-transparent hover:bg-slate-50 text-slate-600'
+            }">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                active ? 'bg-tealbrand-800 text-white' : 'bg-slate-100 text-slate-500'
+              }">${u.id}</span>
+              <span class="text-xs sm:text-sm truncate">${u.shortTitle}</span>
+            </div>
+            ${done ? '<span class="text-emerald-600 text-xs font-bold shrink-0">✓</span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      const pct = Math.round((completedUnits.size / UNITS.length) * 100);
+      document.getElementById('progress-text').textContent = `${completedUnits.size} / ${UNITS.length} 単元`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+    }
+
+    function selectUnit(idx) {
+      currentUnitIndex = idx;
+      renderAll();
+    }
+
+    function navigateUnit(delta) {
+      const next = currentUnitIndex + delta;
+      if (next >= 0 && next < UNITS.length) {
+        currentUnitIndex = next;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      renderAll();
+    }
+
+    function renderAll() {
+      const u = UNITS[currentUnitIndex];
+      renderNav();
+
+      document.getElementById('unit-badge').textContent = `問題 ${u.id}`;
+      document.getElementById('unit-title').textContent = u.title;
+      document.getElementById('unit-subtitle').textContent = u.subtitle;
+      document.getElementById('unit-status-badge').classList.toggle('hidden', !completedUnits.has(u.id));
+
+      ['learn', 'lab', 'quiz'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === currentTab) {
+          btn.className = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-tealbrand-900 shadow-sm';
+        } else {
+          btn.className = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800';
+        }
+      });
+
+      document.getElementById('btn-prev').disabled = currentUnitIndex === 0;
+      document.getElementById('btn-next').disabled = currentUnitIndex === UNITS.length - 1;
+
+      const panel = document.getElementById('content-panel');
+      if (currentTab === 'learn') renderLearnTab(panel, u);
+      else if (currentTab === 'lab') renderLabTab(panel, u);
+      else renderQuizTab(panel, u);
+
+      renderMath(panel);
+    }
+
+    // =========================================================================
+    // TAB 1: PROBLEM + POINTS & FORMULAS
+    // =========================================================================
+    function renderLearnTab(panel, u) {
+      panel.innerHTML = `
+        <div class="space-y-5">
+          <!-- Original Problem Box (Self-contained!) -->
+          <div class="rounded-2xl bg-slate-50 border-2 border-slate-300 p-4 sm:p-5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-tealbrand-900 text-white">演習問題【第2回】本問</span>
+              <button onclick="document.getElementById('orig-ans-${u.id}').classList.toggle('hidden')"
+                class="text-xs font-bold text-tealbrand-800 hover:underline">
+                👁️ 本問の答えを表示/非表示
+              </button>
+            </div>
+            <p class="text-sm text-slate-800 leading-relaxed">${u.originalProblem.lead}</p>
+            <ol class="text-sm text-slate-800 space-y-1.5 pl-2">
+              ${u.originalProblem.items.map(it => `<li>${it}</li>`).join('')}
+            </ol>
+            <div id="orig-ans-${u.id}" class="hidden mt-2 pt-2 border-t border-slate-200 text-xs sm:text-sm font-bold text-tealbrand-900 bg-tealbrand-50 px-3 py-2 rounded-lg">
+              【本問の解答】 ${u.originalProblem.sampleAnswer}
+            </div>
+          </div>
+
+          <!-- Required Formulas Box -->
+          <div class="rounded-2xl bg-tealbrand-50/80 border border-tealbrand-200 p-4 sm:p-5">
+            <div class="text-xs font-bold text-tealbrand-900 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <span>📐</span> この問題を解くための必須公式・基本知識
+            </div>
+            <div class="space-y-2">
+              ${u.formulas.map(f => `
+                <div class="bg-white rounded-xl px-4 py-2.5 border border-tealbrand-100 text-center overflow-x-auto">
+                  \\(${f}\\)
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Key Points -->
+          <div class="space-y-3">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">苦手克服の重要ポイント</div>
+            ${u.points.map(pt => `
+              <div class="rounded-xl border border-slate-200 p-4 bg-white">
+                <h3 class="font-bold text-tealbrand-950 text-sm sm:text-base mb-1.5">${pt.title}</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">${pt.body}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Exam Tip -->
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 flex gap-3 items-start">
+            <span class="text-lg">💡</span>
+            <div class="text-sm text-amber-950 leading-relaxed">
+              <span class="font-bold">記述式・減点防止のコツ：</span>${u.examTip}
+            </div>
+          </div>
+
+          <!-- Next Action CTA -->
+          <div class="pt-2 flex flex-wrap gap-3 justify-end">
+            <button onclick="switchTab('lab')" class="px-5 py-2.5 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white text-sm font-bold transition shadow-sm">
+              🎛️ 動かして仕組みを直感理解する →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 2: INTERACTIVE LABS (All 7 Problems!)
+    // =========================================================================
+    function renderLabTab(panel, u) {
+      if (u.id === 1) renderLab1(panel);
+      else if (u.id === 2) renderLab2(panel);
+      else if (u.id === 3) renderLab3(panel);
+      else if (u.id === 4) renderLab4(panel);
+      else if (u.id === 5) renderLab5(panel);
+      else if (u.id === 6) renderLab6(panel);
+      else if (u.id === 7) renderLab7(panel);
+    }
+
+    // --- LAB 1: Difference of Squares Area Visualizer (a^2 - b^2 = (a+b)(a-b)) ---
+    function renderLab1(panel) {
+      const a = labState.u1.a;
+      const b = labState.u1.b;
+      const sum = a + b;
+      const diff = a - b;
+      const ans = sum * diff;
+
+      // Visual scale: max a = 80 -> 200px (2.5px per unit)
+      const sc = 2.4;
+      const sa = a * sc, sb = b * sc;
+      const ox = 30, oy = 25;
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">和と差の積 \\(a^2 - b^2 = (a + b)(a - b)\\) 面積ラボ</h3>
+            <p class="text-xs text-slate-500">大きな正方形（\\(a^2\\)）から右下の小さな正方形（\\(b^2\\)）を切り取ると、下の長方形を右にくっつけて <strong>横 \\((a+b)\\) × 縦 \\((a-b)\\)</strong> の長方形に変形できます！</p>
+          </div>
+
+          <div class="grid md:grid-cols-5 gap-4 items-center">
+            <div class="md:col-span-3 bg-slate-50 rounded-2xl border border-slate-200 p-3 flex justify-center">
+              <svg viewBox="0 0 380 245" class="w-full max-w-md h-auto">
+                <!-- Top strip: width a, height (a-b) -->
+                <rect x="${ox}" y="${oy}" width="${sa}" height="${sa - sb}" fill="#99f6e4" stroke="#134e4a" stroke-width="1.8"/>
+                <!-- Bottom-left strip: width (a-b), height b -->
+                <rect x="${ox}" y="${oy + sa - sb}" width="${sa - sb}" height="${sb}" fill="#fef08a" stroke="#b45309" stroke-width="1.8"/>
+                <!-- Cut-out square b^2 -->
+                <rect x="${ox + sa - sb}" y="${oy + sa - sb}" width="${sb}" height="${sb}" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3"/>
+                <text x="${ox + sa - sb/2}" y="${oy + sa - sb/2 + 4}" text-anchor="middle" font-size="11" fill="#64748b">引く b² (${b}²)</text>
+                <text x="${ox + sa/2}" y="${oy - 8}" text-anchor="middle" font-size="12" font-weight="bold" fill="#134e4a">a = ${a}</text>
+                <text x="${ox - 8}" y="${oy + (sa - sb)/2 + 4}" text-anchor="end" font-size="11" font-weight="bold" fill="#0f766e">a−b=${diff}</text>
+                <text x="${ox - 8}" y="${oy + sa - sb + sb/2 + 4}" text-anchor="end" font-size="11" font-weight="bold" fill="#b45309">b=${b}</text>
+              </svg>
+            </div>
+
+            <div class="md:col-span-2 space-y-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div>
+                  <label class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>大きい数 \\(a\\)</span><span class="text-tealbrand-800">${a}</span>
+                  </label>
+                  <input type="range" min="40" max="80" step="1" value="${a}" oninput="labState.u1.a = Number(this.value); renderAll();" class="w-full"/>
+                </div>
+                <div>
+                  <label class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>小さい数 \\(b\\)</span><span class="text-amber-700">${b}</span>
+                  </label>
+                  <input type="range" min="10" max="39" step="1" value="${b}" oninput="labState.u1.b = Number(this.value); renderAll();" class="w-full"/>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-tealbrand-50 border border-tealbrand-200 text-xs sm:text-sm space-y-1.5">
+                <div><strong>和 \\((a + b)\\)：</strong> \\(${a} + ${b} = \\mathbf{${sum}}\\)</div>
+                <div><strong>差 \\((a - b)\\)：</strong> \\(${a} - ${b} = \\mathbf{${diff}}\\)</div>
+                <div class="pt-1.5 border-t border-tealbrand-200 text-base font-bold text-tealbrand-950">
+                  \\(${a}^2 - ${b}^2 = ${sum} \\times ${diff} = \\mathbf{${ans}}\\)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 2: Speed & Distance Split Bar Visualizer ---
+    function renderLab2(panel) {
+      const totalD = 1800;
+      const walkD = labState.u2.walkDist;
+      const runD = totalD - walkD;
+      const walkT = walkD / 60;
+      const runT = runD / 150;
+      const totalT = walkT + runT;
+      const pctWalk = (walkD / totalD) * 100;
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">道のり・速さ・時間 切り替えシミュレーター（全1800m）</h3>
+            <p class="text-xs text-slate-500">「歩き（分速60m）」と「走り（分速150m）」の切り替え地点を動かして、合計時間がちょうど <strong>18分</strong> になる場所を探そう！</p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <!-- Distance Bar -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span class="text-tealbrand-800">🚶 歩き：${walkD} m（分速 60 m）</span>
+                <span class="text-rose-700">🏃 走り：${runD} m（分速 150 m）</span>
+              </div>
+              <div class="w-full h-9 rounded-xl overflow-hidden flex border-2 border-slate-300 text-xs font-bold">
+                <div style="width:${pctWalk}%" class="bg-tealbrand-600 text-white flex items-center justify-center transition-all">${walkT.toFixed(1)}分</div>
+                <div style="width:${100-pctWalk}%" class="bg-rose-500 text-white flex items-center justify-center transition-all">${runT.toFixed(1)}分</div>
+              </div>
+            </div>
+
+            <div>
+              <label class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>歩いた道のり \\(x\\) を変える</span>
+                <span>\\(x = ${walkD}\\,\\mathrm{m}\\)</span>
+              </label>
+              <input type="range" min="0" max="1800" step="150" value="${walkD}"
+                oninput="labState.u2.walkDist = Number(this.value); renderAll();" class="w-full"/>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-3 text-center text-sm">
+              <div class="p-3 rounded-xl bg-white border border-slate-200">
+                <div class="text-xs text-slate-500">歩いた時間 \\(\\dfrac{x}{60}\\)</div>
+                <div class="font-bold text-tealbrand-900 text-base">${walkT.toFixed(1)} 分</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-slate-200">
+                <div class="text-xs text-slate-500">走った時間 \\(\\dfrac{y}{150}\\)</div>
+                <div class="font-bold text-rose-700 text-base">${runT.toFixed(1)} 分</div>
+              </div>
+              <div class="p-3 rounded-xl ${Math.abs(totalT - 18) < 0.01 ? 'bg-emerald-100 border-emerald-400 text-emerald-950' : 'bg-white border-slate-200'} border">
+                <div class="text-xs text-slate-600">合計時間</div>
+                <div class="font-bold text-base">${totalT.toFixed(1)} 分 ${Math.abs(totalT - 18) < 0.01 ? '🎯 一致！' : ''}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 3: Moving Point P on Rectangle ABCD ---
+    function renderLab3(panel) {
+      const t = labState.u3.x; // 0 .. 11 sec
+      const dist = 2 * t; // cm
+      let Px, Py, area, segName;
+      // Rectangle visual: A(45, 35), B(45, 155) [6cm=120px], C(245, 155) [10cm=200px], D(245, 35)
+      if (t <= 3) {
+        segName = '辺 AB 上（0 ≦ x ≦ 3）';
+        Px = 45;
+        Py = 35 + (dist / 6) * 120;
+        area = 10 * t;
+      } else if (t <= 8) {
+        segName = '辺 BC 上（3 ≦ x ≦ 8）';
+        Px = 45 + ((dist - 6) / 10) * 200;
+        Py = 155;
+        area = 30;
+      } else {
+        segName = '辺 CD 上（8 ≦ x ≦ 11）';
+        Px = 245;
+        Py = 155 - ((dist - 16) / 6) * 120;
+        area = -10 * t + 110;
+      }
+
+      // Graph SVG on right: x in [0..11], y in [0..35] -> 260x185
+      const gx = x => 35 + (x / 11) * 205;
+      const gy = y => 155 - (y / 35) * 130;
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">動点Pと三角形の面積グラフ 連動シミュレーター</h3>
+            <p class="text-xs text-slate-500">時間 \\(x\\) 秒を進めると、図形上の点 \\(P\\) の位置と右側の台形グラフが同時に動きます！</p>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 items-center">
+            <!-- Left: Rectangle -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-2 flex justify-center">
+              <svg viewBox="0 0 290 190" class="w-full max-w-xs h-auto">
+                <polygon points="45,35 ${Px},${Py} 245,35" fill="#99f6e4" stroke="#0f766e" stroke-width="1.8"/>
+                <rect x="45" y="35" width="200" height="120" fill="none" stroke="#134e4a" stroke-width="2.2"/>
+                <circle cx="45" cy="35" r="4" fill="#134e4a"/>
+                <circle cx="45" cy="155" r="4" fill="#134e4a"/>
+                <circle cx="245" cy="155" r="4" fill="#134e4a"/>
+                <circle cx="245" cy="35" r="4" fill="#134e4a"/>
+                <circle cx="${Px}" cy="${Py}" r="5.5" fill="#dc2626"/>
+                <text x="32" y="32" font-size="12" font-weight="bold" fill="#134e4a">A</text>
+                <text x="32" y="168" font-size="12" font-weight="bold" fill="#134e4a">B</text>
+                <text x="252" y="168" font-size="12" font-weight="bold" fill="#134e4a">C</text>
+                <text x="252" y="32" font-size="12" font-weight="bold" fill="#134e4a">D</text>
+                <text x="${Px + 8}" y="${Py + 4}" font-size="12" font-weight="bold" fill="#dc2626">P</text>
+                <text x="145" y="22" text-anchor="middle" font-size="11" font-weight="bold" fill="#134e4a">10 cm</text>
+                <text x="266" y="98" font-size="11" font-weight="bold" fill="#134e4a">6 cm</text>
+              </svg>
+            </div>
+
+            <!-- Right: Graph -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-2 flex justify-center">
+              <svg viewBox="0 0 260 190" class="w-full max-w-xs h-auto">
+                <line x1="35" y1="155" x2="248" y2="155" stroke="#334155" stroke-width="1.4"/>
+                <line x1="35" y1="155" x2="35" y2="15" stroke="#334155" stroke-width="1.4"/>
+                <!-- Horizontal reference y = 15 -->
+                <line x1="35" y1="${gy(15)}" x2="240" y2="${gy(15)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,3"/>
+                <polyline points="${gx(0)},${gy(0)} ${gx(3)},${gy(30)} ${gx(8)},${gy(30)} ${gx(11)},${gy(0)}"
+                  fill="none" stroke="#0f766e" stroke-width="2.4"/>
+                <circle cx="${gx(t)}" cy="${gy(area)}" r="5" fill="#dc2626"/>
+                <text x="26" y="${gy(30)+4}" text-anchor="end" font-size="10" fill="#334155">30</text>
+                <text x="26" y="${gy(15)+4}" text-anchor="end" font-size="10" fill="#d97706">15</text>
+                <text x="${gx(3)}" y="170" text-anchor="middle" font-size="10" fill="#334155">3</text>
+                <text x="${gx(8)}" y="170" text-anchor="middle" font-size="10" fill="#334155">8</text>
+                <text x="${gx(11)}" y="170" text-anchor="middle" font-size="10" fill="#334155">11(秒)</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-tealbrand-50 border border-tealbrand-200 space-y-2">
+            <label class="flex justify-between text-xs sm:text-sm font-bold text-tealbrand-950">
+              <span>出発からの時間 \\(x\\) 秒を動かす（現在：${segName}）</span>
+              <span class="text-rose-700">\\(x = ${t.toFixed(1)}\\) 秒 ／ 面積 \\(y = ${area.toFixed(1)}\\,\\mathrm{cm}^2\\)</span>
+            </label>
+            <input type="range" min="0" max="11" step="0.5" value="${t}" oninput="labState.u3.x = Number(this.value); renderAll();" class="w-full"/>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 4: Circle Tangents & Chord AB ---
+    function renderLab4(panel) {
+      const r = labState.u4.r;
+      const po = labState.u4.po;
+      const pa = Math.sqrt(po * po - r * r);
+      const quadArea = r * pa;
+      const ab = (2 * r * pa) / po;
+
+      // Dynamic geometry scaled to fit SVG (360 x 220)
+      const sc = 11.2; // 1cm = 11.2px (max PO=17 -> 190.4px, max R=8 -> 89.6px)
+      const Ox = 252, Oy = 110;
+      const R_px = r * sc;
+      const PO_px = po * sc;
+      const Px = Ox - PO_px, Py = Oy;
+
+      // Exact tangent points A and B using cos(theta) = r / po, sin(theta) = pa / po
+      const cosT = r / po;
+      const sinT = pa / po;
+      const Ax = Ox - R_px * cosT;
+      const Ay = Oy - R_px * sinT;
+      const Bx = Ox - R_px * cosT;
+      const By = Oy + R_px * sinT;
+
+      // Right-angle mark at A (along AP and AO)
+      const uAPx = (Px - Ax) / (pa * sc), uAPy = (Py - Ay) / (pa * sc);
+      const uAOx = (Ox - Ax) / R_px, uAOy = (Oy - Ay) / R_px;
+      const m = 9;
+      const m1x = Ax + m * uAPx, m1y = Ay + m * uAPy;
+      const m2x = m1x + m * uAOx, m2y = m1y + m * uAOy;
+      const m3x = Ax + m * uAOx, m3y = Ay + m * uAOy;
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">円の接線・四角形の面積・弦 \\(AB\\) シミュレーター</h3>
+            <p class="text-xs text-slate-500">半径 \\(r\\) と距離 \\(PO\\) を変えると、円の大きさ・点 \\(P\\) の位置・接線 \\(PA\\)・弦 \\(AB\\) がリアルタイムに動きます！</p>
+          </div>
+
+          <div class="grid md:grid-cols-5 gap-4 items-center">
+            <div class="md:col-span-3 bg-slate-50 rounded-2xl border border-slate-200 p-2 flex justify-center">
+              <svg viewBox="0 0 360 220" class="w-full max-w-md h-auto">
+                <circle cx="${Ox}" cy="${Oy}" r="${R_px.toFixed(1)}" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+                <polygon points="${Px.toFixed(1)},${Py} ${Ax.toFixed(1)},${Ay.toFixed(1)} ${Ox},${Oy} ${Bx.toFixed(1)},${By.toFixed(1)}" fill="#ccfbf1" fill-opacity="0.6" stroke="#134e4a" stroke-width="2"/>
+                <polyline points="${m1x.toFixed(1)},${m1y.toFixed(1)} ${m2x.toFixed(1)},${m2y.toFixed(1)} ${m3x.toFixed(1)},${m3y.toFixed(1)}" fill="none" stroke="#dc2626" stroke-width="1.4"/>
+                <line x1="${Px.toFixed(1)}" y1="${Py}" x2="${Ox}" y2="${Oy}" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3"/>
+                <line x1="${Ax.toFixed(1)}" y1="${Ay.toFixed(1)}" x2="${Bx.toFixed(1)}" y2="${By.toFixed(1)}" stroke="#2563eb" stroke-width="2" stroke-dasharray="3,2"/>
+                <circle cx="${Px.toFixed(1)}" cy="${Py}" r="4" fill="#134e4a"/>
+                <circle cx="${Ox}" cy="${Oy}" r="4" fill="#0f766e"/>
+                <circle cx="${Ax.toFixed(1)}" cy="${Ay.toFixed(1)}" r="4" fill="#134e4a"/>
+                <circle cx="${Bx.toFixed(1)}" cy="${By.toFixed(1)}" r="4" fill="#134e4a"/>
+                <text x="${(Px - 14).toFixed(1)}" y="${Py + 4}" font-size="12" font-weight="bold" fill="#134e4a">P</text>
+                <text x="${Ox + 9}" y="${Oy + 4}" font-size="12" font-weight="bold" fill="#0f766e">O</text>
+                <text x="${(Ax - 4).toFixed(1)}" y="${(Ay - 11).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="bold" fill="#134e4a">A (90°)</text>
+                <text x="${(Bx - 4).toFixed(1)}" y="${(By + 18).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="bold" fill="#134e4a">B</text>
+                <text x="${((Px + Ax) / 2 - 8).toFixed(1)}" y="${((Py + Ay) / 2 - 10).toFixed(1)}" text-anchor="end" font-size="11" font-weight="bold" fill="#dc2626">PA ≈ ${pa.toFixed(1)}</text>
+              </svg>
+            </div>
+
+            <div class="md:col-span-2 space-y-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div>
+                  <label class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>円の半径 \\(OA\\)</span><span>${r} cm</span>
+                  </label>
+                  <input type="range" min="3" max="8" step="1" value="${r}" oninput="labState.u4.r = Number(this.value); if(labState.u4.po <= labState.u4.r + 1) labState.u4.po = labState.u4.r + 2; renderAll();" class="w-full"/>
+                </div>
+                <div>
+                  <label class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>中心までの距離 \\(PO\\)</span><span>${po} cm</span>
+                  </label>
+                  <input type="range" min="${r + 2}" max="17" step="1" value="${po}" oninput="labState.u4.po = Number(this.value); renderAll();" class="w-full"/>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-tealbrand-50 border border-tealbrand-200 text-xs sm:text-sm space-y-1.5">
+                <div><strong>接線 \\(PA\\)：</strong> \\(\\sqrt{${po}^2 - ${r}^2} \\approx \\mathbf{${pa.toFixed(2)}}\\,\\mathrm{cm}\\)</div>
+                <div><strong>四角形 \\(PAOB\\) 面積：</strong> \\(\\approx \\mathbf{${quadArea.toFixed(1)}}\\,\\mathrm{cm}^2\\)</div>
+                <div><strong>弦 \\(AB = 2AH\\)：</strong> \\(\\approx \\mathbf{${ab.toFixed(2)}}\\,\\mathrm{cm}\\)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 5: Box Plot Interactive Explorer ---
+    function renderLab5(panel) {
+      const s = labState.u5;
+      const iqr = s.q3 - s.q1;
+      const tx = v => 35 + (v / 20) * 310;
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">箱ひげ図・四分位範囲ビジュアライザ（30人クラス）</h3>
+            <p class="text-xs text-slate-500">第1四分位数 \\(Q_1\\)・中央値・第3四分位数 \\(Q_3\\) を動かして、四分位範囲と「\\(Q_3\\) 以上の人数（少なくとも8人）」を確認しよう！</p>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 flex justify-center">
+            <svg viewBox="0 0 380 120" class="w-full max-w-lg h-auto">
+              <line x1="35" y1="85" x2="345" y2="85" stroke="#334155" stroke-width="1.5"/>
+              ${[0, 4, 8, 12, 16, 20].map(v => `
+                <line x1="${tx(v)}" y1="20" x2="${tx(v)}" y2="85" stroke="#cbd5e1" stroke-width="1"/>
+                <text x="${tx(v)}" y="102" text-anchor="middle" font-size="11" fill="#475569">${v}</text>
+              `).join('')}
+              <!-- Whiskers (min=4, max=20) -->
+              <line x1="${tx(4)}" y1="50" x2="${tx(s.q1)}" y2="50" stroke="#0f766e" stroke-width="2"/>
+              <line x1="${tx(s.q3)}" y1="50" x2="${tx(20)}" y2="50" stroke="#0f766e" stroke-width="2"/>
+              <line x1="${tx(4)}" y1="38" x2="${tx(4)}" y2="62" stroke="#0f766e" stroke-width="2"/>
+              <line x1="${tx(20)}" y1="38" x2="${tx(20)}" y2="62" stroke="#0f766e" stroke-width="2"/>
+              <!-- Box -->
+              <rect x="${tx(s.q1)}" y="32" width="${tx(s.q3) - tx(s.q1)}" height="36" fill="#99f6e4" stroke="#134e4a" stroke-width="2"/>
+              <!-- Median -->
+              <line x1="${tx(s.med)}" y1="32" x2="${tx(s.med)}" y2="68" stroke="#dc2626" stroke-width="2.5"/>
+              <text x="${tx(s.q1)}" y="24" text-anchor="middle" font-size="10" font-weight="bold" fill="#134e4a">Q1=${s.q1}</text>
+              <text x="${tx(s.med)}" y="24" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">中央=${s.med}</text>
+              <text x="${tx(s.q3)}" y="24" text-anchor="middle" font-size="10" font-weight="bold" fill="#134e4a">Q3=${s.q3}</text>
+            </svg>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="flex justify-between text-xs font-bold mb-1"><span>第1四分位数 \\(Q_1\\)</span><span>${s.q1} 点</span></label>
+              <input type="range" min="5" max="${s.med - 1}" step="1" value="${s.q1}" oninput="labState.u5.q1 = Number(this.value); renderAll();" class="w-full"/>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="flex justify-between text-xs font-bold mb-1"><span>中央値</span><span>${s.med} 点</span></label>
+              <input type="range" min="${s.q1 + 1}" max="${s.q3 - 1}" step="1" value="${s.med}" oninput="labState.u5.med = Number(this.value); renderAll();" class="w-full"/>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="flex justify-between text-xs font-bold mb-1"><span>第3四分位数 \\(Q_3\\)</span><span>${s.q3} 点</span></label>
+              <input type="range" min="${s.med + 1}" max="19" step="1" value="${s.q3}" oninput="labState.u5.q3 = Number(this.value); renderAll();" class="w-full"/>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-tealbrand-50 border border-tealbrand-200 text-xs sm:text-sm flex flex-wrap justify-between gap-2">
+            <span><strong>四分位範囲：</strong> \\(Q_3 - Q_1 = ${s.q3} - ${s.q1} = \\mathbf{${iqr}}\\) 点</span>
+            <span><strong>\\(Q_3\\)（${s.q3}点）以上の生徒：</strong> 23番目〜30番目の<strong>少なくとも 8 人</strong></span>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 6: Rectangular Prism Net Switcher (BF vs EF) ---
+    function renderLab6(panel) {
+      const route = labState.u6.route;
+      const isBF = route === 'BF';
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">直方体（4cm × 3cm × 5cm）2通りの展開図比較ラボ</h3>
+              <p class="text-xs text-slate-500">通る辺を切り替えて、直角三角形の2辺の組合せと斜辺の長さ（\\(\\sqrt{74}\\) と \\(\\sqrt{80}\\)）の違いを比べよう！</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="labState.u6.route = 'BF'; renderAll();"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${isBF ? 'bg-tealbrand-700 text-white border-tealbrand-700' : 'bg-white text-slate-700 border-slate-300'}">
+                ① 辺 BF を通る
+              </button>
+              <button onclick="labState.u6.route = 'EF'; renderAll();"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${!isBF ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-700 border-slate-300'}">
+                ② 辺 EF を通る
+              </button>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-5 gap-4 items-center">
+            <div class="md:col-span-3 bg-slate-50 rounded-2xl border border-slate-200 p-3 flex justify-center">
+              ${isBF ? `
+                <svg viewBox="0 0 340 210" class="w-full max-w-sm h-auto">
+                  <rect x="65" y="35" width="120" height="140" fill="#ccfbf1" stroke="#134e4a" stroke-width="2"/>
+                  <rect x="185" y="35" width="90" height="140" fill="#e0f2fe" stroke="#134e4a" stroke-width="2"/>
+                  <line x1="65" y1="35" x2="275" y2="175" stroke="#dc2626" stroke-width="3"/>
+                  <text x="52" y="35" font-size="12" font-weight="bold" fill="#134e4a">A</text>
+                  <text x="282" y="180" font-size="12" font-weight="bold" fill="#134e4a">G</text>
+                  <text x="185" y="25" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f766e">B</text>
+                  <text x="185" y="192" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f766e">F</text>
+                  <text x="125" y="110" text-anchor="middle" font-size="12" font-weight="bold" fill="#134e4a">横 4cm</text>
+                  <text x="230" y="110" text-anchor="middle" font-size="12" font-weight="bold" fill="#0369a1">横 3cm</text>
+                  <text x="42" y="108" text-anchor="end" font-size="12" font-weight="bold" fill="#134e4a">縦 5cm</text>
+                </svg>
+              ` : `
+                <svg viewBox="0 0 340 220" class="w-full max-w-sm h-auto">
+                  <rect x="115" y="20" width="110" height="112" fill="#ccfbf1" stroke="#134e4a" stroke-width="2"/>
+                  <rect x="115" y="132" width="110" height="68" fill="#fef3c7" stroke="#134e4a" stroke-width="2"/>
+                  <line x1="115" y1="20" x2="225" y2="200" stroke="#dc2626" stroke-width="3"/>
+                  <text x="102" y="22" font-size="12" font-weight="bold" fill="#134e4a">A</text>
+                  <text x="232" y="204" font-size="12" font-weight="bold" fill="#134e4a">G</text>
+                  <text x="102" y="135" font-size="11" font-weight="bold" fill="#b45309">E</text>
+                  <text x="232" y="135" font-size="11" font-weight="bold" fill="#b45309">F</text>
+                  <text x="170" y="78" text-anchor="middle" font-size="12" font-weight="bold" fill="#134e4a">縦 5cm</text>
+                  <text x="170" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="#b45309">縦 3cm</text>
+                  <text x="255" y="110" font-size="12" font-weight="bold" fill="#134e4a">横 4cm</text>
+                </svg>
+              `}
+            </div>
+
+            <div class="md:col-span-2 p-4 rounded-xl bg-tealbrand-50 border border-tealbrand-200 text-xs sm:text-sm space-y-2">
+              <div class="font-bold text-tealbrand-950">${isBF ? '① 辺 BF を通るルート' : '② 辺 EF を通るルート'}</div>
+              <div>横の長さ： <strong>${isBF ? '4 + 3 = 7 cm' : '4 cm'}</strong></div>
+              <div>縦の長さ： <strong>${isBF ? '5 cm' : '5 + 3 = 8 cm'}</strong></div>
+              <div class="pt-2 border-t border-tealbrand-200 text-base font-bold text-rose-700">
+                最短距離： ${isBF ? '\\(\\sqrt{7^2 + 5^2} = \\mathbf{\\sqrt{74}}\\,\\mathrm{cm}\\)' : '\\(\\sqrt{4^2 + 8^2} = \\sqrt{80} = \\mathbf{4\\sqrt{5}}\\,\\mathrm{cm}\\)'}
+              </div>
+              <div class="text-xs text-slate-600">
+                ※ 表面全体を自由に動けるときの最短は短い方の \\(\\sqrt{74}\\,\\mathrm{cm}\\) です。
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 7: Interactive Calendar 3x3 Explorer ---
+    function renderLab7(panel) {
+      const cVal = labState.u7.centerN;
+      // Build 5-week calendar grid (1..31), cVal is somewhere in rows 1..3, cols 1..5
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      let tableHtml = `<table class="w-full border-collapse text-center text-xs sm:text-sm">
+        <thead><tr>`;
+      days.forEach((d, idx) => {
+        const bg = idx === 0 ? 'bg-rose-100 text-rose-800' : idx === 6 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700';
+        tableHtml += `<th class="p-1.5 border border-slate-300 ${bg}">${d}</th>`;
+      });
+      tableHtml += `</tr></thead><tbody>`;
+
+      const highlightSet = new Set([cVal-8, cVal-7, cVal-6, cVal-1, cVal, cVal+1, cVal+6, cVal+7, cVal+8]);
+
+      let num = 1;
+      for (let r = 0; r < 5; r++) {
+        tableHtml += `<tr>`;
+        for (let c = 0; c < 7; c++) {
+          if (num <= 31) {
+            const isCenter = num === cVal;
+            const inBox = highlightSet.has(num);
+            const cls = isCenter
+              ? 'bg-tealbrand-700 text-white font-bold ring-2 ring-inset ring-rose-500'
+              : inBox
+                ? 'bg-tealbrand-100 text-tealbrand-950 font-bold'
+                : 'bg-white text-slate-500';
+            tableHtml += `<td class="p-2 border border-slate-300 ${cls}">${num}${isCenter ? '<div class="text-[10px]">(n)</div>' : ''}</td>`;
+            num++;
+          } else {
+            tableHtml += `<td class="p-2 border border-slate-300 bg-slate-50"></td>`;
+          }
+        }
+        tableHtml += `</tr>`;
+      }
+      tableHtml += `</tbody></table>`;
+
+      // Valid center numbers for 3x3 box in a 7-col calendar (cols 1..5, rows 1..3 => 9..13, 16..20, 23)
+      const validCenters = [9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 23];
+      const totalSum = 9 * cVal;
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">カレンダー \\(3 \\times 3\\) 囲み・規則性シミュレーター</h3>
+            <p class="text-xs text-slate-500">中央の数 \\(n\\) をクリックで切り替えて、9個の数の和がいつも \\(9n\\) になることを確かめよう！</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${validCenters.map(v => `
+              <button onclick="labState.u7.centerN = ${v}; renderAll();"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                  cVal === v ? 'bg-tealbrand-700 text-white border-tealbrand-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }">n = ${v}</button>
+            `).join('')}
+          </div>
+
+          <div class="grid md:grid-cols-5 gap-4 items-center">
+            <div class="md:col-span-3 overflow-x-auto rounded-xl border border-slate-300">
+              ${tableHtml}
+            </div>
+
+            <div class="md:col-span-2 p-4 rounded-xl bg-tealbrand-50 border border-tealbrand-200 text-xs sm:text-sm space-y-2">
+              <div><strong>中央の数 \\(n\\)：</strong> <span class="text-base font-bold text-tealbrand-950">${cVal}</span></div>
+              <div><strong>左上の数 \\((n - 8)\\)：</strong> ${cVal} − 8 = <strong>${cVal - 8}</strong></div>
+              <div><strong>右下の数 \\((n + 8)\\)：</strong> ${cVal} + 8 = <strong>${cVal + 8}</strong></div>
+              <div class="pt-2 border-t border-tealbrand-200 text-base font-bold text-tealbrand-950">
+                9個の数の和： \\(9 \\times ${cVal} = \\mathbf{${totalSum}}\\)
+              </div>
+              ${cVal === 17 ? '<div class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">🎯 問題7(3)の正解（和 = 153）！</div>' : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 3: SIMILAR PROBLEMS QUIZ
+    // =========================================================================
+    function renderQuizTab(panel, u) {
+      const qIdx = currentQuizIndexByUnit[u.id] || 0;
+      const q = u.quizzes[qIdx];
+
+      panel.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              ${u.quizzes.map((_, i) => `
+                <button onclick="currentQuizIndexByUnit[${u.id}] = ${i}; renderAll();"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                    i === qIdx ? 'bg-tealbrand-800 text-white border-tealbrand-800' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }">類似問題 ${i + 1}</button>
+              `).join('')}
+            </div>
+            <span class="text-xs text-slate-400">全 ${u.quizzes.length} 問収録</span>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-tealbrand-800 mb-2">【問題 ${u.id} 類似演習 #${qIdx + 1}】</div>
+            <p class="text-sm sm:text-base text-slate-900 leading-relaxed">${q.question}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <input id="quiz-input" type="text" placeholder="半角で答えを入力（例: 16, 4800, 48/5）"
+                onkeydown="if(event.key==='Enter') checkQuizAnswer(${u.id}, ${qIdx});"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-tealbrand-600 text-sm sm:text-base font-bold" />
+              ${q.unit ? `<span class="text-sm font-bold text-slate-600 shrink-0">${q.unit}</span>` : ''}
+            </div>
+            <button onclick="checkQuizAnswer(${u.id}, ${qIdx})"
+              class="px-6 py-3 rounded-xl bg-tealbrand-800 hover:bg-tealbrand-700 text-white font-bold text-sm transition shadow-sm">
+              答え合わせ
+            </button>
+            <button onclick="document.getElementById('quiz-hint').classList.toggle('hidden')"
+              class="px-4 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-sm transition">
+              💡 ヒント
+            </button>
+          </div>
+
+          <div id="quiz-hint" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">
+            <strong>ヒント：</strong>${q.hint}
+          </div>
+
+          <div id="quiz-result" class="hidden space-y-3"></div>
+        </div>
+      `;
+    }
+
+    function normalizeAnswer(str) {
+      return str.trim()
+        .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .replace(/／/g, '/')
+        .replace(/：/g, ':')
+        .replace(/－|−/g, '-')
+        .replace(/\s+/g, '');
+    }
+
+    function checkQuizAnswer(unitId, qIdx) {
+      const u = UNITS.find(x => x.id === unitId);
+      const q = u.quizzes[qIdx];
+      const inputEl = document.getElementById('quiz-input');
+      const userAns = normalizeAnswer(inputEl.value);
+      const resBox = document.getElementById('quiz-result');
+
+      if (!userAns) {
+        showToast('答えを入力してください。', false);
+        return;
+      }
+
+      const isCorrect = userAns === normalizeAnswer(q.answer);
+      resBox.classList.remove('hidden');
+
+      if (isCorrect) {
+        completedUnits.add(unitId);
+        renderNav();
+        document.getElementById('unit-status-badge').classList.remove('hidden');
+        showToast('🎉 正解！苦手を1つ克服しました！', true);
+      } else {
+        showToast('惜しい！解説を確認して再挑戦しよう。', false);
+      }
+
+      resBox.innerHTML = `
+        <div class="p-4 rounded-xl border ${isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-rose-50 border-rose-300 text-rose-950'}">
+          <div class="font-bold text-base mb-1">${isCorrect ? '⭕ 正解！' : '❌ 不正解'}（正解：${q.answer}${q.unit ? ' ' + q.unit : ''}）</div>
+          <div class="text-sm leading-relaxed mt-2 pt-2 border-t ${isCorrect ? 'border-emerald-200' : 'border-rose-200'}">
+            <strong>【解説】</strong>${q.solution}
+          </div>
+        </div>
+      `;
+      renderMath(resBox);
+    }
+
+    // =========================================================================
+    // MODAL CONTROLS
+    // =========================================================================
+    function openFormulaModal() {
+      const m = document.getElementById('formula-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      renderMath(m);
+    }
+    function closeFormulaModal() {
+      const m = document.getElementById('formula-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      const checkKatex = setInterval(() => {
+        if (window.renderMathInElement) {
+          renderMath(document.body);
+          clearInterval(checkKatex);
+        }
+      }, 120);
+    });
+  </script>
+</body>
+</html>

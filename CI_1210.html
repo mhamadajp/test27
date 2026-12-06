@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第7回「AIとアイデア対決！」生徒用インタラクティブ授業＆拡張ラボ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Meiryo', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 横スクロールバー非表示（ステップナビ用） */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ポップイン・コピー完了アニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 印刷時はショーケース／振り返りレコードをきれいに1枚へ */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- トップヘッダー：タイトル・Geminiへすぐ切り替えボタン・テーマ切替 -->
+  <header class="no-print bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 backdrop-blur px-3 sm:px-5 py-3 shadow-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-blue-600 flex items-center justify-center text-white font-extrabold text-xl shadow-md">
+          ⚡
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+            第7回「AIとアイデア対決！」
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-700">生徒用 iPad ラボ</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">AIに丸投げせず、自分の発想 × AIの発想を組み合わせて面白い作品を生み出そう！</p>
+        </div>
+      </div>
+
+      <!-- 右上アクション：Gemini切替・AI役代替カード・テーマ切替 -->
+      <div class="flex items-center flex-wrap gap-2">
+        <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5">
+          <span>✨ Gemini を開く</span>
+          <span class="text-[10px] opacity-90">↗</span>
+        </a>
+
+        <button type="button" id="openFallbackBtn" class="px-3 py-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-extrabold transition" title="Geminiが使えない時の代替カード">
+          🃏 AIが使えない時
+        </button>
+
+        <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] font-bold">
+          <button type="button" id="themeLightBtn" data-theme="light" class="px-2 py-1 rounded-lg transition">☀️</button>
+          <button type="button" id="themeDarkBtn" data-theme="dark" class="px-2 py-1 rounded-lg transition">🌙</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 7ステップ・プログレスナビゲーション（自分のペースで自由に行き来OK） -->
+  <nav class="no-print bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5">
+    <div id="stepNavBar" class="max-w-6xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+  </nav>
+
+  <!-- 全活動共通「迷子防止4ルールボード」（今のミッション・使うもの・やること・終了条件） -->
+  <section class="no-print bg-teal-50/90 dark:bg-teal-950/50 border-b border-teal-200 dark:border-teal-800 px-3 sm:px-5 py-2.5">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs" id="rule4Board"></div>
+    </div>
+  </section>
+
+  <!-- メインコンテンツ領域 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5">
+    <div id="mainContent"></div>
+
+    <!-- 下部ナビゲーション（前へ・次へ・データリセット） -->
+    <div class="no-print mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <button type="button" id="prevStepBtn" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40">
+        &larr; 前のステップへ
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span id="saveIndicator" class="text-[11px] font-bold text-slate-400">💾 入力内容は自動保存されます</span>
+        <button type="button" id="resetConfirmToggleBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 hover:text-rose-600 border border-transparent hover:border-rose-300 transition">
+          🗑️ 最初からやり直す
+        </button>
+      </div>
+
+      <button type="button" id="nextStepBtn" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-teal-600 hover:bg-teal-500 text-white shadow-md transition disabled:opacity-40">
+        次のステップへ &rarr;
+      </button>
+    </div>
+
+    <!-- 安全なインラインリセット確認バー（confirm()不使用） -->
+    <div id="resetConfirmBar" class="no-print hidden mt-3 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-300 dark:border-rose-700 flex flex-wrap items-center justify-between gap-2 text-xs animate-pop">
+      <span class="font-extrabold text-rose-800 dark:text-rose-200">⚠️ これまでに入力したアイデアや記録をすべて消して、最初からやり直しますか？</span>
+      <div class="flex gap-2">
+        <button type="button" id="resetCancelBtn" class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-bold">キャンセル</button>
+        <button type="button" id="resetExecBtn" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold">はい、すべて消去する</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- オフライン・通信トラブル対策「代替AI役アイデアカード」モーダル -->
+  <div id="fallbackModal" class="no-print fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 max-w-2xl w-full rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">🃏 Geminiが使えない時の「代替AIアイデアカード」</h3>
+        <button type="button" id="closeFallbackBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <p class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
+        ネットが重い・Geminiが開けないときは、下のボタンから<strong>AI役のアイデアを1つ選ぶ</strong>だけでそのまま授業を続けられます！タップすると「AIのアイデア欄」に自動で入ります。
+      </p>
+      <div id="fallbackCardList" class="space-y-3 text-xs"></div>
+      <div class="text-right pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" id="closeFallbackBtn2" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-extrabold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- コピー完了・通知トースト（alert()不使用） -->
+  <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-extrabold shadow-2xl border border-slate-700 dark:border-slate-200 animate-pop"></div>
+
+  <script>
+    /* =========================================================================
+       ステップ定義 ＆ 迷子防止4ルール（全活動統一）
+       ========================================================================= */
+    const STEPS = [
+      {
+        id: 0, short: '導入', title: '☂️ 傘でウォームアップ',
+        rule: {
+          mission: '雨の日以外の「傘の使い方」を発想する',
+          tool: 'まず自分の頭（30秒）→ 次に先生のGemini',
+          action: '4方向ヒントを見ながら1つアイデアを書く',
+          done: '自分の発想とAIの発想を比べられたら完了！'
+        }
+      },
+      {
+        id: 1, short: 'STEP 1', title: '🧭 ミッション選択＆自力案',
+        rule: {
+          mission: '4つから好きなミッションを1つ選ぶ（途中変更OK）',
+          tool: 'このアプリだけ（まだGeminiは使わない！）',
+          action: '選択肢をタップして、まず自分のアイデアを1つ書く',
+          done: '自分のアイデアを1つ書けたら次へ進もう！'
+        }
+      },
+      {
+        id: 2, short: 'STEP 2', title: '⚔️ AIとアイデア対決',
+        rule: {
+          mission: '同じテーマで自分とAIの発想の違いを比べる',
+          tool: 'このアプリ（コピー） ＋ Gemini',
+          action: '質問をコピー→Geminiに聞く→3項目で比べる',
+          done: 'AI案を1つ選び、3項目の比較ボタンを選べたら完了！'
+        }
+      },
+      {
+        id: 3, short: 'STEP 3 ★最重要', title: '🤝 AIと共同制作',
+        rule: {
+          mission: '自分とAIのアイデアを合体させて改良する',
+          tool: 'Gemini ＋ 追加指示カード',
+          action: '合体プロンプト＆短い追加指示で何度も作り直す',
+          done: '作品タイトルと「3つの確認（自分・AI・選んだ部分）」を書けたら完了！'
+        }
+      },
+      {
+        id: 4, short: 'STEP 4', title: '🏆 作品ショーケース',
+        rule: {
+          mission: '自分の作品を披露し、他の人の発想を発見する',
+          tool: 'このiPad画面（見せるだけでも参加OK！）',
+          action: '作品カードを見せて会話したり、賞バッジをつける',
+          done: '誰かの面白い発想を1つ以上見つけられたら完了！'
+        }
+      },
+      {
+        id: 5, short: 'STEP 5 拡張', title: '🚀 自由チャレンジ＆工房',
+        rule: {
+          mission: '自分の興味に合わせて作品をさらにパワーアップ！',
+          tool: 'Gemini ＋ 紙とペン ＋ カスタムプロンプト工房',
+          action: '6コースから選んで弱点発見・改良・テストプレイに挑戦',
+          done: '1つ以上チャレンジして気づきをメモできたら完了！'
+        }
+      },
+      {
+        id: 6, short: 'まとめ', title: '📝 振り返り＆記録保存',
+        rule: {
+          mission: '自分とAI、それぞれ何をしたか振り返る',
+          tool: 'このアプリ（記録まとめ）',
+          action: '3つの振り返りと最後の問いに答える',
+          done: '今日の記録をまとめて振り返れたら全ミッション完了！'
+        }
+      }
+    ];
+
+    /* =========================================================================
+       4大ミッション定義 ＆ 選択肢データ（選択するだけでもすぐ始められる設計）
+       ========================================================================= */
+    const MISSIONS = {
+      A: {
+        id: 'A', icon: '🛠️', name: 'A：未来の発明家',
+        desc: '学校生活を便利にする新しい未来の道具を作る',
+        color: 'blue',
+        fields: [
+          { key: 'trouble', label: '解決したい「学校生活の困りごと」を1つ選ぼう', options: ['朝起きるのが大変', '忘れ物をしてしまう', '勉強に集中できない', '荷物が重い'] }
+        ],
+        myPlaceholder: '例：家を出る前に、必要な教科書が入っていないとピカピカ光ってお知らせする「忘れ物センサー付き筆箱」',
+        buildBattlePrompt: (sel) => `学校で「${sel.trouble || '忘れ物をしてしまう'}」という困りごとを解決するための、未来の道具を3つ考えて。\n面白い名前と機能を短く教えて。`,
+        fallbackIdeas: [
+          'しゃべるランドセル（時間割を読み上げて入れ忘れを大声で叫ぶ）',
+          '宙に浮くカバン（重さゼロで後ろからペットのようについてくる）',
+          '香り目覚まし枕（設定時刻になると好きな料理の匂いを出して起こす）'
+        ]
+      },
+      B: {
+        id: 'B', icon: '👾', name: 'B：ゲームクリエイター',
+        desc: 'オリジナルのゲームキャラクターを作る',
+        color: 'purple',
+        fields: [
+          { key: 'kind', label: '種類', options: ['動物', 'ロボット', 'モンスター'] },
+          { key: 'power', label: '特殊能力', options: ['透明になる', '空を飛ぶ', '時間を止める'] },
+          { key: 'weak', label: '弱点', options: ['水', '暗闇', '大きな音'] },
+          { key: 'personality', label: '性格', options: ['優しい', '臆病', '好奇心旺盛'] }
+        ],
+        myPlaceholder: '例：名前は「ステルス・ニャン」。透明になれる臆病なネコ忍者。くしゃみをすると姿が見えてしまう！',
+        buildBattlePrompt: (sel) => `次の特徴を持つオリジナルゲームキャラクターを3つ考えて。\n・種類：${sel.kind || '動物'}\n・能力：${sel.power || '透明になる'}\n・弱点：${sel.weak || '水'}\n・性格：${sel.personality || '臆病'}\n面白い名前と特徴を短く教えて。`,
+        fallbackIdeas: [
+          'くしゃみをすると透明が解けてしまう、超ビビりなネコ忍者「カクレニャン」',
+          '暗闇がこわくて自分の体をピカピカ光らせてしまい隠れられない「ホタルロボ」',
+          '時間を3秒だけ止めて、そのすきに相手のお菓子を食べる「モグモグ怪獣」'
+        ]
+      },
+      C: {
+        id: 'C', icon: '🎲', name: 'C：ゲームデザイナー',
+        desc: '実際に遊べる新しい遊びやゲームのルールを作る',
+        color: 'amber',
+        fields: [
+          { key: 'players', label: '人数', options: ['1人', '2人', '4人'] },
+          { key: 'tool', label: '使う道具', options: ['紙', 'ペン', 'サイコロ', '道具なし'] },
+          { key: 'goal', label: '目的', options: ['宝探し', '脱出', '協力', '対決'] }
+        ],
+        myPlaceholder: '例：2人で紙に5×5のマスを描き、サイコロの数だけ進んで相手より先に宝のマスを当てたら勝ち！',
+        buildBattlePrompt: (sel) => `次の条件で、今すぐ教室で実際に遊べる新しいゲームのルールを3つ考えて。\n・人数：${sel.players || '2人'}\n・使う道具：${sel.tool || '紙'}\n・目的：${sel.goal || '脱出'}\nゲーム名と簡単なルールを短く教えて。`,
+        fallbackIdeas: [
+          'サイコロの出目だけ線を引いて、3ターン以内に紙の迷路から脱出するゲーム',
+          '30秒で描いた暗号イラストから、お宝が隠れたマスを推理する対決ゲーム',
+          '協力して10マス以内に逃げるモンスターを囲みきる陣取りボードゲーム'
+        ]
+      },
+      D: {
+        id: 'D', icon: '🏫', name: 'D：未来の学校設計者',
+        desc: '毎日通いたくなる未来の学校の新しい仕組みを考える',
+        color: 'teal',
+        fields: [
+          { key: 'area', label: '新しい仕組みを入れる場所・場面を選ぼう', options: ['教室', '授業', '休み時間', '学校行事'] }
+        ],
+        myPlaceholder: '例：休み時間になると床がふわふわクッションに変わって、みんなで安全にスポーツや昼寝ができる教室！',
+        buildBattlePrompt: (sel) => `毎日通いたくなる未来の学校の「${sel.area || '休み時間'}」に導入する、新しい仕組みを3つ考えて。\n面白い名前と内容を短く教えて。`,
+        fallbackIdeas: [
+          '休み時間だけ床がトランポリンに変形する「ジャンプ休憩室」',
+          '毎朝くじ引きで机の配置とチームが変わる「ミステリー座席システム」',
+          '全校生徒が10分だけ先生役になって好きなことを教える「リバース授業フェス」'
+        ]
+      }
+    };
+
+    /* =========================================================================
+       追加指示カード（短い言葉だけで試行錯誤できる6種＋出力制御）
+       ========================================================================= */
+    const REFINE_CARDS = [
+      { id: 'fun', want: 'もっと面白くしたい', text: 'もっと面白くして', icon: '😆', tone: 'amber' },
+      { id: 'real', want: '現実的にしたい', text: '実際に使えるようにして', icon: '🔧', tone: 'blue' },
+      { id: 'surprise', want: '意外なものにしたい', text: '意外な機能を追加して', icon: '⚡', tone: 'purple' },
+      { id: 'simple', want: '分かりやすくしたい', text: 'もっとシンプルにして', icon: '✨', tone: 'teal' },
+      { id: 'alt', want: '気に入らない部分がある', text: '別の案を出して', icon: '🔄', tone: 'rose' },
+      { id: 'hint', want: '自分でも考えたい', text: '答えは言わず、私にヒントを出して', icon: '💡', tone: 'emerald' }
+    ];
+
+    /* =========================================================================
+       ショーケースの5つの賞（順位をつけずに承認し合う仕掛け）
+       ========================================================================= */
+    const AWARDS = [
+      { id: 'surprise', name: 'びっくり賞', desc: '思いつかなかった発想！', icon: '😲', bg: 'bg-blue-50 dark:bg-blue-950/50 border-blue-400 text-blue-800 dark:text-blue-200' },
+      { id: 'want', name: '欲しいで賞', desc: '実際に使ってみたい！', icon: '😍', bg: 'bg-teal-50 dark:bg-teal-950/50 border-teal-400 text-teal-800 dark:text-teal-200' },
+      { id: 'play', name: '遊びたいで賞', desc: '楽しそうなゲーム・キャラ！', icon: '🎮', bg: 'bg-purple-50 dark:bg-purple-950/50 border-purple-400 text-purple-800 dark:text-purple-200' },
+      { id: 'improve', name: 'ナイス改善賞', desc: 'AIの提案をうまく改善した！', icon: '🔧', bg: 'bg-amber-50 dark:bg-amber-950/50 border-amber-400 text-amber-800 dark:text-amber-200' },
+      { id: 'human', name: '人間ならでは賞', desc: '自分の経験を生かした発想！', icon: '🌟', bg: 'bg-rose-50 dark:bg-rose-950/50 border-rose-400 text-rose-800 dark:text-rose-200' }
+    ];
+
+    /* =========================================================================
+       自由チャレンジ 6コース定義（拡張作業用）
+       ========================================================================= */
+    const CHALLENGES = [
+      {
+        id: 'weakness', stars: '★★', recommended: true, name: '弱点発見チャレンジ',
+        summary: '自分の作品の問題点をAIに3つだけ指摘してもらい、改善方法は自分で考える！',
+        buildPrompt: (st) => `私の作品「${st.finalTitle || '（作品名）'}」（内容：${st.finalDesc || st.myIdea || '（アイデア内容）'}）について、実際に使うとき・遊ぶときに困りそうな点（弱点）を3つ教えて。\n※改善方法はまだ教えないで！自分で考えます。`
+      },
+      {
+        id: 'transform', stars: '★', recommended: false, name: '変身チャレンジ',
+        summary: '作った作品の名前・見た目・特徴を、まったく別バージョンに変身させてみよう！',
+        buildPrompt: (st) => `私の作品「${st.finalTitle || '（作品名）'}」（${st.finalDesc || st.myIdea || '（内容）'}）を、もし「忍者風」「宇宙バージョン」「かわいい動物バージョン」に変身させるとしたら？面白い名前と特徴を3つ短く教えて。`
+      },
+      {
+        id: 'compare', stars: '★', recommended: false, name: '改良チャレンジ',
+        summary: 'AIに別バージョンの改良案を2〜3個出してもらい、どれが一番良いか比較する！',
+        buildPrompt: (st) => `私の作品「${st.finalTitle || '（作品名）'}」（${st.finalDesc || st.myIdea || '（内容）'}）の別バージョンの改良案を3つ出して。それぞれ「良い点」と「ちょっと惜しい点」を短く教えて。`
+      },
+      {
+        id: 'illust', stars: '★★', recommended: false, name: 'イラストチャレンジ',
+        summary: 'AIで作品やキャラクターのイメージ画像を作るための「画像生成用プロンプト」を作ろう！',
+        buildPrompt: (st) => `次のオリジナル作品のイメージイラストを描いてください。\n作品名：${st.finalTitle || '（作品名）'}\n特徴：${st.finalDesc || st.myIdea || '（特徴）'}\n明るくワクワクするアニメ・イラスト調で、中学生が見て楽しくなるデザインにしてください。`
+      },
+      {
+        id: 'reverse', stars: '★★★', recommended: false, name: '逆転チャレンジ（AIなし）',
+        summary: 'ここからはAIの案を使わずに、自分の頭だけでさらに面白い工夫や裏設定を付け足す！',
+        buildPrompt: () => null
+      },
+      {
+        id: 'playtest', stars: '★★★', recommended: false, name: '実践テストプレイチャレンジ',
+        summary: 'ゲームや道具の仕組みを紙やサイコロで1回実際に試して、ルールに矛盾がないか確かめよう！',
+        buildPrompt: (st) => `私の作品「${st.finalTitle || '（作品名）'}」（${st.finalDesc || st.myIdea || '（内容）'}）を教室で1回だけテストプレイしたいです。最初に試すべき手順を3ステップで短く教えて。`
+      }
+    ];
+
+    /* =========================================================================
+       アプリケーション状態（localStorage 自動保存対応）
+       ========================================================================= */
+    const STORAGE_KEY = 'ai_idea_battle_lesson7_v1';
+
+    function getDefaultState() {
+      return {
+        step: 0,
+        theme: 'light',
+        // 導入（傘）
+        umbrellaMine: '',
+        umbrellaAi: '',
+        // ミッション選択＆自力案
+        missionId: 'A',
+        missionSel: {
+          A: { trouble: '忘れ物をしてしまう' },
+          B: { kind: '動物', power: '透明になる', weak: '水', personality: '臆病' },
+          C: { players: '2人', tool: '紙', goal: '脱出' },
+          D: { area: '休み時間' }
+        },
+        myIdea: '',
+        // ミッション1：対決
+        aiPickedIdea: '',
+        compare: { fun: '', useful: '', surprise: '' },
+        compareMemo: '',
+        // ミッション2：共同制作
+        myKeepPart: '',
+        aiKeepPart: '',
+        usedRefineIds: [],
+        finalTitle: '',
+        finalDesc: '',
+        partMine: '',
+        partAi: '',
+        partFinalChoice: '',
+        // ショーケース
+        selectedAwards: [],
+        peerMemo: '',
+        // 自由チャレンジ＆カスタム拡張工房
+        activeChallengeId: 'weakness',
+        challengeNotes: {},
+        customRole: 'アイデアの相棒',
+        customStyle: '小学生にもわかるように短く',
+        customRequest: '',
+        diceResult: null,
+        // 振り返り
+        reflectMine: '',
+        reflectAi: '',
+        reflectChanged: '',
+        reflectOnlyAi: '',
+        selfChecks: { own: false, diff: false, edit: false }
+      };
+    }
+
+    let state = loadState();
+    let timerSec = 30;
+    let timerId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...getDefaultState(), ...parsed };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore storage quota errors */ }
+    }
+
+    /* =========================================================================
+       ユーティリティ：クリップボードコピー（iFrame制限下でも確実動作）＆トースト
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.classList.add('hidden'); }, 3000);
+    }
+
+    function copyTextSafe(text, label = 'プロンプト') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(`📋 「${label}」をコピーしました！右上の「✨ Geminiを開く」に貼り付けよう！`);
+          return true;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      showToast('⚠️ コピーできませんでした。枠内の文字を選んでコピーしてください。');
+      return false;
+    }
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       テーマ・ナビ・迷子防止4ルールボード描画
+       ========================================================================= */
+    function applyTheme(mode) {
+      state.theme = mode;
+      saveState();
+      const root = document.documentElement;
+      if (mode === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+
+      const actCls = 'px-2 py-1 rounded-lg transition bg-white dark:bg-slate-900 shadow-sm';
+      const inactCls = 'px-2 py-1 rounded-lg transition opacity-60 hover:opacity-100';
+      document.getElementById('themeLightBtn').className = mode === 'light' ? actCls : inactCls;
+      document.getElementById('themeDarkBtn').className = mode === 'dark' ? actCls : inactCls;
+    }
+
+    function renderNavAndRules() {
+      const nav = document.getElementById('stepNavBar');
+      nav.innerHTML = STEPS.map(s => {
+        const isCur = s.id === state.step;
+        return `
+          <button type="button" data-go-step="${s.id}" class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold transition text-left ${isCur ? 'bg-teal-600 text-white shadow-md' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50'}">
+            <div class="text-[10px] opacity-80">${s.short}</div>
+            <div>${s.title}</div>
+          </button>
+        `;
+      }).join('');
+
+      const cur = STEPS[state.step];
+      document.getElementById('rule4Board').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 shadow-sm">
+          <div class="text-[10px] font-extrabold text-teal-600 dark:text-teal-400">① 今のミッション</div>
+          <div class="font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">${cur.rule.mission}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 shadow-sm">
+          <div class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400">② 使うもの</div>
+          <div class="font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">${cur.rule.tool}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 shadow-sm">
+          <div class="text-[10px] font-extrabold text-amber-600 dark:text-amber-400">③ やること</div>
+          <div class="font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">${cur.rule.action}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 shadow-sm">
+          <div class="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">④ 終了条件</div>
+          <div class="font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">${cur.rule.done}</div>
+        </div>
+      `;
+
+      document.getElementById('prevStepBtn').disabled = state.step === 0;
+      document.getElementById('nextStepBtn').disabled = state.step === STEPS.length - 1;
+    }
+
+    function goStep(n) {
+      if (n < 0 || n >= STEPS.length) return;
+      stopTimer();
+      state.step = n;
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function renderApp() {
+      renderNavAndRules();
+      const box = document.getElementById('mainContent');
+      if (state.step === 0) box.innerHTML = renderStep0();
+      else if (state.step === 1) box.innerHTML = renderStep1();
+      else if (state.step === 2) box.innerHTML = renderStep2();
+      else if (state.step === 3) box.innerHTML = renderStep3();
+      else if (state.step === 4) box.innerHTML = renderStep4();
+      else if (state.step === 5) box.innerHTML = renderStep5();
+      else box.innerHTML = renderStep6();
+    }
+
+    /* =========================================================================
+       STEP 0｜導入：傘のウォーミングアップ（30秒タイマー＋4方向ヒント）
+       ========================================================================= */
+    function renderStep0() {
+      const hints = [
+        { icon: '🎮', title: '遊ぶ', desc: 'ゲームやおもちゃにできないかな？', bg: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200' },
+        { icon: '🛡️', title: '守る', desc: '雨以外に何かを守る道具にできないかな？', bg: 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200' },
+        { icon: '🎀', title: '飾る', desc: '部屋やイベントの飾りに使えないかな？', bg: 'bg-purple-50 dark:bg-purple-950/40 border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-200' },
+        { icon: '🧺', title: '運ぶ', desc: '何かを入れたり集めたりできないかな？', bg: 'bg-orange-50 dark:bg-orange-950/40 border-orange-300 dark:border-orange-700 text-orange-800 dark:text-orange-200' }
+      ];
+      const umbrellaPrompt = '傘を「雨の日以外」に使うとしたら、どんな面白い使い方がある？中学生がワクワクする案を3つ、短く教えて。';
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- 冒頭ストーリーカード -->
+          <div class="bg-gradient-to-r from-teal-600 via-blue-600 to-indigo-600 text-white rounded-2xl p-5 shadow-md space-y-2">
+            <div class="text-xs font-extrabold text-teal-100">導入｜AIと人間、どちらが面白いアイデアを出せる？</div>
+            <h2 class="text-lg sm:text-2xl font-extrabold">☂️ ウォーミングアップ：傘を「雨の日以外」に使うとしたら？</h2>
+            <p class="text-xs sm:text-sm text-blue-50 leading-relaxed">
+              前回、AIが答えのない問題を作ってしまったように、AIは完璧ではありません。でも、自分とはちがう発想を出してくれることがあります！<br>
+              まずは<strong>30秒だけ自分の頭で</strong>アイデアを1つ考えて、AI（Gemini）のアイデアと比べてみよう！
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左：30秒タイマー＆4方向ヒント -->
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div class="font-extrabold text-sm text-slate-900 dark:text-white">⏱️ 30秒 発想タイマー</div>
+                <div class="flex items-center gap-2">
+                  <span id="timerDisplay" class="text-2xl font-mono font-extrabold text-blue-600 dark:text-blue-400 px-3 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800">${timerSec}秒</span>
+                  <button type="button" data-action="timer-start" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow">▶ スタート</button>
+                  <button type="button" data-action="timer-reset" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↺ リセット</button>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">💡 思いつかないときの「4つの考える方向ヒント」：</div>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  ${hints.map(h => `
+                    <div class="p-3 rounded-xl border ${h.bg} space-y-1">
+                      <div class="font-extrabold text-sm">${h.icon} ${h.title}</div>
+                      <div class="font-bold opacity-90">${h.desc}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- 先生・生徒がGeminiで試せるコピーボタン -->
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-dashed border-blue-400 space-y-2 text-xs">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="font-extrabold text-blue-700 dark:text-blue-300">✨ Geminiに聞く用の質問文（コピーして試せるよ！）</span>
+                  <button type="button" data-copy-text="${escHtml(umbrellaPrompt)}" data-copy-label="傘の質問文" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow-sm">📋 コピーする</button>
+                </div>
+                <div class="font-bold text-slate-700 dark:text-slate-200">${escHtml(umbrellaPrompt)}</div>
+              </div>
+            </div>
+
+            <!-- 右：自分とAIのメモ欄 -->
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+              <div class="space-y-1.5">
+                <label class="font-extrabold text-teal-700 dark:text-teal-300 block">① 私が思いついた「雨の日以外の傘の使い方」</label>
+                <textarea data-field="umbrellaMine" rows="3" placeholder="例：逆さにしてお菓子やボールをキャッチするゲームに使う！" class="w-full p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold focus:outline-none focus:border-teal-500">${escHtml(state.umbrellaMine)}</textarea>
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-extrabold text-blue-700 dark:text-blue-300 block">② AI（Gemini）が出して面白いと思った使い方（メモ）</label>
+                <textarea data-field="umbrellaAi" rows="3" placeholder="先生や自分のGeminiが出した案の中で、おっと思ったものを短くメモしよう" class="w-full p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold focus:outline-none focus:border-blue-500">${escHtml(state.umbrellaAi)}</textarea>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-950 dark:text-amber-200">
+                🌟 <strong>ポイント：</strong>ここでは勝ち負けを決めません！「自分にも面白い案が出せるし、AIにも違う角度の発想がある」とわかればOK！次のステップで本番ミッションを選ぼう！
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 1｜ミッション選択（4種・途中変更OK）＆ まずAIなしで自分の案を書く
+       ========================================================================= */
+    function renderStep1() {
+      const m = MISSIONS[state.missionId];
+      const sel = state.missionSel[state.missionId] || {};
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- 4ミッション選択カード -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">STEP 1-①｜好きなミッションを1つ選ぼう</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">興味があるものをタップ！（途中で飽きたら別のミッションに変更してOK！）</h2>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              ${Object.values(MISSIONS).map(item => {
+                const isSel = item.id === state.missionId;
+                return `
+                  <button type="button" data-select-mission="${item.id}" class="p-4 rounded-2xl border-2 text-left transition flex flex-col gap-1.5 ${isSel ? 'border-teal-500 bg-teal-50/80 dark:bg-teal-950/50 shadow-md ring-2 ring-teal-500/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-teal-400'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-2xl">${item.icon}</span>
+                      ${isSel ? '<span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-extrabold">選択中</span>' : ''}
+                    </div>
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white">${item.name}</div>
+                    <div class="font-bold text-slate-600 dark:text-slate-300 leading-snug">${item.desc}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 選んだミッションの条件選択（タップするだけで決まる！）＋ 自分のアイデア入力 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">STEP 1-②｜条件ボタンをタップして決めよう</span>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${m.icon} ${m.name} のテーマ設定</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">※選んだ条件は、次の画面で「Geminiへの質問文」に自動で組み込まれます！</p>
+              </div>
+
+              <div class="space-y-3.5 text-xs">
+                ${m.fields.map(f => `
+                  <div class="space-y-1.5">
+                    <div class="font-extrabold text-slate-700 dark:text-slate-200">${f.label}：</div>
+                    <div class="flex flex-wrap gap-2">
+                      ${f.options.map(opt => {
+                        const active = sel[f.key] === opt;
+                        return `
+                          <button type="button" data-mission-opt="${m.id}:${f.key}:${escHtml(opt)}" class="px-3.5 py-2.5 rounded-xl border-2 font-extrabold transition ${active ? 'border-blue-600 bg-blue-600 text-white shadow' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400'}">
+                            ${active ? '✓ ' : ''}${opt}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 border-2 border-teal-400 dark:border-teal-700 rounded-2xl p-5 shadow-sm space-y-3 text-xs sm:text-sm">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="font-extrabold text-teal-700 dark:text-teal-300">STEP 1-③｜まだGeminiは見ないで！まずは自分のアイデアを1つ書こう</span>
+              </div>
+              <p class="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
+                短い一言でも、ちょっとヘンなアイデアでも大歓迎！<strong>「AIを使わなくても自分なりの発想ができる」</strong>ことを体験しよう！
+              </p>
+              <textarea data-field="myIdea" rows="5" placeholder="${escHtml(m.myPlaceholder)}" class="w-full p-3.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold text-sm focus:outline-none focus:border-teal-500">${escHtml(state.myIdea)}</textarea>
+              <div class="flex items-center justify-between flex-wrap gap-2 pt-1">
+                <span class="text-xs font-extrabold ${state.myIdea.trim() ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+                  ${state.myIdea.trim() ? '✅ 終了条件クリア！次へ進んでAIと対決しよう！' : '✍️ 自分のアイデアを1行以上書いたら完了です'}
+                </span>
+                <button type="button" data-go-step="2" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shadow">
+                  STEP 2：AIとアイデア対決へ &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 2｜ミッション1：AIとアイデア対決（自動プロンプトコピー＋比較ボタン）
+       ========================================================================= */
+    function renderStep2() {
+      const m = MISSIONS[state.missionId];
+      const sel = state.missionSel[state.missionId] || {};
+      const promptText = m.buildBattlePrompt(sel);
+      const shortControlPrompt = '箇条書きで3つだけ、中学生にもわかるように短く書き直して。';
+
+      const compRows = [
+        { key: 'fun', label: '面白さ（ワクワクするか）' },
+        { key: 'useful', label: '役立ちそうか／実際に遊べそうか' },
+        { key: 'surprise', label: '意外性（自分では思いつかなかった！）' }
+      ];
+      const allCompared = compRows.every(r => !!state.compare[r.key]);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：手順1・2（質問文コピー＆Gemini切替） -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="bg-white dark:bg-slate-900 border-2 border-blue-400 dark:border-blue-700 rounded-2xl p-5 shadow-sm space-y-3.5">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-xs font-extrabold">操作① Gemini に同じテーマで聞いてみよう！</span>
+                <span class="text-xs font-bold text-slate-400">${m.name}</span>
+              </div>
+
+              <p class="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
+                あなたの選んだ条件に合わせて質問文を自動で作りました！下の<strong>「📋 質問をコピー」</strong>を押してから<strong>「✨ Geminiを開く」</strong>で貼り付けて送信しよう！
+              </p>
+
+              <!-- 自動生成プロンプトボックス -->
+              <div class="p-4 rounded-xl bg-blue-50/80 dark:bg-blue-950/50 border-2 border-dashed border-blue-400 text-xs sm:text-sm font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(promptText)}</div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" data-copy-text="${escHtml(promptText)}" data-copy-label="対決用プロンプト" class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+                  📋 この質問をコピーする
+                </button>
+                <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+                  ✨ Gemini に切り替える ↗
+                </a>
+              </div>
+
+              <!-- 長すぎるときのレスキューコピー -->
+              <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-amber-900 dark:text-amber-200">💡 Geminiの返事が長すぎるときは？</span>
+                <button type="button" data-copy-text="${escHtml(shortControlPrompt)}" data-copy-label="短くする指示" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-white font-extrabold shadow-sm">
+                  📋「3つだけ短く」をコピー
+                </button>
+              </div>
+            </div>
+
+            <!-- 自分の案とAIの案の並列メモ -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+              <div class="font-extrabold text-slate-800 dark:text-slate-100 text-sm">操作② 自分とAIのアイデアを並べて見よう</div>
+              <div class="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800">
+                <div class="font-extrabold text-teal-700 dark:text-teal-300 mb-1">🧑 自分のアイデア（STEP 1より）</div>
+                <div class="font-bold text-slate-800 dark:text-slate-100">${state.myIdea.trim() ? escHtml(state.myIdea) : '<span class="text-slate-400">（STEP 1で自分のアイデアを書くとここに表示されます）</span>'}</div>
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-extrabold text-blue-700 dark:text-blue-300 block">🤖 Geminiが出した3つのうち、一番気になったアイデア1つをメモ（貼り付けOK！）</label>
+                <textarea data-field="aiPickedIdea" rows="3" placeholder="Geminiの回答から気になった1つをコピーして貼るか、短くメモしよう！" class="w-full p-3 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold focus:outline-none focus:border-blue-500">${escHtml(state.aiPickedIdea)}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：操作③ 3項目比較ボタン（長い感想不要！） -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">操作③ 勝ち負けではなく「発想の違い」を比べよう！</span>
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">3つの視点でタップ選択しよう（長い感想は書かなくてOK）</h3>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              ${compRows.map(r => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div class="font-extrabold text-sm text-slate-800 dark:text-slate-100">${r.label}</div>
+                  <div class="grid grid-cols-3 gap-2 font-extrabold">
+                    ${['自分', 'AI', '両方'].map(opt => {
+                      const active = state.compare[r.key] === opt;
+                      return `
+                        <button type="button" data-compare="${r.key}:${opt}" class="py-2.5 rounded-xl border-2 transition ${active ? 'border-teal-600 bg-teal-600 text-white shadow' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-teal-400'}">
+                          ${opt === '自分' ? '🧑 ' : (opt === 'AI' ? '🤖 ' : '✨ ')}${opt}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('')}
+
+              <div class="space-y-1.5 pt-1">
+                <label class="font-extrabold text-slate-700 dark:text-slate-300 block">💬 一言メモ（余裕があればでOK！）</label>
+                <input type="text" data-field="compareMemo" value="${escHtml(state.compareMemo)}" placeholder="例：AIの案は面白いけど、学校ではちょっと使いにくそうだった！" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">
+              </div>
+
+              <div class="p-3.5 rounded-xl border-2 ${allCompared && state.aiPickedIdea.trim() ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-500'} flex items-center justify-between flex-wrap gap-2 font-extrabold">
+                <span>${allCompared && state.aiPickedIdea.trim() ? '✅ ミッション1 完了！次は合体して共同制作しよう！' : '👉 AI案メモ＋3項目をタップしたら完了です'}</span>
+                <button type="button" data-go-step="3" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow">
+                  STEP 3：AIと共同制作へ &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 3｜ミッション2：AIと共同制作（合体プロンプト＋6種追加指示カード＋終了条件3点）
+       ========================================================================= */
+    function renderStep3() {
+      const myPart = state.myKeepPart.trim() || state.myIdea.trim() || '（私が考えたアイデア）';
+      const aiPart = state.aiKeepPart.trim() || state.aiPickedIdea.trim() || '（AIが提案したアイデア）';
+      const mergePrompt = `私のアイデアの良い部分「${myPart}」と、あなたのアイデアの良い部分「${aiPart}」を組み合わせて、もっと面白い新しい案を1つ作って。\n作品タイトルと特徴を短く教えて。`;
+
+      const done3 = state.partMine.trim() && state.partAi.trim() && state.partFinalChoice.trim();
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <div class="bg-gradient-to-r from-indigo-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 shadow-md space-y-1">
+            <div class="text-xs font-extrabold text-indigo-100">★ 今日の授業で一番大事なミッション！</div>
+            <h2 class="text-base sm:text-xl font-extrabold">🤝 自分のアイデア × AIのアイデアを「合体＆改良」して、最後に自分で決めよう！</h2>
+            <p class="text-xs text-indigo-50">AIの提案をそのまま採用する必要はありません。「ここは変えたい！」と短い言葉でどんどん指示を出して、自分だけの作品に仕上げよう！</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左：合体プロンプト生成 ＋ 6種類の追加指示コピーカード -->
+            <div class="lg:col-span-6 space-y-4">
+              <!-- ① 合体プロンプト -->
+              <div class="bg-white dark:bg-slate-900 border-2 border-indigo-400 dark:border-indigo-700 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+                <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">① それぞれの「気に入った部分」を選んで合体させよう！</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="font-extrabold text-teal-700 dark:text-teal-300 block mb-1">🧑 自分の案から残したい部分</label>
+                    <input type="text" data-field="myKeepPart" value="${escHtml(state.myKeepPart)}" placeholder="例：忘れ物を知らせる機能" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">
+                  </div>
+                  <div>
+                    <label class="font-extrabold text-blue-700 dark:text-blue-300 block mb-1">🤖 AIの案から取り入れたい部分</label>
+                    <input type="text" data-field="aiKeepPart" value="${escHtml(state.aiKeepPart)}" placeholder="例：ランドセルが話す機能" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border-2 border-dashed border-indigo-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(mergePrompt)}</div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button type="button" data-copy-text="${escHtml(mergePrompt)}" data-copy-label="合体プロンプト" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow">📋 合体プロンプトをコピー</button>
+                  <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow text-center">✨ Gemini を開く ↗</a>
+                </div>
+              </div>
+
+              <!-- ② 短い追加指示カード6種（ワンタップコピー！） -->
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+                <div>
+                  <div class="font-extrabold text-amber-700 dark:text-amber-300 text-sm">② AIへの「追加指示カード」（タップで即コピー！）</div>
+                  <p class="text-slate-500 dark:text-slate-400 font-bold mt-0.5">AIの案を読んで「こう変えたい！」と思ったら、短い指示をコピーしてGeminiに送ってみよう！</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${REFINE_CARDS.map(rc => {
+                    const used = state.usedRefineIds.includes(rc.id);
+                    return `
+                      <button type="button" data-refine-copy="${rc.id}" class="p-3 rounded-xl border-2 text-left transition flex flex-col gap-1 ${used ? 'border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-500 hover:bg-blue-50/40'}">
+                        <div class="flex items-center justify-between">
+                          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${rc.icon} ${rc.want}</span>
+                          <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200">${used ? '✓ コピー済' : '📋 コピー'}</span>
+                        </div>
+                        <div class="font-extrabold text-sm text-slate-900 dark:text-white">「${rc.text}」</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- 右：完成した作品の登録 ＆ 終了条件の3点記録 -->
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 border-2 border-teal-400 dark:border-teal-700 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+              <div class="border-b border-slate-100 dark:border-slate-800 pb-2">
+                <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">③ 完成した作品 ＆ 終了条件の3点を記録しよう！</span>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">※ここで書いた内容が次の「🏆 作品ショーケース」に表示されます！</h3>
+              </div>
+
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="font-extrabold text-slate-800 dark:text-slate-100 block mb-1">🌟 完成した作品の名前（タイトル）</label>
+                  <input type="text" data-field="finalTitle" value="${escHtml(state.finalTitle)}" placeholder="例：しゃべるスマート忘れ物チェックランドセル" class="w-full p-3 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-extrabold text-sm focus:outline-none focus:border-teal-500">
+                </div>
+                <div>
+                  <label class="font-extrabold text-slate-800 dark:text-slate-100 block mb-1">📝 どんな道具・キャラ・ゲーム・学校になった？（アピールポイント）</label>
+                  <textarea data-field="finalDesc" rows="3" placeholder="みんなに見せたくなる特徴やルールを短く書こう！" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold focus:outline-none focus:border-teal-500">${escHtml(state.finalDesc)}</textarea>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-2.5">
+                  <div class="font-extrabold text-teal-800 dark:text-teal-200">✅ ミッション2 終了条件（この3つを整理できたら完了！）</div>
+                  <div>
+                    <label class="font-bold block mb-1">1. 自分が考えた部分（例：忘れ物を知らせる機能）</label>
+                    <input type="text" data-field="partMine" value="${escHtml(state.partMine)}" placeholder="自分が最初に思いついた・考えたところ" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold">
+                  </div>
+                  <div>
+                    <label class="font-bold block mb-1">2. AIが提案した部分（例：ランドセルが話す機能）</label>
+                    <input type="text" data-field="partAi" value="${escHtml(state.partAi)}" placeholder="AIからもらった面白いアイデア" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold">
+                  </div>
+                  <div>
+                    <label class="font-bold block mb-1">3. 最後に自分が選んだ・直した部分（例：必要な持ち物だけ知らせるようにした）</label>
+                    <input type="text" data-field="partFinalChoice" value="${escHtml(state.partFinalChoice)}" placeholder="AIの案をそのままにせず、自分で選んだり直したりしたところ" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold">
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between flex-wrap gap-2 pt-1">
+                  <span class="font-extrabold ${done3 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+                    ${done3 ? '🎉 終了条件3つクリア！ショーケースで披露しよう！' : '✍️ 終了条件の3つを埋めよう'}
+                  </span>
+                  <button type="button" data-go-step="4" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow">
+                    STEP 4：作品ショーケースへ &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 4｜作品ショーケース（iPadを見せるだけで発表参加できるポスター画面！）
+       ========================================================================= */
+    function renderStep4() {
+      const m = MISSIONS[state.missionId];
+      const talkQuestions = [
+        '「その機能、実際にはどうやって使うの？」',
+        '「こんな機能もあったら面白くない？」',
+        '「そこはAIが考えたの？自分が考えたの？」',
+        '「あえて弱点を1つ追加したらどうなる？」'
+      ];
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- 見せるだけでOKのショーケースポスター -->
+          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-teal-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-teal-400/50 space-y-5">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400 text-teal-200 text-xs font-extrabold">
+                ${m.icon} ${m.name}｜作品ショーケースカード
+              </span>
+              <span class="text-xs font-bold text-slate-300">📱 この画面をみんなに見せるだけで参加OK！</span>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-teal-300">作品タイトル</div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                ${state.finalTitle.trim() ? escHtml(state.finalTitle) : '（STEP 3で作品タイトルを入力すると大きく表示されます！）'}
+              </h2>
+              <p class="text-sm sm:text-base text-slate-200 leading-relaxed pt-1">
+                ${state.finalDesc.trim() ? escHtml(state.finalDesc) : '（ここに作品の特徴やアピールポイントが表示されます）'}
+              </p>
+            </div>
+
+            <!-- 人間 × AI × 最終選択 の3枚バッジ -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="p-3.5 rounded-2xl bg-white/10 border border-teal-400/40">
+                <div class="font-extrabold text-teal-300 mb-1">🧑 自分が考えた部分</div>
+                <div class="font-bold text-white leading-relaxed">${escHtml(state.partMine || '（未記入）')}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white/10 border border-blue-400/40">
+                <div class="font-extrabold text-blue-300 mb-1">🤖 AIが提案した部分</div>
+                <div class="font-bold text-white leading-relaxed">${escHtml(state.partAi || '（未記入）')}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white/10 border border-amber-400/50">
+                <div class="font-extrabold text-amber-300 mb-1">✨ 最後に自分が選んだ・直した部分</div>
+                <div class="font-bold text-white leading-relaxed">${escHtml(state.partFinalChoice || '（未記入）')}</div>
+              </div>
+            </div>
+
+            <!-- 獲得・自己推薦の賞バッジ表示 -->
+            ${state.selectedAwards.length > 0 ? `
+              <div class="flex flex-wrap gap-2 pt-1">
+                ${state.selectedAwards.map(aid => {
+                  const aw = AWARDS.find(a => a.id === aid);
+                  return aw ? `<span class="px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold shadow">${aw.icon} ${aw.name}</span>` : '';
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+            <!-- 左：5つの賞バッジ選択（順位をつけない承認！） -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div>
+                <div class="font-extrabold text-amber-600 dark:text-amber-400 text-sm">🏆 5つの賞バッジ（順位なし！自分の作品や友達の作品にぴったりな賞を選ぼう）</div>
+                <p class="text-slate-500 dark:text-slate-400 font-bold mt-0.5">タップすると上の作品ショーケースカードに賞バッジが付きます（複数OK！）</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${AWARDS.map(aw => {
+                  const sel = state.selectedAwards.includes(aw.id);
+                  return `
+                    <button type="button" data-toggle-award="${aw.id}" class="p-3 rounded-xl border-2 text-left transition flex items-center justify-between gap-2 ${sel ? aw.bg + ' shadow-sm ring-2 ring-amber-400/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-amber-400'}">
+                      <div>
+                        <div class="font-extrabold text-sm">${aw.icon} ${aw.name}</div>
+                        <div class="text-[11px] font-bold opacity-85">${aw.desc}</div>
+                      </div>
+                      <span class="text-base">${sel ? '☑️' : '⬜'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 右：友達との会話のタネ ＆ 他の人の発見メモ -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">💬 友達の作品を見て聞いてみよう！（質問のヒント）</div>
+              <div class="space-y-1.5">
+                ${talkQuestions.map(q => `<div class="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 font-bold text-indigo-900 dark:text-indigo-200">${q}</div>`).join('')}
+              </div>
+              <div class="space-y-1 pt-1">
+                <label class="font-extrabold text-slate-700 dark:text-slate-300 block">👀 他の人の作品で「いいな！」と思った発想メモ</label>
+                <textarea data-field="peerMemo" rows="2" placeholder="友達の作品を見て発見したアイデアをメモしておこう！" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">${escHtml(state.peerMemo)}</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 5｜自由チャレンジ（6コース）＆ 自分でプロンプトを組み立てる拡張工房！
+       ========================================================================= */
+    function renderStep5() {
+      const ch = CHALLENGES.find(c => c.id === state.activeChallengeId) || CHALLENGES[0];
+      const chPrompt = ch.buildPrompt(state);
+      const customPrompt = `あなたは「${state.customRole}」として答えてください。\n私の作品「${state.finalTitle || '（作品名）'}」（${state.finalDesc || state.myIdea || '（アイデア）'}）について、次のことをお願いします。\n・お願い：${state.customRequest || 'もっとワクワクする新しい工夫を提案して'}\n・答え方のルール：${state.customStyle}、3つ以内で教えて。`;
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <!-- 上段：6コース自由チャレンジ -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">STEP 5｜自由チャレンジ（自分の興味に合わせて選ぼう！）</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">6つの拡張コースから好きなものを選んで作品をさらに進化させよう！</h2>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+              ${CHALLENGES.map(item => {
+                const act = item.id === state.activeChallengeId;
+                const hasNote = !!(state.challengeNotes[item.id] && state.challengeNotes[item.id].trim());
+                return `
+                  <button type="button" data-select-challenge="${item.id}" class="p-3 rounded-xl border-2 text-left transition flex flex-col justify-between gap-1 ${act ? 'border-teal-600 bg-teal-600 text-white shadow' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-teal-400'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] font-extrabold ${act ? 'text-amber-200' : 'text-amber-600 dark:text-amber-400'}">${item.stars}</span>
+                      ${item.recommended ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full ${act ? 'bg-amber-400 text-slate-950' : 'bg-rose-100 text-rose-700'} font-extrabold">おすすめ</span>` : (hasNote ? '<span>✅</span>' : '')}
+                    </div>
+                    <div class="font-extrabold leading-snug">${item.name}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- 選択中コースの詳細ワーク -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1 text-xs">
+              <div class="lg:col-span-6 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="font-extrabold text-sm text-teal-700 dark:text-teal-300">${ch.stars} ${ch.name}</span>
+                  ${ch.recommended ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-[10px]">🌟 先生イチオシ！</span>' : ''}
+                </div>
+                <p class="font-bold text-slate-700 dark:text-slate-200 leading-relaxed">${ch.summary}</p>
+
+                ${chPrompt ? `
+                  <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border-2 border-dashed border-blue-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(chPrompt)}</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-copy-text="${escHtml(chPrompt)}" data-copy-label="${escHtml(ch.name)}プロンプト" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow">📋 プロンプトをコピー</button>
+                    <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow text-center">✨ Gemini を開く ↗</a>
+                  </div>
+                ` : `
+                  <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 font-bold text-emerald-900 dark:text-emerald-200">
+                    🧠 このチャレンジは<strong>AIを使いません！</strong> 自分の頭だけで「これがあったら最高！」と思う新機能・裏設定・必殺技・ルール変更を自由に考えよう！
+                  </div>
+                `}
+
+                ${ch.id === 'playtest' ? `
+                  <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-amber-900 dark:text-amber-200">🎲 テストプレイ用サイコロ：${state.diceResult ? `出た目は「${state.diceResult}」！` : 'まだ振っていません'}</span>
+                    <button type="button" data-action="roll-dice" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold shadow">🎲 サイコロを振る</button>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="lg:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+                <label class="font-extrabold text-slate-800 dark:text-slate-100 block">✍️「${ch.name}」のメモ（気づいた弱点・自分で考えた改善策・新しい発見など）</label>
+                <textarea data-challenge-note="${ch.id}" rows="6" placeholder="例：AIに『電池がすぐ切れそう』と指摘されたので、歩く振動で自動充電する仕組みを自分で思いついた！" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold focus:outline-none focus:border-teal-500">${escHtml(state.challengeNotes[ch.id] || '')}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下段：自分でさらに拡張できる「カスタムプロンプト工房」 -->
+          <div class="bg-white dark:bg-slate-900 border-2 border-indigo-300 dark:border-indigo-700 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              <span class="font-extrabold text-indigo-600 dark:text-indigo-400">🛠️ さらに自分で拡張しよう！カスタムプロンプト工房</span>
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">AIの「役割」や「お願い」を自由に組み替えて、自分だけのオリジナル質問を作ろう！</h3>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-6 space-y-3">
+                <div>
+                  <div class="font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">① AIになってほしい役割を選ぶ：</div>
+                  <div class="flex flex-wrap gap-1.5 font-extrabold">
+                    ${['アイデアの相棒', '厳しいゲーム評論家', '未来の科学者', 'お金持ちのスポンサー', '学校の校長先生'].map(r => `
+                      <button type="button" data-custom-role="${r}" class="px-3 py-1.5 rounded-xl border transition ${state.customRole === r ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">${r}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div>
+                  <div class="font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">② 答え方のスタイルを選ぶ：</div>
+                  <div class="flex flex-wrap gap-1.5 font-extrabold">
+                    ${['小学生にもわかるように短く', '箇条書きでわかりやすく', 'クイズ形式でヒントだけ', 'ツッコミを入れながら面白く'].map(st => `
+                      <button type="button" data-custom-style="${st}" class="px-3 py-1.5 rounded-xl border transition ${state.customStyle === st ? 'bg-teal-600 border-teal-600 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">${st}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div>
+                  <label class="font-extrabold text-slate-700 dark:text-slate-300 block mb-1">③ AIにお願いしたいことを自由に書く：</label>
+                  <input type="text" data-field="customRequest" value="${escHtml(state.customRequest)}" placeholder="例：この道具をCMで宣伝するためのキャッチコピーを考えて！" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">
+                </div>
+              </div>
+
+              <div class="lg:col-span-6 space-y-3">
+                <div class="font-extrabold text-indigo-700 dark:text-indigo-300">✨ 自動で完成した「あなた専用オリジナルプロンプト」</div>
+                <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border-2 border-dashed border-indigo-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(customPrompt)}</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-copy-text="${escHtml(customPrompt)}" data-copy-label="カスタムプロンプト" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow">📋 コピーする</button>
+                  <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow text-center">✨ Gemini で試す ↗</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       STEP 6｜最後の振り返り ＆ 学習レコード出力
+       ========================================================================= */
+    function buildSummaryReportText() {
+      const m = MISSIONS[state.missionId];
+      const challLines = Object.entries(state.challengeNotes)
+        .filter(([, v]) => v && v.trim())
+        .map(([k, v]) => {
+          const cObj = CHALLENGES.find(c => c.id === k);
+          return `・${cObj ? cObj.name : k}：${v.trim()}`;
+        }).join('\n');
+
+      return [
+        `【第7回「AIとアイデア対決！」学習レコード】`,
+        `■ 選んだミッション：${m.name}`,
+        `■ 自分のアイデア：${state.myIdea || '（未記入）'}`,
+        `■ AIのアイデア：${state.aiPickedIdea || '（未記入）'}`,
+        `■ 完成作品：${state.finalTitle || '（未記入）'}`,
+        `　説明：${state.finalDesc || '（未記入）'}`,
+        `　・自分が考えた部分：${state.partMine || '（未記入）'}`,
+        `　・AIが提案した部分：${state.partAi || '（未記入）'}`,
+        `　・最後に自分が選んだ/直した部分：${state.partFinalChoice || '（未記入）'}`,
+        challLines ? `■ 自由チャレンジの記録：\n${challLines}` : '',
+        `■ 振り返り：`,
+        `　・自分が考えたこと：${state.reflectMine || '（未記入）'}`,
+        `　・AIが考えたこと：${state.reflectAi || '（未記入）'}`,
+        `　・AIと一緒に考えて変わったこと：${state.reflectChanged || '（未記入）'}`,
+        `　・AIだけでも作れたと思う？：${state.reflectOnlyAi || '（未選択）'}`
+      ].filter(Boolean).join('\n');
+    }
+
+    function renderStep6() {
+      const reportText = buildSummaryReportText();
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="font-extrabold text-teal-600 dark:text-teal-400">STEP 6｜最後の振り返り</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">今日、自分とAIはそれぞれどんな働きをしただろう？</h2>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="font-extrabold text-teal-700 dark:text-teal-300 block mb-1">① 今日、自分が考えたこと</label>
+                <input type="text" data-field="reflectMine" value="${escHtml(state.reflectMine)}" placeholder="例：困りごとから最初の道具を思いついて、使いにくい所を直した" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">
+              </div>
+              <div>
+                <label class="font-extrabold text-blue-700 dark:text-blue-300 block mb-1">② 今日、AI（Gemini）が考えたこと</label>
+                <input type="text" data-field="reflectAi" value="${escHtml(state.reflectAi)}" placeholder="例：自分では思いつかなかった面白い名前や意外な機能を提案してくれた" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">
+              </div>
+              <div>
+                <label class="font-extrabold text-indigo-700 dark:text-indigo-300 block mb-1">③ AIと一緒に考えたことで、自分だけのときと何が変わった？</label>
+                <textarea data-field="reflectChanged" rows="2" placeholder="例：自分のアイデアにAIのアイデアを混ぜて直したら、もっと現実的で面白い作品になった！" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-bold">${escHtml(state.reflectChanged)}</textarea>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-2">
+                <div class="font-extrabold text-amber-900 dark:text-amber-200">❓ 最後の問い：今日作った作品は、AIだけでも作れたと思う？</div>
+                <div class="grid grid-cols-3 gap-2 font-extrabold">
+                  ${['作れなかった！', '少しだけなら', '作れたかも'].map(opt => `
+                    <button type="button" data-only-ai="${opt}" class="py-2 rounded-xl border-2 transition ${state.reflectOnlyAi === opt ? 'border-amber-600 bg-amber-500 text-white shadow' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">${opt}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-1 font-bold">
+                <div class="font-extrabold text-slate-700 dark:text-slate-300">✅ 今日の到達チェック：</div>
+                ${[
+                  { k: 'own', l: 'AIを使わなくても自分なりのアイデアを生み出せた' },
+                  { k: 'diff', l: '自分とAIの発想の違いに気づけた' },
+                  { k: 'edit', l: 'AIの案をそのままにせず、自分で選んで改良できた' }
+                ].map(ck => `
+                  <button type="button" data-self-chk="${ck.k}" class="w-full p-2.5 rounded-xl border-2 text-left flex items-center gap-2 transition ${state.selfChecks[ck.k] ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700'}">
+                    <span>${state.selfChecks[ck.k] ? '☑️' : '⬜'}</span>
+                    <span>${ck.l}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：自動生成された今日の学習レコード＆提出・印刷ボタン -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border-2 border-teal-400 dark:border-teal-700 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+            <div class="font-extrabold text-teal-700 dark:text-teal-300 text-sm">📄 今日の学習レコード（提出・保存用）</div>
+            <pre class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-sans font-bold text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed max-h-[340px] overflow-y-auto">${escHtml(reportText)}</pre>
+            <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-copy-text="${escHtml(reportText)}" data-copy-label="今日の学習レコード" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow">📋 記録をすべてコピー</button>
+              <button type="button" onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold shadow">🖨️ 印刷 / PDF保存</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       代替AIアイデアカードモーダル描画
+       ========================================================================= */
+    function renderFallbackModal() {
+      const m = MISSIONS[state.missionId];
+      const listEl = document.getElementById('fallbackCardList');
+      listEl.innerHTML = Object.values(MISSIONS).map(ms => `
+        <div class="p-3.5 rounded-xl border ${ms.id === state.missionId ? 'border-teal-400 bg-teal-50/50 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950'} space-y-2">
+          <div class="font-extrabold text-slate-900 dark:text-white">${ms.icon} ${ms.name} の代替AI案 ${ms.id === state.missionId ? '（今のミッション！）' : ''}</div>
+          <div class="space-y-1.5">
+            ${ms.fallbackIdeas.map(idea => `
+              <button type="button" data-pick-fallback="${escHtml(idea)}" class="w-full p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-left font-bold flex items-center justify-between gap-2 transition">
+                <span>🤖 ${escHtml(idea)}</span>
+                <span class="shrink-0 text-[10px] font-extrabold text-teal-600 dark:text-teal-400">これを選ぶ →</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       一括イベント委譲（タッチ・クリック・入力を確実に処理）
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(state.theme || 'light');
+      renderApp();
+
+      document.addEventListener('click', (e) => {
+        // テーマ切替
+        const themeBtn = e.target.closest('[data-theme]');
+        if (themeBtn) { applyTheme(themeBtn.dataset.theme); return; }
+
+        // 代替AIカードモーダル
+        if (e.target.closest('#openFallbackBtn')) {
+          renderFallbackModal();
+          document.getElementById('fallbackModal').classList.remove('hidden');
+          return;
+        }
+        if (e.target.closest('#closeFallbackBtn') || e.target.closest('#closeFallbackBtn2') || e.target === document.getElementById('fallbackModal')) {
+          document.getElementById('fallbackModal').classList.add('hidden');
+          return;
+        }
+        const fbPick = e.target.closest('[data-pick-fallback]');
+        if (fbPick) {
+          state.aiPickedIdea = fbPick.dataset.pickFallback;
+          saveState();
+          document.getElementById('fallbackModal').classList.add('hidden');
+          showToast('🤖 代替AIのアイデアをセットしました！');
+          if (state.step < 2) goStep(2);
+          else renderApp();
+          return;
+        }
+
+        // ステップ移動
+        const stepBtn = e.target.closest('[data-go-step]');
+        if (stepBtn) { goStep(parseInt(stepBtn.dataset.goStep, 10)); return; }
+        if (e.target.closest('#prevStepBtn')) { goStep(state.step - 1); return; }
+        if (e.target.closest('#nextStepBtn')) { goStep(state.step + 1); return; }
+
+        // リセット確認バー（confirm()不使用）
+        if (e.target.closest('#resetConfirmToggleBtn')) {
+          document.getElementById('resetConfirmBar').classList.toggle('hidden');
+          return;
+        }
+        if (e.target.closest('#resetCancelBtn')) {
+          document.getElementById('resetConfirmBar').classList.add('hidden');
+          return;
+        }
+        if (e.target.closest('#resetExecBtn')) {
+          stopTimer();
+          timerSec = 30;
+          state = getDefaultState();
+          saveState();
+          document.getElementById('resetConfirmBar').classList.add('hidden');
+          applyTheme('light');
+          renderApp();
+          showToast('🔄 記録をリセットして最初からスタートしました！');
+          return;
+        }
+
+        // ワンタップコピーボタン共通
+        const copyBtn = e.target.closest('[data-copy-text]');
+        if (copyBtn) {
+          copyTextSafe(copyBtn.dataset.copyText, copyBtn.dataset.copyLabel || 'プロンプト');
+          return;
+        }
+
+        // STEP 1：ミッション選択＆オプション選択
+        const mBtn = e.target.closest('[data-select-mission]');
+        if (mBtn) {
+          state.missionId = mBtn.dataset.selectMission;
+          saveState();
+          renderApp();
+          return;
+        }
+        const optBtn = e.target.closest('[data-mission-opt]');
+        if (optBtn) {
+          const [mid, key, val] = optBtn.dataset.missionOpt.split(':');
+          if (!state.missionSel[mid]) state.missionSel[mid] = {};
+          state.missionSel[mid][key] = val;
+          saveState();
+          renderApp();
+          return;
+        }
+
+        // STEP 2：比較ボタン
+        const cmpBtn = e.target.closest('[data-compare]');
+        if (cmpBtn) {
+          const [k, v] = cmpBtn.dataset.compare.split(':');
+          state.compare[k] = v;
+          saveState();
+          renderApp();
+          return;
+        }
+
+        // STEP 3：追加指示カードコピー
+        const refBtn = e.target.closest('[data-refine-copy]');
+        if (refBtn) {
+          const rid = refBtn.dataset.refineCopy;
+          const card = REFINE_CARDS.find(c => c.id === rid);
+          if (card) {
+            copyTextSafe(card.text, `追加指示「${card.text}」`);
+            if (!state.usedRefineIds.includes(rid)) {
+              state.usedRefineIds.push(rid);
+              saveState();
+              renderApp();
+            }
+          }
+          return;
+        }
+
+        // STEP 4：賞バッジ切替
+        const awBtn = e.target.closest('[data-toggle-award]');
+        if (awBtn) {
+          const aid = awBtn.dataset.toggleAward;
+          if (state.selectedAwards.includes(aid)) state.selectedAwards = state.selectedAwards.filter(x => x !== aid);
+          else state.selectedAwards.push(aid);
+          saveState();
+          renderApp();
+          return;
+        }
+
+        // STEP 5：自由チャレンジ切替＆カスタム工房
+        const chBtn = e.target.closest('[data-select-challenge]');
+        if (chBtn) {
+          state.activeChallengeId = chBtn.dataset.selectChallenge;
+          saveState();
+          renderApp();
+          return;
+        }
+        const crBtn = e.target.closest('[data-custom-role]');
+        if (crBtn) { state.customRole = crBtn.dataset.customRole; saveState(); renderApp(); return; }
+        const csBtn = e.target.closest('[data-custom-style]');
+        if (csBtn) { state.customStyle = csBtn.dataset.customStyle; saveState(); renderApp(); return; }
+
+        // STEP 6：振り返りボタン＆チェック
+        const oaBtn = e.target.closest('[data-only-ai]');
+        if (oaBtn) { state.reflectOnlyAi = oaBtn.dataset.onlyAi; saveState(); renderApp(); return; }
+        const scBtn = e.target.closest('[data-self-chk]');
+        if (scBtn) {
+          const k = scBtn.dataset.selfChk;
+          state.selfChecks[k] = !state.selfChecks[k];
+          saveState();
+          renderApp();
+          return;
+        }
+
+        // 汎用アクション（タイマー・サイコロ）
+        const actBtn = e.target.closest('[data-action]');
+        if (actBtn) {
+          const act = actBtn.dataset.action;
+          if (act === 'timer-start') {
+            if (timerId) { stopTimer(); return; }
+            if (timerSec <= 0) timerSec = 30;
+            timerId = setInterval(() => {
+              timerSec -= 1;
+              const d = document.getElementById('timerDisplay');
+              if (d) d.textContent = `${Math.max(0, timerSec)}秒`;
+              if (timerSec <= 0) {
+                stopTimer();
+                showToast('⏰ 30秒終了！思いついたアイデアを書き出してみよう！');
+              }
+            }, 1000);
+          } else if (act === 'timer-reset') {
+            stopTimer();
+            timerSec = 30;
+            const d = document.getElementById('timerDisplay');
+            if (d) d.textContent = '30秒';
+          } else if (act === 'roll-dice') {
+            state.diceResult = Math.floor(Math.random() * 6) + 1;
+            saveState();
+            renderApp();
+            showToast(`🎲 サイコロの結果は「${state.diceResult}」でした！`);
+          }
+        }
+      });
+
+      // テキスト入力のリアルタイム自動保存（フォーカスを切らさないよう部分反映）
+      document.addEventListener('input', (e) => {
+        const field = e.target.dataset.field;
+        if (field) {
+          state[field] = e.target.value;
+          saveState();
+          // 合体プロンプトやカスタムプロンプト、学習レコードなど連動表示が必要な場合のみ軽量更新
+          if (['myKeepPart', 'aiKeepPart', 'customRequest'].includes(field)) {
+            const activeEl = document.activeElement;
+            const pos = activeEl ? activeEl.selectionStart : null;
+            renderApp();
+            const restored = document.querySelector(`[data-field="${field}"]`);
+            if (restored) {
+              restored.focus();
+              if (pos !== null) restored.setSelectionRange(pos, pos);
+            }
+          } else if (['reflectMine', 'reflectAi', 'reflectChanged'].includes(field)) {
+            const pre = document.querySelector('pre');
+            if (pre) pre.textContent = buildSummaryReportText();
+          }
+          return;
+        }
+        const chNote = e.target.dataset.challengeNote;
+        if (chNote) {
+          state.challengeNotes[chNote] = e.target.value;
+          saveState();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

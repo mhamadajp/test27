@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数学Ⅰ インタラクティブ授業ラボ｜三角比・正弦余弦定理 ＆ 円に内接する四角形</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Meiryo', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 正確な数式オブジェクト（MathML）の組版スタイル */
+    math {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+      font-size: 1.08em;
+      vertical-align: middle;
+      margin: 0 0.08em;
+    }
+    math mfrac {
+      font-size: 1.02em;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes drawLine {
+      from { stroke-dashoffset: 360; }
+      to { stroke-dashoffset: 0; }
+    }
+    .animate-draw {
+      stroke-dasharray: 360;
+      stroke-dashoffset: 0;
+      animation: drawLine 0.65s ease-out forwards;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .pulse-soft {
+      animation: pulseSoft 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- トップヘッダー：第1回・第2回の切替＆補助ツール -->
+  <header class="bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 backdrop-blur px-4 py-3 shadow-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="brandIcon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-serif font-extrabold text-lg shadow-md">
+          △
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+            数学Ⅰ インタラクティブ授業ラボ
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-700">第1回・第2回 連動教材</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">図を動かして本質を納得し、公式を選ぶ理由まで自分の言葉で説明しよう</p>
+        </div>
+      </div>
+
+      <!-- 第1回 / 第2回 授業切替スイッチャー -->
+      <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl border border-slate-300 dark:border-slate-700 gap-1">
+        <button type="button" data-lesson="1" id="lessonBtn-1" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition">
+          📘 第1回：三角形の謎（正弦・余弦）
+        </button>
+        <button type="button" data-lesson="2" id="lessonBtn-2" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition">
+          🟢 第2回：円の中の四角形
+        </button>
+      </div>
+
+      <!-- 補助ツール（早見表・解説ノート・テーマ切替） -->
+      <div class="flex items-center flex-wrap gap-2">
+        <button type="button" id="guideToggleBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-100">
+          📖 ポイント解説: OFF
+        </button>
+        <button type="button" id="openTableBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          📐 三角比・公式表
+        </button>
+        <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] font-bold">
+          <button type="button" id="themeLightBtn" data-theme="light" class="px-2 py-1 rounded-lg transition">☀️ ライト</button>
+          <button type="button" id="themeDarkBtn" data-theme="dark" class="px-2 py-1 rounded-lg transition">🌙 ダーク</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ステップナビゲーションバー（選択中の授業の6ステップを表示） -->
+  <nav class="bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5">
+    <div id="stepNavContainer" class="max-w-6xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+  </nav>
+
+  <!-- 解説・進行ポイントノート（トグル表示：授業進行にも自習にも対応） -->
+  <div id="guideBanner" class="hidden bg-amber-50 dark:bg-amber-950/70 border-b border-amber-200 dark:border-amber-800 px-4 py-3">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <div class="bg-white/95 dark:bg-slate-900/95 p-3.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-sm">
+        <div class="font-extrabold text-blue-700 dark:text-blue-300 mb-1">🎯 このステップのねらい＆かみくだき解説</div>
+        <div id="guideKeyText" class="text-slate-700 dark:text-slate-200 leading-relaxed space-y-1"></div>
+      </div>
+      <div class="bg-white/95 dark:bg-slate-900/95 p-3.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-sm">
+        <div class="font-extrabold text-rose-700 dark:text-rose-300 mb-1">💡 よくあるつまずき＆声かけ・攻略のコツ</div>
+        <div id="guideTipText" class="text-slate-700 dark:text-slate-200 leading-relaxed space-y-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ領域 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4">
+    <div id="mainContent"></div>
+
+    <!-- 下部ステップ送りバー -->
+    <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <button type="button" id="prevStepBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40">
+        &larr; 前のステップへ
+      </button>
+      <div class="text-xs font-bold text-slate-500 dark:text-slate-400 text-center flex-1">
+        🎯 到達目標：<span id="goalFooterText" class="text-blue-700 dark:text-blue-400"></span>
+      </div>
+      <button type="button" id="nextStepBtn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md transition disabled:opacity-40">
+        次のステップへ &rarr;
+      </button>
+    </div>
+  </main>
+
+  <!-- 三角比・公式早見表モーダル -->
+  <div id="tableModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 max-w-3xl w-full rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📐 三角比の値 ＆ 公式使い分け早見表</h3>
+        <button type="button" id="closeTableBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <div id="tableModalBody" class="space-y-4 text-xs sm:text-sm"></div>
+      <div class="text-right pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" id="closeTableBtn2" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       標準 MathML 数式オブジェクト構築ビルダー（素の √ と / は一切使用しない）
+       ========================================================================= */
+    function escXml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const M = {
+      v(name) {
+        const s = String(name);
+        return s.length > 1
+          ? `<mrow>${s.split('').map(c => `<mi>${escXml(c)}</mi>`).join('')}</mrow>`
+          : `<mi>${escXml(s)}</mi>`;
+      },
+      n(val) { return `<mn>${escXml(val)}</mn>`; },
+      t(str) { return `<mi mathvariant="normal">${escXml(str)}</mi>`; },
+      op(sym) {
+        const map = { '-': '&minus;', '−': '&minus;', '×': '&times;', '·': '&middot;', '<': '&lt;', '>': '&gt;' };
+        return `<mo>${map[sym] || escXml(sym)}</mo>`;
+      },
+      fn(name, ...args) {
+        return `<mrow><mi mathvariant="normal">${escXml(name)}</mi><mspace width="0.14em"/>${args.join('')}</mrow>`;
+      },
+      frac(num, den) {
+        return `<mfrac><mrow>${num}</mrow><mrow>${den}</mrow></mfrac>`;
+      },
+      sqrt(...inner) {
+        return `<msqrt><mrow>${inner.join('')}</mrow></msqrt>`;
+      },
+      sup(base, exp) {
+        return `<msup><mrow>${base}</mrow><mrow>${exp}</mrow></msup>`;
+      },
+      paren(...inner) {
+        return `<mrow><mo>(</mo>${inner.join('')}<mo>)</mo></mrow>`;
+      },
+      ang(name) {
+        return `<mrow><mo>&ang;</mo>${M.v(name)}</mrow>`;
+      },
+      box() {
+        return `<mtext>□</mtext>`;
+      }
+    };
+
+    function E(...parts) {
+      return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow>${parts.join('')}</mrow></math>`;
+    }
+
+    // 頻出の分数・平方根ショートカット
+    const F_HALF = M.frac(M.n(1), M.n(2));
+    const F_RT2_2 = M.frac(M.sqrt(M.n(2)), M.n(2));
+    const F_RT3_2 = M.frac(M.sqrt(M.n(3)), M.n(2));
+    const F_1_RT3 = M.frac(M.n(1), M.sqrt(M.n(3)));
+
+    // SVG 内に数式オブジェクト付きピルバッジを配置するヘルパー（重なり・文字潰れ防止）
+    function svgMathBadge(x, y, w, h, htmlContent, bg, border, color, fontSize = 12) {
+      return `
+        <foreignObject x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w}" height="${h}">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+            <span style="padding:2px 7px;border-radius:7px;background:${bg};border:1.8px solid ${border};color:${color};font-weight:800;font-size:${fontSize}px;line-height:1.15;white-space:nowrap;box-shadow:0 1px 3px rgba(15,23,42,0.10);">
+              ${htmlContent}
+            </span>
+          </div>
+        </foreignObject>
+      `;
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/"/g, '&quot;');
+    }
+
+    function normNum(str) {
+      return String(str || '')
+        .trim()
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/−/g, '-');
+    }
+
+    /* =========================================================================
+       ステップ定義＆ポイント解説メタデータ（時間表記なし・すっきり構成）
+       ========================================================================= */
+    const LESSON_STEPS = {
+      1: [
+        { id: 1, short: 'STEP 1', title: '宝探し：距離の予想', goal: '2辺の長さが決まると、間の角が開くほど向かいの辺が伸びると予想できる', key: '計算を始める前に「だいたいどれくらいの長さになるか」の見通し（相場観）を持つのがポイントです。同じ方向（0°）なら差の 1m、真反対（180°）なら和の 5m。だから 60° では必ず 1m〜5m の間になります。', tip: '「正解の数値を当てること」より「1m〜5mの間になる理由」を言葉にできたことを大切にしましょう。スライダーで 0°・60°・180° を動かして実感できます！' },
+        { id: 2, short: 'STEP 2', title: '鋭角→鈍角（左右反転）', goal: '鈍角の三角比を「左右反転」で理解し、sin は正・cos は負と説明できる', key: '鈍角（120°, 135°, 150°）は新しい計算ではありません。知っている鋭角の直角三角形をそのまま左側にパタンと折り返しただけです。高さ（sin）は上向きのままプラス、横（cos）は左向きになるのでマイナスになります。', tip: '「長さがマイナスっておかしくない？」と迷ったら、「ここでのマイナスは長さではなく『右ではなく左向き（逆方向）』という意味だよ」と整理しましょう！' },
+        { id: 3, short: 'STEP 3', title: '三平方→余弦定理', goal: '垂線と三平方の定理から余弦定理を導き、90°・120°での符号の意味がわかる', key: '斜めの三角形も、垂線 AH を1本下ろせば「知っている直角三角形2つ」に分解できます。具体値（2m, 3m, 60°）で解いた手順を文字 (a, b, C) に置き換えたものが余弦定理です！', tip: '余弦定理の正体は「三平方の定理＋角度の補正」。90°なら補正0、鋭角なら引く（短くなる）、鈍角ならマイナスを引くので足す（長くなる）と覚えれば符号ミスが消えます！' },
+        { id: 4, short: 'STEP 4', title: '高さ2通り→正弦定理', goal: '同じ高さ h を左右2通りで表すことで正弦定理を導き、使える場面がわかる', key: '垂線 h を左の角 A から表すと b sin A、右の角 B から表すと a sin B。同じ高さなので b sin A = a sin B が成り立ち、両辺を ab で割って逆数をとると正弦定理になります。', tip: '余弦定理は「2辺と間の角」、正弦定理は「向かい合う辺と角のペア」があるときに使います！図に既知の情報を書き込んで見分けましょう。' },
+        { id: 5, short: 'STEP 5', title: '総合例題＆角の吟味', goal: '余弦定理と正弦定理を組み合わせ、sinから角を求めるとき2候補を吟味できる', key: 'sin の値から角度を逆算するとき、同じ高さを持つ方向が「鋭角と鈍角の2つ」あります。三角形の内角の和 180° や「長い辺の向かいには大きい角がある」を使って矛盾する候補を消します！', tip: '総合例題（指導案）・ワークシート5・個人チャレンジの3問をすべて収録！まずは「どの定理を使うか」を選ぶ練習から始めてみよう。' },
+        { id: 6, short: 'STEP 6', title: '第1回 振り返り', goal: '余弦定理・正弦定理の使い分けと角の吟味を自分の言葉で説明できる', key: '今日の3つの核心：①余弦定理＝2辺と間の角から向かいの辺を求める道具、②正弦定理＝向かい合うペアから別の辺や角を求める道具、③sinから角を決めるときは必ず2候補を吟味する！', tip: 'チェッククイズをすべて終えたら、そのまま上の切替ボタンから「🟢 第2回：円の中の四角形」へスムーズに進めます！' }
+      ],
+      2: [
+        { id: 1, short: 'STEP 1', title: '円の中の角の秘密', goal: '円に内接する四角形の向かい合う角の和が 180° になる理由を説明できる', key: '円周角は対応する弧の中心角のちょうど半分です。向かい合う2つの角 A と C が見込む2つの弧（青と赤）を合わせると円1周分（360°）になるため、角 A ＋ 角 C ＝ 360°÷2 ＝ 180° が常に成り立ちます！', tip: '点 A と点 C を円周上で動かしても合計が 180° から1°もズレない様子を実験で確かめよう！※4頂点が円周上にある（内接する）ときだけの特別な性質です。' },
+        { id: 2, short: 'STEP 2', title: '余弦定理ウォームアップ', goal: '60°・90°・120°での cos の符号と余弦定理の計算を確実に復習できる', key: 'メイン問題では 120°（鈍角）と 60°（鋭角）の余弦定理を連続で使います。同じ2辺（3 と 4）でも、60°なら引く、90°なら0、120°なら足すという感覚をここで温めておきます。', tip: 'cos 120° = −1/2 を引くと「マイナス×マイナス＝プラス（足し算）」になる点をしっかり確認しておこう！' },
+        { id: 3, short: 'STEP 3', title: '対角線は「情報の橋」', goal: '分かっている角を切らない対角線 BD を引き、2つの三角形に分解できる', key: '「四角形の余弦定理」は知りませんが、対角線を1本引けば知っている三角形2つに分解できます。しかも対角線 AC を引くと 120° が切れてしまうため、角を切らない BD を引くのが鉄則です！', tip: '青（既知の辺）・赤（既知の角）・緑（未知の辺）・黄（対角線 BD）の4色分けを使うと、左と右のどちらの三角形から攻めるべきか一目でわかります！' },
+        { id: 4, short: 'STEP 4', title: '3ステップ謎解き', goal: '左△でBDを求め、円から∠Cを受け取り、右△の方程式から正の解を選べる', key: 'Step 1（左△ABDでBDを求める）→ Step 2（円から∠BCD=60°を受け取る）→ Step 3（右△BCDで CD=x の2次方程式を解き、x>0 を選ぶ）。最後に三角不等式と戻し検算で完璧に仕上げます！', tip: 'Step 3 で一番多いミスは「x² = …」と書いてしまうこと！余弦定理の左辺に来るのは必ず「分かっている角 60° の正面の辺 BD」です！' },
+        { id: 5, short: 'STEP 5', title: '個人チャレンジ(A・B)', goal: '直角版（問題A）と鈍角版（問題B）を自力で解き切ることができる', key: '問題Aは2つとも直角三角形（三平方の定理だけで解けるウォーミングアップ）。問題Bはメイン問題と同じ3ステップを自分の力で再現する仕上げミッションです！', tip: '手が止まったら「段階的ヒントカード（①〜④）」を1枚ずつめくって確認しよう！答えをすぐ見ずに、自分の力で次の1行を作ることが実力につながります。' },
+        { id: 6, short: 'STEP 6', title: '振り返り＆発展実験', goal: '対角線・円の内接条件・正の解の選択理由を自分の言葉で説明できる', key: '「もし『円に内接する』という条件を外したらどうなる？」を動かして確認しよう！∠BCD が 60° に固定されなくなるため、点 C が自由に動けてしまい CD の長さが1つに決まりません。', tip: '①なぜ BD を引いた？ ②円の条件はどこで使った？ ③負の解を除いた理由は？ の3つを説明できれば、第2回は完全マスターです！' }
+      ]
+    };
+
+    /* =========================================================================
+       グローバル状態管理
+       ========================================================================= */
+    let currentLesson = 1; // 1: 第1回, 2: 第2回
+    let currentStep = 1;   // 1〜6
+    let showGuide = false;
+
+    // --- 第1回の状態 ---
+    let l1s1Angle = 60;
+    let l1s1RevealDist = false;
+    let l1s1SameIn = '';
+    let l1s1OppIn = '';
+    let l1s1Pred = null; // 'longer', 'shorter', 'same'
+    let l1s1Checked = false;
+
+    let l1s2Deg = 60; // 30, 45, 60, 90 (右側の鋭角→左側の補角へ反転)
+    let l1s2ShowFlip = true;
+    let l1s2QuizH = null;
+    let l1s2QuizCos = null;
+
+    let l1s3ShowPerp = false;
+    let l1s3Line = 1; // 1〜4 (垂線計算ステップ)
+    let l1s3ShowGen = false;
+    let l1s3Chal120 = null; // 'ok', 'sub', 'sq'
+
+    let l1s4View = 'both'; // 'left', 'right', 'both'
+    let l1s4Step = 1; // 1〜3
+
+    let l1s5Prob = 'ws'; // 'ws'(ワークシート5: 2, 2√3, 30°), 'guide'(指導案総合: √6, √3+1, 45°), 'chal'(指導案チャレンジ: 1, √3, 30°)
+    let l1s5Phase = 1; // 1〜3
+    let l1s5JudgeQuiz = null;
+
+    let l1s6Q1 = null;
+    let l1s6Q2 = null;
+    let l1s6Q3 = null;
+    let l1s6Checks = { draw: false, choose: false, judge: false };
+
+    // --- 第2回の状態 ---
+    let l2s1AngleA = -125; // 点Aの円周上位置 (度: -165 〜 -55)
+    let l2s1AngleC = 65;   // 点Cの円周上位置 (度: 15 〜 125)
+    let l2s1TableRev = { r1: false, r2: false, r3: false };
+    let l2s1Quick150 = null;
+
+    let l2s2Deg = 120; // 60, 90, 120
+    let l2s2Ans = null;
+
+    let l2s3ColorOn = false;
+    let l2s3DiagMode = 'none'; // 'none', 'ac', 'bd'
+
+    let l2s4Step = 1; // 1: 左△ABD, 2: 円から∠C, 3: 右△BCD方程式＆検算
+    let l2s4LeftQuiz = null; // 'bd' or 'x'
+    let l2s4ShowVerify = false;
+
+    let l2s5Sub = 'A'; // 'A' or 'B'
+    let l2s5A = { bd: '', c: '', cd: '', checked: false };
+    let l2s5B = { bd: '', cd: '', checked: false, hintLevel: 0 };
+
+    let l2s6FreeAngle = 60; // 発展実験：円を外したときの∠BCD（25°〜150°でCDが変わる）
+    let l2s6RefRev = { 1: false, 2: false, 3: false };
+
+    /* =========================================================================
+       テーマ・モーダル・ナビゲーション制御
+       ========================================================================= */
+    function setTheme(mode) {
+      const root = document.documentElement;
+      if (mode === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+
+      const activeCls = 'px-2 py-1 rounded-lg transition bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm';
+      const inactiveCls = 'px-2 py-1 rounded-lg transition text-slate-600 dark:text-slate-400';
+      document.getElementById('themeLightBtn').className = mode === 'light' ? activeCls : inactiveCls;
+      document.getElementById('themeDarkBtn').className = mode === 'dark' ? activeCls : inactiveCls;
+      renderCurrent();
+    }
+
+    function toggleGuide() {
+      showGuide = !showGuide;
+      const banner = document.getElementById('guideBanner');
+      const btn = document.getElementById('guideToggleBtn');
+      if (showGuide) {
+        banner.classList.remove('hidden');
+        btn.textContent = '📖 ポイント解説: ON';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-amber-500 border-amber-500 text-white shadow-sm';
+      } else {
+        banner.classList.add('hidden');
+        btn.textContent = '📖 ポイント解説: OFF';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-100';
+      }
+    }
+
+    function selectLesson(lessonNum, stepNum = 1) {
+      currentLesson = lessonNum;
+      currentStep = stepNum;
+      const isL1 = currentLesson === 1;
+
+      document.getElementById('lessonBtn-1').className = isL1
+        ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-blue-600 text-white shadow'
+        : 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700';
+      document.getElementById('lessonBtn-2').className = !isL1
+        ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-teal-600 text-white shadow'
+        : 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700';
+
+      const icon = document.getElementById('brandIcon');
+      icon.textContent = isL1 ? '△' : '◯';
+      icon.className = isL1
+        ? 'w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-serif font-extrabold text-lg shadow-md'
+        : 'w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 flex items-center justify-center text-white font-serif font-extrabold text-lg shadow-md';
+
+      renderStepNav();
+      selectStep(stepNum);
+    }
+
+    function renderStepNav() {
+      const steps = LESSON_STEPS[currentLesson];
+      const nav = document.getElementById('stepNavContainer');
+      const activeColor = currentLesson === 1 ? 'bg-blue-600 text-white shadow-md' : 'bg-teal-600 text-white shadow-md';
+      nav.innerHTML = steps.map(st => `
+        <button type="button" data-step="${st.id}" id="stepTab-${st.id}" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition text-left ${st.id === currentStep ? activeColor : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50'}">
+          <div class="text-[10px] opacity-80">${st.short}</div>
+          <div>${st.title}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectStep(stepNum) {
+      if (stepNum < 1 || stepNum > 6) return;
+      currentStep = stepNum;
+      renderStepNav();
+
+      const meta = LESSON_STEPS[currentLesson].find(s => s.id === currentStep);
+      document.getElementById('goalFooterText').textContent = meta.goal;
+      document.getElementById('guideKeyText').innerHTML = meta.key;
+      document.getElementById('guideTipText').innerHTML = meta.tip;
+
+      document.getElementById('prevStepBtn').disabled = currentStep === 1;
+      const nextBtn = document.getElementById('nextStepBtn');
+      if (currentLesson === 1 && currentStep === 6) {
+        nextBtn.disabled = false;
+        nextBtn.textContent = '🟢 第2回：円の中の四角形へ進む →';
+        nextBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white shadow-md transition';
+      } else {
+        nextBtn.disabled = currentStep === 6;
+        nextBtn.textContent = '次のステップへ →';
+        nextBtn.className = currentLesson === 1
+          ? 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md transition disabled:opacity-40'
+          : 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white shadow-md transition disabled:opacity-40';
+      }
+
+      renderCurrent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrent() {
+      const container = document.getElementById('mainContent');
+      if (currentLesson === 1) {
+        if (currentStep === 1) container.innerHTML = renderL1S1();
+        else if (currentStep === 2) container.innerHTML = renderL1S2();
+        else if (currentStep === 3) container.innerHTML = renderL1S3();
+        else if (currentStep === 4) container.innerHTML = renderL1S4();
+        else if (currentStep === 5) container.innerHTML = renderL1S5();
+        else container.innerHTML = renderL1S6();
+      } else {
+        if (currentStep === 1) container.innerHTML = renderL2S1();
+        else if (currentStep === 2) container.innerHTML = renderL2S2();
+        else if (currentStep === 3) container.innerHTML = renderL2S3();
+        else if (currentStep === 4) container.innerHTML = renderL2S4();
+        else if (currentStep === 5) container.innerHTML = renderL2S5();
+        else container.innerHTML = renderL2S6();
+      }
+    }
+
+    /* =========================================================================
+       早見表モーダルの中身を生成（100% MathML 数式オブジェクト）
+       ========================================================================= */
+    function renderTableModalBody() {
+      const body = document.getElementById('tableModalBody');
+      const degs = ['30°', '45°', '60°', '90°', '120°', '135°', '150°'];
+      const sins = [E(F_HALF), E(F_RT2_2), E(F_RT3_2), E(M.n(1)), E(F_RT3_2), E(F_RT2_2), E(F_HALF)];
+      const coss = [
+        E(F_RT3_2), E(F_RT2_2), E(F_HALF), E(M.n(0)),
+        E(M.op('−'), F_HALF), E(M.op('−'), F_RT2_2), E(M.op('−'), F_RT3_2)
+      ];
+      const tans = [
+        E(F_1_RT3), E(M.n(1)), E(M.sqrt(M.n(3))), 'なし',
+        E(M.op('−'), M.sqrt(M.n(3))), E(M.op('−'), M.n(1)), E(M.op('−'), F_1_RT3)
+      ];
+
+      body.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-center border-collapse border border-slate-200 dark:border-slate-700 text-xs font-bold">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800">
+                <th class="border border-slate-200 dark:border-slate-700 p-2">${E(M.v('θ'))}</th>
+                ${degs.map(d => `<th class="border border-slate-200 dark:border-slate-700 p-2">${d}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="bg-white dark:bg-slate-900">
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-emerald-700 dark:text-emerald-300">${E(M.fn('sin', M.v('θ')))} (高さ＋)</td>
+                ${sins.map(v => `<td class="border border-slate-200 dark:border-slate-700 p-2">${v}</td>`).join('')}
+              </tr>
+              <tr class="bg-slate-50/70 dark:bg-slate-800/40">
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300">${E(M.fn('cos', M.v('θ')))} (横±)</td>
+                ${coss.map((v, idx) => `<td class="border border-slate-200 dark:border-slate-700 p-2 ${idx >= 4 ? 'text-rose-600 dark:text-rose-400' : ''}">${v}</td>`).join('')}
+              </tr>
+              <tr class="bg-white dark:bg-slate-900">
+                <td class="border border-slate-200 dark:border-slate-700 p-2 text-slate-600 dark:text-slate-300">${E(M.fn('tan', M.v('θ')))} (傾き)</td>
+                ${tans.map((v, idx) => `<td class="border border-slate-200 dark:border-slate-700 p-2 ${idx >= 4 ? 'text-rose-600 dark:text-rose-400' : ''}">${v}</td>`).join('')}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 space-y-1">
+            <div class="font-extrabold text-blue-800 dark:text-blue-200">📐 余弦定理</div>
+            <div class="text-sm font-extrabold">${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.sup(M.v('a'), M.n(2)), M.op('+'), M.sup(M.v('b'), M.n(2)), M.op('−'), M.n(2), M.v('a'), M.v('b'), M.fn('cos', M.v('C')))}</div>
+            <p class="font-bold text-slate-600 dark:text-slate-300">「2辺と間の角」が分かっているときに使う！</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 space-y-1">
+            <div class="font-extrabold text-indigo-800 dark:text-indigo-200">⚖️ 正弦定理</div>
+            <div class="text-sm font-extrabold">${E(M.frac(M.v('a'), M.fn('sin', M.v('A'))), M.op('='), M.frac(M.v('b'), M.fn('sin', M.v('B'))), M.op('='), M.frac(M.v('c'), M.fn('sin', M.v('C'))))}</div>
+            <p class="font-bold text-slate-600 dark:text-slate-300">「向かい合う辺と角のペア」があるときに使う！</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 space-y-1">
+            <div class="font-extrabold text-teal-800 dark:text-teal-200">◯ 円に内接する四角形</div>
+            <div class="text-sm font-extrabold">${E(M.ang('BAD'), M.op('+'), M.ang('BCD'), M.op('='), M.n('180°'))}</div>
+            <p class="font-bold text-slate-600 dark:text-slate-300">向かい合う角の和は 180°！対角線を情報の橋にする！</p>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       📘 第1回 STEP 1｜宝探し：角度と距離を予想しよう
+       ========================================================================= */
+    function renderL1S1() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const rad = (l1s1Angle * Math.PI) / 180;
+      const dist = Math.sqrt(4 + 9 - 12 * Math.cos(rad)); // a=2, b=3
+
+      // SVG座標（Cを原点 (195, 200)、1m = 50px）
+      const cx = 195, cy = 200, sc = 48;
+      const bx = cx + 2 * sc, by = cy;
+      const ax = cx + 3 * sc * Math.cos(rad);
+      const ay = cy - 3 * sc * Math.sin(rad);
+
+      const arcR = 32;
+      const arcEndX = cx + arcR * Math.cos(rad);
+      const arcEndY = cy - arcR * Math.sin(rad);
+      const angLabelX = cx + 48 * Math.cos(rad / 2);
+      const angLabelY = cy - 48 * Math.sin(rad / 2);
+
+      // 距離バッジを辺ABの中点から外向きに配置（重なりゼロ）
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      const gx = (cx + ax + bx) / 3, gy = (cy + ay + by) / 3;
+      let nx = -(by - ay), ny = (bx - ax);
+      const nl = Math.hypot(nx, ny) || 1;
+      nx /= nl; ny /= nl;
+      if (nx * (mx - gx) + ny * (my - gy) < 0) { nx = -nx; ny = -ny; }
+      const dBadgeX = Math.max(66, Math.min(374, l1s1Angle === 0 ? cx + 120 : (l1s1Angle === 180 ? cx - 24 : mx + nx * 28)));
+      const dBadgeY = Math.max(24, Math.min(220, l1s1Angle === 0 ? cy - 34 : (l1s1Angle === 180 ? cy - 38 : my + ny * 26)));
+
+      const sameOk = normNum(l1s1SameIn) === '1';
+      const oppOk = normNum(l1s1OppIn) === '5';
+      const predOk = l1s1Pred === 'longer';
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：宝探しシミュレーター -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">📘 第1回 STEP 1｜導入：宝探しミッション</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">同じ地点 C から 2 m と 3 m 歩くと、2人は何 m 離れる？</h2>
+              </div>
+              <button type="button" data-action="l1s1-toggle-dist" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${l1s1RevealDist ? 'bg-orange-500 border-orange-500 text-white' : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">
+                ${l1s1RevealDist ? '📏 実測距離を表示中' : '🙈 予想タイム（距離を隠す）'}
+              </button>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 440 250" class="w-full h-auto max-h-[260px] select-none">
+                <!-- 半径3mの円弧ガイド -->
+                <path d="M ${cx - 3 * sc},${cy} A ${3 * sc},${3 * sc} 0 0,1 ${cx + 3 * sc},${cy}" fill="none" stroke="${isDark ? '#334155' : '#cbd5e1'}" stroke-width="1.5" stroke-dasharray="5 4" />
+
+                <!-- 角度アーク -->
+                ${l1s1Angle > 0 && l1s1Angle < 180 ? `
+                  <path d="M ${cx},${cy} L ${cx + arcR},${cy} A ${arcR},${arcR} 0 0,0 ${arcEndX.toFixed(1)},${arcEndY.toFixed(1)} Z" fill="rgba(220,38,38,0.18)" stroke="#dc2626" stroke-width="2" />
+                  ${svgMathBadge(angLabelX, angLabelY, 54, 24, `${l1s1Angle}°`, '#fef2f2', '#dc2626', '#dc2626', 11.5)}
+                ` : ''}
+
+                <!-- 2人の間の距離 AB（オレンジ点線） -->
+                <line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx}" y2="${by}" stroke="#ea580c" stroke-width="3.5" stroke-dasharray="8 5" />
+
+                <!-- 2本の道（CB=2m, CA=3m） -->
+                <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="#0f766e" stroke-width="5" stroke-linecap="round" />
+                <line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#2563eb" stroke-width="5" stroke-linecap="round" />
+
+                <!-- 頂点 -->
+                <circle cx="${cx}" cy="${cy}" r="6.5" fill="#dc2626" stroke="#fff" stroke-width="2" />
+                <circle cx="${bx}" cy="${by}" r="6" fill="#0f766e" stroke="#fff" stroke-width="2" />
+                <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="6" fill="#2563eb" stroke="#fff" stroke-width="2" />
+
+                <text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">出発 C</text>
+                <text x="${bx + 14}" y="${by + 5}" font-size="13" font-weight="900" fill="#0f766e">B</text>
+                <text x="${(ax + Math.cos(rad) * 16).toFixed(1)}" y="${(ay - Math.sin(rad) * 14 + 4).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" fill="#2563eb">A</text>
+
+                <!-- 辺ラベル -->
+                ${svgMathBadge((cx + bx) / 2, cy + 20, 56, 24, '2 m', '#f0fdfa', '#0f766e', '#0f766e', 11.5)}
+                ${svgMathBadge((cx + ax) / 2 - Math.sin(rad) * 20, (cy + ay) / 2 - Math.cos(rad) * 20 - (l1s1Angle === 180 ? 18 : 0), 56, 24, '3 m', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                ${svgMathBadge(dBadgeX, dBadgeY, 108, 28, l1s1RevealDist ? `距離 ≒ ${dist.toFixed(2)} m` : '距離 ＝ ？ m', '#fff7ed', '#ea580c', '#c2410c', 12)}
+              </svg>
+            </div>
+
+            <!-- 角度操作スライダー＆極端ケースプリセット -->
+            <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">🎛️ 2人の間の角度：<strong class="text-blue-600 dark:text-blue-400 font-mono text-base">${l1s1Angle}°</strong></span>
+                <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+                  ${[
+                    { d: 0, l: '0° (同じ方向)' },
+                    { d: 60, l: '60° (宝探し)' },
+                    { d: 90, l: '90° (直角)' },
+                    { d: 120, l: '120° (鈍角)' },
+                    { d: 180, l: '180° (反対方向)' }
+                  ].map(p => `
+                    <button type="button" data-l1s1-deg="${p.d}" class="px-2.5 py-1 rounded-lg border transition ${l1s1Angle === p.d ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${p.l}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <input type="range" min="0" max="180" step="5" value="${l1s1Angle}" data-input="l1s1-angle" class="w-full cursor-pointer">
+            </div>
+          </div>
+
+          <!-- 右：ワークシート1 書き込み＆確認 -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">✍️ ワークシート 1｜予想を確認しよう</span>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">極端な2つ（0°と180°）から範囲を見抜こう！</h3>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="font-extrabold block mb-1">① 同じ方向 (0°) の距離 (m)</label>
+                <input type="text" data-input="l1s1-same" value="${escapeAttr(l1s1SameIn)}" placeholder="数字" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-mono font-extrabold text-center">
+              </div>
+              <div>
+                <label class="font-extrabold block mb-1">② 反対方向 (180°) の距離 (m)</label>
+                <input type="text" data-input="l1s1-opp" value="${escapeAttr(l1s1OppIn)}" placeholder="数字" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 font-mono font-extrabold text-center">
+              </div>
+            </div>
+
+            <div class="space-y-1.5 text-xs">
+              <div class="font-extrabold">③ 予想：角度が大きくなると、2人の距離は…？</div>
+              <div class="grid grid-cols-3 gap-2 font-extrabold">
+                ${[
+                  { k: 'longer', l: '長くなる' },
+                  { k: 'shorter', l: '短くなる' },
+                  { k: 'same', l: '変わらない' }
+                ].map(o => `
+                  <button type="button" data-l1s1-pred="${o.k}" class="py-2 rounded-xl border-2 transition ${l1s1Pred === o.k ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button type="button" data-action="l1s1-check" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow transition">
+              ✅ 予想をチェックする！
+            </button>
+
+            ${l1s1Checked ? `
+              <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-400 text-xs font-bold leading-relaxed space-y-1 animate-pop">
+                <div>・同じ方向 (0°)：${sameOk ? '⭕ 正解！' : '👉'} <strong>1 m</strong>（${E(M.n(3), M.op('−'), M.n(2), M.op('='), M.n(1))}）</div>
+                <div>・反対方向 (180°)：${oppOk ? '⭕ 正解！' : '👉'} <strong>5 m</strong>（${E(M.n(3), M.op('+'), M.n(2), M.op('='), M.n(5))}）</div>
+                <div>・角度との関係：${predOk ? '⭕ 正解！' : '👉'} 角度が開くほど距離は<strong>長くなる</strong>！</div>
+                <div class="pt-1 text-emerald-800 dark:text-emerald-200">🌟 つまり 60° のときの答えは必ず<strong>「1 m と 5 m の間」</strong>に収まるはずです！このあと計算でピタリと当てよう！</div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       📘 第1回 STEP 2｜鋭角の三角比復元 ＆ 鈍角の左右反転ラボ
+       ========================================================================= */
+    function renderL1S2() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const ox = 210, oy = 186, r = 122;
+      const rad = (l1s2Deg * Math.PI) / 180;
+      const pR = { x: ox + r * Math.cos(rad), y: oy - r * Math.sin(rad) };
+      const pL = { x: ox - r * Math.cos(rad), y: oy - r * Math.sin(rad) };
+      const suppDeg = 180 - l1s2Deg;
+
+      const infoMap = {
+        30: { sin: E(F_HALF), cos: E(F_RT3_2), ncos: E(M.op('−'), F_RT3_2), xStr: E(M.sqrt(M.n(3))), nxStr: E(M.op('−'), M.sqrt(M.n(3))), yStr: E(M.n(1)), hyp: '2' },
+        45: { sin: E(F_RT2_2), cos: E(F_RT2_2), ncos: E(M.op('−'), F_RT2_2), xStr: E(M.n(1)), nxStr: E(M.op('−'), M.n(1)), yStr: E(M.n(1)), hyp: E(M.sqrt(M.n(2))) },
+        60: { sin: E(F_RT3_2), cos: E(F_HALF), ncos: E(M.op('−'), F_HALF), xStr: E(M.n(1)), nxStr: E(M.op('−'), M.n(1)), yStr: E(M.sqrt(M.n(3))), hyp: '2' },
+        90: { sin: E(M.n(1)), cos: E(M.n(0)), ncos: E(M.n(0)), xStr: E(M.n(0)), nxStr: E(M.n(0)), yStr: E(M.n(2)), hyp: '2' }
+      };
+      const cur = infoMap[l1s2Deg];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：左右反転アニメーション図 -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">📘 第1回 STEP 2｜鈍角は「左右反転」しただけ！</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${l1s2Deg === 90 ? '真上の 90°（横 ＝ 0、高さ ＝ 斜辺）' : `${l1s2Deg}° と ${suppDeg}° を左右で見比べよう`}</h2>
+              </div>
+              <div class="flex gap-1.5 text-xs font-extrabold">
+                ${[30, 45, 60, 90].map(d => `
+                  <button type="button" data-l1s2-deg="${d}" class="px-2.5 py-1 rounded-lg border transition ${l1s2Deg === d ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${d === 90 ? '90°' : `${d}°↔${180 - d}°`}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 420 236" class="w-full h-auto max-h-[245px] select-none">
+                <!-- 半円ガイド -->
+                <path d="M ${ox - r},${oy} A ${r},${r} 0 0,1 ${ox + r},${oy}" fill="none" stroke="${isDark ? '#334155' : '#cbd5e1'}" stroke-width="1.8" stroke-dasharray="5 4" />
+                <!-- 軸 -->
+                <line x1="28" y1="${oy}" x2="392" y2="${oy}" stroke="#64748b" stroke-width="2" />
+                <line x1="${ox}" y1="22" x2="${ox}" y2="${oy + 12}" stroke="#64748b" stroke-width="1.8" />
+
+                ${l1s2Deg < 90 ? `
+                  <!-- 右：鋭角三角形 -->
+                  <polygon points="${ox},${oy} ${pR.x.toFixed(1)},${oy} ${pR.x.toFixed(1)},${pR.y.toFixed(1)}" fill="rgba(37, 99, 235, 0.14)" />
+                  <line x1="${pR.x.toFixed(1)}" y1="${oy}" x2="${pR.x.toFixed(1)}" y2="${pR.y.toFixed(1)}" stroke="#0f766e" stroke-width="3" />
+                  <line x1="${ox}" y1="${oy}" x2="${pR.x.toFixed(1)}" y2="${pR.y.toFixed(1)}" stroke="#2563eb" stroke-width="4" stroke-linecap="round" />
+
+                  ${l1s2ShowFlip ? `
+                    <!-- 左：鈍角（左右反転） -->
+                    <polygon points="${ox},${oy} ${pL.x.toFixed(1)},${oy} ${pL.x.toFixed(1)},${pL.y.toFixed(1)}" fill="rgba(220, 38, 38, 0.14)" class="animate-pop" />
+                    <line x1="${pL.x.toFixed(1)}" y1="${pL.y.toFixed(1)}" x2="${pR.x.toFixed(1)}" y2="${pR.y.toFixed(1)}" stroke="#0f766e" stroke-width="2" stroke-dasharray="5 4" />
+                    <line x1="${pL.x.toFixed(1)}" y1="${oy}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="#0f766e" stroke-width="3" />
+                    <line x1="${ox}" y1="${oy}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="#dc2626" stroke-width="4" stroke-linecap="round" class="animate-draw" />
+
+                    <!-- 鈍角アーク -->
+                    <path d="M ${ox + 44},${oy} A 44,44 0 0,0 ${(ox - 44 * Math.cos(rad)).toFixed(1)},${(oy - 44 * Math.sin(rad)).toFixed(1)}" fill="none" stroke="#dc2626" stroke-width="2.2" />
+                    ${svgMathBadge(ox - 16, oy - 48, 52, 24, `${suppDeg}°`, '#fef2f2', '#dc2626', '#dc2626', 11.5)}
+                    ${svgMathBadge((ox + pL.x) / 2, oy + 22, 82, 24, `左 ${cur.nxStr}`, '#fef2f2', '#dc2626', '#dc2626', 11.5)}
+                    ${svgMathBadge(ox, Math.max(22, pR.y - 24), 146, 26, `高さ ${cur.yStr} (左右同じ＋)`, '#f0fdfa', '#0f766e', '#0f766e', 11.5)}
+                  ` : ''}
+
+                  <!-- 鋭角アークとラベル -->
+                  <path d="M ${ox + 22},${oy} A 22,22 0 0,0 ${(ox + 22 * Math.cos(rad)).toFixed(1)},${(oy - 22 * Math.sin(rad)).toFixed(1)}" fill="none" stroke="#2563eb" stroke-width="2.2" />
+                  ${svgMathBadge(ox + 44, oy - 16, 46, 22, `${l1s2Deg}°`, '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                  ${svgMathBadge((ox + pR.x) / 2, oy + 22, 74, 24, `右 ＋${cur.xStr}`, '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                  ${svgMathBadge(pR.x + 26, (oy + pR.y) / 2, 46, 24, cur.yStr, '#f0fdfa', '#0f766e', '#0f766e', 11.5)}
+                  ${svgMathBadge((ox + pR.x) / 2 + 22, (oy + pR.y) / 2 - 14, 58, 24, `斜辺 ${cur.hyp}`, '#ffffff', '#2563eb', '#1d4ed8', 11)}
+                ` : `
+                  <!-- 90° 真上 -->
+                  <line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - r}" stroke="#0f766e" stroke-width="5" stroke-linecap="round" />
+                  <circle cx="${ox}" cy="${oy - r}" r="6" fill="#0f766e" stroke="#fff" stroke-width="2" />
+                  ${svgMathBadge(ox + 72, oy - r / 2, 128, 28, '高さ ＝ 斜辺 (sin = 1)', '#f0fdfa', '#0f766e', '#0f766e', 11.5)}
+                  ${svgMathBadge(ox, oy + 22, 130, 24, '横の移動 ＝ 0 (cos = 0)', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                `}
+                <text x="${ox}" y="${oy + 22}" text-anchor="middle" font-size="12" font-weight="900" class="fill-slate-700 dark:fill-slate-200">${l1s2Deg === 90 ? '' : 'O'}</text>
+              </svg>
+            </div>
+
+            <!-- 数値対比カード -->
+            <div class="grid grid-cols-2 gap-3 text-xs font-extrabold text-center">
+              <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-1">
+                <div class="text-blue-700 dark:text-blue-300">右側（鋭角 ${l1s2Deg}°）</div>
+                <div class="text-sm">${E(M.fn('sin', M.n(`${l1s2Deg}°`)), M.op('='))} ${cur.sin}　／　${E(M.fn('cos', M.n(`${l1s2Deg}°`)), M.op('='))} ${cur.cos}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-1">
+                <div class="text-rose-700 dark:text-rose-300">${l1s2Deg === 90 ? '真上（90°）' : `左側（左右反転 ${suppDeg}°）`}</div>
+                <div class="text-sm">${E(M.fn('sin', M.n(`${suppDeg}°`)), M.op('='))} ${cur.sin}　／　${E(M.fn('cos', M.n(`${suppDeg}°`)), M.op('='))} <span class="text-rose-600 dark:text-rose-400">${cur.ncos}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：ワークシート2 確認クイズ -->
+          <div class="lg:col-span-5 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">✍️ ワークシート 2｜自力で復元チェック</div>
+              <div class="space-y-2">
+                <div class="font-bold text-slate-800 dark:text-slate-100">Q1. 斜辺 2、横 1 の直角三角形（60°）の高さ ${E(M.v('h'))} は？</div>
+                <div class="grid grid-cols-3 gap-2 font-extrabold">
+                  ${[
+                    { k: 'rt3', l: E(M.sqrt(M.n(3))) },
+                    { k: 'rt2', l: E(M.sqrt(M.n(2))) },
+                    { k: 'rt5', l: E(M.sqrt(M.n(5))) }
+                  ].map(o => `
+                    <button type="button" data-l1s2-qh="${o.k}" class="py-2 rounded-xl border-2 transition ${l1s2QuizH === o.k ? (o.k === 'rt3' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                  `).join('')}
+                </div>
+                ${l1s2QuizH ? `<div class="font-bold ${l1s2QuizH === 'rt3' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${l1s2QuizH === 'rt3' ? `⭕ 正解！ ${E(M.sup(M.n(1), M.n(2)), M.op('+'), M.sup(M.v('h'), M.n(2)), M.op('='), M.sup(M.n(2), M.n(2)))} より ${E(M.v('h'), M.op('='), M.sqrt(M.n(3)))}！` : `❌ 三平方の定理 ${E(M.sup(M.v('h'), M.n(2)), M.op('='), M.n(4), M.op('−'), M.n(1), M.op('='), M.n(3))} なので ${E(M.sqrt(M.n(3)))} です！`}</div>` : ''}
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div class="font-bold text-slate-800 dark:text-slate-100">Q2. 120° の ${E(M.fn('cos', M.n('120°')))} がマイナスになる本当の理由は？</div>
+                <div class="space-y-1.5 font-extrabold">
+                  <button type="button" data-l1s2-qc="ok" class="w-full p-2.5 rounded-xl border-2 text-left transition ${l1s2QuizCos === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700'}">A. 横方向の移動が「右」ではなく「左（逆向き）」になるから</button>
+                  <button type="button" data-l1s2-qc="ng" class="w-full p-2.5 rounded-xl border-2 text-left transition ${l1s2QuizCos === 'ng' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'border-slate-200 dark:border-slate-700'}">B. 辺の長さがマイナスになるから</button>
+                </div>
+                ${l1s2QuizCos ? `<div class="font-bold ${l1s2QuizCos === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${l1s2QuizCos === 'ok' ? '⭕ 大正解！マイナスは「向きが逆」という目印です！だから 30°と150°、45°と135°でも同じルールが使えます！' : '❌ 辺の長さは常にプラスです！マイナスは「左向き（逆方向）」という意味になります！'}</div>` : ''}
+              </div>
+            </div>
+
+            <div class="bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 font-bold text-blue-950 dark:text-blue-200 leading-relaxed">
+              💡 <strong>重要メモ：</strong>斜辺が 2 倍になっても（相似な三角形なので）三角比の値は変わりません！三角比は長さそのものではなく<strong>「角度（方向）で決まる割合」</strong>です。
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       📘 第1回 STEP 3｜三平方の定理から余弦定理を発見
+       ========================================================================= */
+    function renderL1S3() {
+      // C(70, 195), B(210, 195) [CB=2 → 1m=70px], A(175, 13.1) → 1m=60pxにしてゆったり収める
+      const sc = 60;
+      const C = { x: 86, y: 192 };
+      const B = { x: C.x + 2 * sc, y: C.y }; // (206, 192)
+      const A = { x: C.x + 3 * sc * 0.5, y: C.y - 3 * sc * Math.sqrt(3) / 2 }; // (176, 36.1)
+      const H = { x: A.x, y: C.y };
+
+      const calcSteps = [
+        { s: 1, title: '① 左の直角 △ACH で横 CH と高さ AH を求める', expr: `${E(M.v('CH'), M.op('='), M.n(3), M.fn('cos', M.n('60°')), M.op('='), M.frac(M.n(3), M.n(2)))}　／　${E(M.v('AH'), M.op('='), M.n(3), M.fn('sin', M.n('60°')), M.op('='), M.frac(M.n(3) + M.sqrt(M.n(3)), M.n(2)))}` },
+        { s: 2, title: '② 右の直角 △ABH の底辺 BH を引き算で求める', expr: `${E(M.v('BH'), M.op('='), M.n(2), M.op('−'), M.frac(M.n(3), M.n(2)), M.op('='), F_HALF)}` },
+        { s: 3, title: '③ 右の直角 △ABH で三平方の定理！', expr: `${E(M.sup(M.v('AB'), M.n(2)), M.op('='), M.sup(M.paren(F_HALF), M.n(2)), M.op('+'), M.sup(M.paren(M.frac(M.n(3) + M.sqrt(M.n(3)), M.n(2))), M.n(2)), M.op('='), M.frac(M.n(1), M.n(4)), M.op('+'), M.frac(M.n(27), M.n(4)), M.op('='), M.frac(M.n(28), M.n(4)), M.op('='), M.n(7))}` },
+        { s: 4, title: '④ 辺の長さは正なので平方根を取る！', expr: `${E(M.v('AB'), M.op('='), M.sqrt(M.n(7)))}　（約 2.65 m → 予想した 1 m〜5 m の間にピタリ！）` }
+      ];
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左：垂線AHを下ろすインタラクティブ図 -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                  <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">📘 第1回 STEP 3｜宝探しを解く！</span>
+                  <h2 class="text-base font-extrabold text-slate-900 dark:text-white">垂線 AH で直角三角形2つに分けよう</h2>
+                </div>
+                <button type="button" data-action="l1s3-toggle-perp" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition ${l1s3ShowPerp ? 'bg-emerald-600 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'}">
+                  ${l1s3ShowPerp ? '✅ 垂線 AH を表示中' : '📐 垂線 AH を下ろす！'}
+                </button>
+              </div>
+
+              <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+                <svg viewBox="0 0 320 232" class="w-full h-auto select-none">
+                  ${l1s3ShowPerp ? `
+                    <polygon points="${C.x},${C.y} ${H.x},${H.y} ${A.x},${A.y}" fill="rgba(59,130,246,0.14)" />
+                    <polygon points="${H.x},${H.y} ${B.x},${B.y} ${A.x},${A.y}" fill="rgba(245,158,11,0.22)" />
+                    <line x1="${A.x}" y1="${A.y}" x2="${H.x}" y2="${H.y}" stroke="#0f766e" stroke-width="2.8" stroke-dasharray="6 4" class="animate-draw" />
+                    <polyline points="${H.x - 11},${H.y} ${H.x - 11},${H.y - 11} ${H.x},${H.y - 11}" fill="none" stroke="#0f766e" stroke-width="2" />
+                    <text x="${H.x}" y="${H.y + 18}" text-anchor="middle" font-size="12" font-weight="900" fill="#0f766e">H</text>
+                    ${svgMathBadge((C.x + H.x) / 2, C.y + 20, 62, 26, E(M.frac(M.n(3), M.n(2))), '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                    ${svgMathBadge((H.x + B.x) / 2 + 18, C.y + 20, 56, 26, E(F_HALF), '#fffbeb', '#d97706', '#b45309', 11)}
+                    ${svgMathBadge(H.x - 32, (A.y + H.y) / 2, 66, 28, E(M.frac(M.n(3) + M.sqrt(M.n(3)), M.n(2))), '#f0fdfa', '#0f766e', '#0f766e', 10.5)}
+                  ` : `
+                    <polygon points="${C.x},${C.y} ${B.x},${B.y} ${A.x},${A.y}" fill="rgba(59,130,246,0.08)" />
+                    ${svgMathBadge((C.x + B.x) / 2, C.y + 20, 62, 24, 'CB = 2', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                  `}
+
+                  <!-- 辺 -->
+                  <line x1="${C.x}" y1="${C.y}" x2="${B.x}" y2="${B.y}" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+                  <line x1="${C.x}" y1="${C.y}" x2="${A.x}" y2="${A.y}" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+                  <line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#ea580c" stroke-width="4" stroke-linecap="round" />
+
+                  <!-- 60°アーク -->
+                  <path d="M ${C.x},${C.y} L ${C.x + 26},${C.y} A 26,26 0 0,0 ${(C.x + 13).toFixed(1)},${(C.y - 22.5).toFixed(1)} Z" fill="rgba(220,38,38,0.2)" stroke="#dc2626" stroke-width="2" />
+                  <text x="${C.x + 36}" y="${C.y - 10}" font-size="12" font-weight="900" fill="#dc2626">60°</text>
+
+                  <!-- 頂点 -->
+                  <text x="${A.x}" y="${A.y - 10}" text-anchor="middle" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+                  <text x="${C.x - 14}" y="${C.y + 5}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">C</text>
+                  <text x="${B.x + 12}" y="${B.y + 5}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                  ${svgMathBadge((C.x + A.x) / 2 - 28, (C.y + A.y) / 2 - 4, 58, 24, 'CA = 3', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                  ${svgMathBadge((A.x + B.x) / 2 + 44, (A.y + B.y) / 2, 74, 26, l1s3Line >= 4 ? E(M.v('c'), M.op('='), M.sqrt(M.n(7))) : 'AB = ?', '#fff7ed', '#ea580c', '#c2410c', 12)}
+                </svg>
+              </div>
+            </div>
+
+            <!-- 右：1行ずつ展開＋余弦定理への一般化 -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">✍️ ワークシート 3｜垂線から三平方の定理で計算</span>
+                <button type="button" data-action="l1s3-next-line" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow">
+                  ${l1s3Line >= 4 ? '🔄 最初から' : '次の1行へ &darr;'}
+                </button>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                ${calcSteps.map(st => st.s <= l1s3Line ? `
+                  <div class="p-3 rounded-xl border ${st.s === 4 ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950'}">
+                    <div class="font-extrabold text-blue-700 dark:text-blue-300">${st.title}</div>
+                    <div class="mt-1 font-bold text-sm text-slate-900 dark:text-white">${st.expr}</div>
+                  </div>
+                ` : `
+                  <div data-l1s3-set="${st.s}" class="cursor-pointer p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-slate-400 font-bold hover:border-blue-400">
+                    🔒 ${st.title}（タップで確認）
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- 一般化トグル -->
+              <button type="button" data-action="l1s3-toggle-gen" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow transition">
+                ${l1s3ShowGen ? '✨ 文字 (a, b, C) への一般化を表示中' : '✨ 2→a, 3→b, 60°→C にして「余弦定理」を導出する！'}
+              </button>
+
+              ${l1s3ShowGen ? `
+                <div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border-2 border-indigo-400 text-xs space-y-2 font-bold leading-relaxed animate-pop">
+                  <div>${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.sup(M.paren(M.v('a'), M.op('−'), M.v('b'), M.fn('cos', M.v('C'))), M.n(2)), M.op('+'), M.sup(M.paren(M.v('b'), M.fn('sin', M.v('C'))), M.n(2)))}</div>
+                  <div>${E(M.op('='), M.sup(M.v('a'), M.n(2)), M.op('−'), M.n(2), M.v('a'), M.v('b'), M.fn('cos', M.v('C')), M.op('+'), M.sup(M.v('b'), M.n(2)), M.paren(M.sup(M.fn('cos', M.v('C')), M.n(2)), M.op('+'), M.sup(M.fn('sin', M.v('C')), M.n(2))))}</div>
+                  <div class="text-base text-center py-1.5 bg-white dark:bg-slate-900 rounded-lg border border-indigo-300 text-indigo-800 dark:text-indigo-200">
+                    【余弦定理】　${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.sup(M.v('a'), M.n(2)), M.op('+'), M.sup(M.v('b'), M.n(2)), M.op('−'), M.n(2), M.v('a'), M.v('b'), M.fn('cos', M.v('C')))}
+                  </div>
+                  <div class="text-slate-700 dark:text-slate-200">※三平方の定理より ${E(M.sup(M.fn('cos', M.v('C')), M.n(2)), M.op('+'), M.sup(M.fn('sin', M.v('C')), M.n(2)), M.op('='), M.n(1))}。90°なら ${E(M.fn('cos', M.n('90°')), M.op('='), M.n(0))} で三平方の定理そのものに戻ります！</div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- 下段：小チャレンジ（120°の鈍角バージョン） -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+            <div class="font-extrabold text-rose-600 dark:text-rose-400 text-sm">🔥 小チャレンジ（ワークシート3 実践）：同じ 2 m と 3 m で、間の角が 120° だったら？</div>
+            <p class="font-bold text-slate-700 dark:text-slate-200">
+              ${E(M.v('CA'), M.op('='), M.n(3))}、${E(M.v('CB'), M.op('='), M.n(2))}、${E(M.ang('ACB'), M.op('='), M.n('120°'))}（${E(M.fn('cos', M.n('120°')), M.op('='), M.op('−'), F_HALF)}）のとき、辺 ${E(M.v('AB'))} の長さは？
+            </p>
+            <div class="grid grid-cols-3 gap-2 font-extrabold">
+              ${[
+                { k: 'ok', l: E(M.sqrt(M.n(19))) },
+                { k: 'sub', l: E(M.sqrt(M.n(7))) },
+                { k: 'sq', l: E(M.n(19)) }
+              ].map(o => `
+                <button type="button" data-l1s3-chal="${o.k}" class="py-2.5 rounded-xl border-2 transition ${l1s3Chal120 === o.k ? (o.k === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${o.l}</button>
+              `).join('')}
+            </div>
+            ${l1s3Chal120 ? `
+              <div class="p-3 rounded-xl font-bold leading-relaxed ${l1s3Chal120 === 'ok' ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-400 text-rose-900 dark:text-rose-200'}">
+                ${l1s3Chal120 === 'ok'
+                  ? `⭕ <strong>大正解！</strong> ${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.n(4), M.op('+'), M.n(9), M.op('−'), M.n(12), M.op('×'), M.paren(M.op('−'), F_HALF), M.op('='), M.n(13), M.op('+'), M.n(6), M.op('='), M.n(19))} ⇒ ${E(M.v('c'), M.op('='), M.sqrt(M.n(19)))}（約 4.36 m：60° の約 2.65 m よりぐっと長くなった！）。`
+                  : l1s3Chal120 === 'sub'
+                    ? `❌ 符号ミス！120° は鈍角なので「マイナスを引く＝足し算（13 ＋ 6 ＝ 19）」になります！`
+                    : `❌ 19 は ${E(M.sup(M.v('c'), M.n(2)))}（2乗）の値！長さなので平方根をとって ${E(M.sqrt(M.n(19)))} です！`}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       📘 第1回 STEP 4｜正弦定理：同じ高さを2通りで表す
+       ========================================================================= */
+    function renderL1S4() {
+      const A = { x: 48, y: 175 }, B = { x: 356, y: 175 }, C = { x: 164, y: 36 }, H = { x: 164, y: 175 };
+      const showL = l1s4View === 'left' || l1s4View === 'both';
+      const showR = l1s4View === 'right' || l1s4View === 'both';
+
+      const deriveSteps = [
+        { s: 1, title: '① 左と右の直角三角形で「同じ高さ h」を2通りで表す', body: `左から：${E(M.v('h'), M.op('='), M.v('b'), M.fn('sin', M.v('A')))}　／　右から：${E(M.v('h'), M.op('='), M.v('a'), M.fn('sin', M.v('B')))}　⇒　<strong>${E(M.v('b'), M.fn('sin', M.v('A')), M.op('='), M.v('a'), M.fn('sin', M.v('B')))}</strong>` },
+        { s: 2, title: '② 両辺を ab で割って、AのペアとBのペアに分ける！', body: `${E(M.frac(M.fn('sin', M.v('A')), M.v('a')), M.op('='), M.frac(M.fn('sin', M.v('B')), M.v('b')))}　（同じ文字の角と辺が上下にそろった！）` },
+        { s: 3, title: '③ 逆数をとり、辺 c・角 C でも同様にすると「正弦定理」が完成！', body: `<strong class="text-base text-indigo-700 dark:text-indigo-300">${E(M.frac(M.v('a'), M.fn('sin', M.v('A'))), M.op('='), M.frac(M.v('b'), M.fn('sin', M.v('B'))), M.op('='), M.frac(M.v('c'), M.fn('sin', M.v('C'))))}</strong>` }
+      ];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：高さ h の2通り表示切替SVG -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">📘 第1回 STEP 4｜正弦定理の発見</span>
+                <h2 class="text-base font-extrabold text-slate-900 dark:text-white">同じ「高さ h」を左右から見比べよう</h2>
+              </div>
+              <div class="flex gap-1 text-xs font-extrabold">
+                <button type="button" data-l1s4-view="left" class="px-2.5 py-1 rounded-lg border ${l1s4View === 'left' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">左から</button>
+                <button type="button" data-l1s4-view="right" class="px-2.5 py-1 rounded-lg border ${l1s4View === 'right' ? 'bg-teal-600 border-teal-600 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">右から</button>
+                <button type="button" data-l1s4-view="both" class="px-2.5 py-1 rounded-lg border ${l1s4View === 'both' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">両方比べる</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 400 212" class="w-full h-auto select-none">
+                ${showL ? `<polygon points="${A.x},${A.y} ${H.x},${H.y} ${C.x},${C.y}" fill="rgba(37,99,235,0.16)" />` : ''}
+                ${showR ? `<polygon points="${H.x},${H.y} ${B.x},${B.y} ${C.x},${C.y}" fill="rgba(15,118,110,0.16)" />` : ''}
+
+                <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="none" stroke="#334155" class="dark:stroke-slate-300" stroke-width="2.6" stroke-linejoin="round" />
+                <line x1="${C.x}" y1="${C.y}" x2="${H.x}" y2="${H.y}" stroke="#dc2626" stroke-width="3.2" stroke-dasharray="6 4" />
+                <polyline points="${H.x},${H.y - 12} ${H.x + 12},${H.y - 12} ${H.x + 12},${H.y}" fill="none" stroke="#dc2626" stroke-width="2" />
+
+                <!-- 辺強調 -->
+                ${showL ? `<line x1="${A.x}" y1="${A.y}" x2="${C.x}" y2="${C.y}" stroke="#2563eb" stroke-width="4" />` : ''}
+                ${showR ? `<line x1="${B.x}" y1="${B.y}" x2="${C.x}" y2="${C.y}" stroke="#0f766e" stroke-width="4" />` : ''}
+
+                <!-- 頂点 -->
+                <text x="${A.x - 14}" y="${A.y + 5}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+                <text x="${B.x + 12}" y="${B.y + 5}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${C.x}" y="${C.y - 10}" text-anchor="middle" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">C</text>
+                <text x="${H.x}" y="${H.y + 18}" text-anchor="middle" font-size="12" font-weight="900" fill="#dc2626">H</text>
+
+                ${svgMathBadge((A.x + C.x) / 2 - 20, (A.y + C.y) / 2, 36, 24, E(M.v('b')), '#eff6ff', '#2563eb', '#1d4ed8', 13)}
+                ${svgMathBadge((B.x + C.x) / 2 + 20, (B.y + C.y) / 2, 36, 24, E(M.v('a')), '#f0fdfa', '#0f766e', '#0f766e', 13)}
+                ${svgMathBadge(H.x + 18, (C.y + H.y) / 2, 34, 24, E(M.v('h')), '#fef2f2', '#dc2626', '#dc2626', 13)}
+
+                ${showL ? svgMathBadge(84, 24, 112, 26, E(M.v('h'), M.op('='), M.v('b'), M.fn('sin', M.v('A'))), '#eff6ff', '#2563eb', '#1d4ed8', 12) : ''}
+                ${showR ? svgMathBadge(316, 24, 112, 26, E(M.v('h'), M.op('='), M.v('a'), M.fn('sin', M.v('B'))), '#f0fdfa', '#0f766e', '#0f766e', 12) : ''}
+              </svg>
+            </div>
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
+              💡 鈍角三角形のときは垂線の足 H が辺の外に出ますが、補角でも ${E(M.t('sin'))} の値は同じなので、まったく同じ式が成り立ちます！
+            </p>
+          </div>
+
+          <!-- 右：導出3ステップ -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">✍️ ワークシート 4｜式の変形ステップ</span>
+              <button type="button" data-action="l1s4-next" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow">
+                ${l1s4Step >= 3 ? '🔄 最初から' : '次へ &darr;'}
+              </button>
+            </div>
+            <div class="space-y-2.5 text-xs">
+              ${deriveSteps.map(st => st.s <= l1s4Step ? `
+                <div class="p-3.5 rounded-xl border ${st.s === 3 ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950'} space-y-1">
+                  <div class="font-extrabold text-indigo-700 dark:text-indigo-300">${st.title}</div>
+                  <div class="font-bold text-slate-800 dark:text-slate-100">${st.body}</div>
+                </div>
+              ` : `
+                <div data-l1s4-set="${st.s}" class="cursor-pointer p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-slate-400 font-bold hover:border-indigo-400">
+                  🔒 ${st.title}（タップで表示）
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-950 dark:text-amber-200">
+              ⚡ <strong>いつ正弦定理を使う？</strong><br>
+              「向かい合う辺と角のペア（例：${E(M.v('c'))} と ${E(M.v('C'))}）」が1組そろった瞬間に、別の辺から角度を探し出す最強の武器になります！
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       📘 第1回 STEP 5｜総合チャレンジ（ワークシート5・指導案総合例題・個人チャレンジ）
+       ========================================================================= */
+    function renderL1S5() {
+      const probs = {
+        ws: {
+          tag: 'ワークシート 5｜総合チャレンジ',
+          cond: `${E(M.v('a'), M.op('='), M.n(2))}、${E(M.v('b'), M.op('='), M.n(2), M.sqrt(M.n(3)))}、${E(M.v('C'), M.op('='), M.n('30°'))}`,
+          step1: `${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.sup(M.n(2), M.n(2)), M.op('+'), M.sup(M.paren(M.n(2), M.sqrt(M.n(3))), M.n(2)), M.op('−'), M.n(2), M.op('×'), M.n(2), M.op('×'), M.n(2), M.sqrt(M.n(3)), M.op('×'), F_RT3_2, M.op('='), M.n(4), M.op('+'), M.n(12), M.op('−'), M.n(12), M.op('='), M.n(4))} ⇒ ${E(M.v('c'), M.op('>'), M.n(0))} より <strong>${E(M.v('c'), M.op('='), M.n(2))}</strong>`,
+          step2: `ペア (${E(M.v('c'), M.op('='), M.n(2))}, ${E(M.v('C'), M.op('='), M.n('30°'))}) で正弦定理！ ${E(M.fn('sin', M.v('A')), M.op('='), F_HALF)} ⇒ 候補は <strong>30° と 150°</strong>。`,
+          judgeQ: `候補は 30° と 150°！なぜ 150° は不適（除外）になる？`,
+          judgeAns: 'sum',
+          judgeOpts: [
+            { k: 'sum', l: 'C ＝ 30° と足すと 180° になり三角形が作れないから（しかも a < b より A < B）' },
+            { k: 'big', l: '三角形の角は必ず 90° 以下だから' }
+          ],
+          step3: `よって <strong>${E(M.v('A'), M.op('='), M.n('30°'))}</strong>、${E(M.v('B'), M.op('='), M.n('180°'), M.op('−'), M.n('30°'), M.op('−'), M.n('30°'), M.op('='))} <strong>120°</strong>！（辺も角も ${E(M.v('a'), M.op('='), M.v('c'), M.op('<'), M.v('b'))} で完全一致！）`
+        },
+        guide: {
+          tag: '指導案｜総合例題（辺の大小で角を吟味！）',
+          cond: `${E(M.v('a'), M.op('='), M.sqrt(M.n(6)))}、${E(M.v('b'), M.op('='), M.sqrt(M.n(3)), M.op('+'), M.n(1))}、${E(M.v('C'), M.op('='), M.n('45°'))}`,
+          step1: `${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.n(6), M.op('+'), M.paren(M.n(4), M.op('+'), M.n(2), M.sqrt(M.n(3))), M.op('−'), M.n(2), M.sqrt(M.n(6)), M.paren(M.sqrt(M.n(3)), M.op('+'), M.n(1)), F_RT2_2, M.op('='), M.n(6), M.op('+'), M.n(4), M.op('+'), M.n(2), M.sqrt(M.n(3)), M.op('−'), M.paren(M.n(6), M.op('+'), M.n(2), M.sqrt(M.n(3))), M.op('='), M.n(4))} ⇒ <strong>${E(M.v('c'), M.op('='), M.n(2))}</strong>`,
+          step2: `正弦定理より ${E(M.fn('sin', M.v('A')), M.op('='), M.frac(M.sqrt(M.n(6)) + M.op('×') + F_RT2_2, M.n(2)), M.op('='), F_RT3_2)} ⇒ 候補は <strong>60° と 120°</strong>。`,
+          judgeQ: `120° でも C = 45° と足して 165° (< 180°) になる！ではなぜ 120° が不適？`,
+          judgeAns: 'side',
+          judgeOpts: [
+            { k: 'side', l: 'A = 120° だと B = 15° になり、辺の大小 b (≒2.73) > a (≒2.45) に対して B < A と矛盾するから！' },
+            { k: 'sum', l: '120° ＋ 45° が 180° を超えてしまうから' }
+          ],
+          step3: `よって <strong>${E(M.v('A'), M.op('='), M.n('60°'))}</strong>、<strong>${E(M.v('B'), M.op('='), M.n('75°'))}</strong>！（辺の順 ${E(M.v('c'), M.op('<'), M.v('a'), M.op('<'), M.v('b'))} と角の順 ${E(M.n('45°'), M.op('<'), M.n('60°'), M.op('<'), M.n('75°'))} が一致！）`
+        },
+        chal: {
+          tag: '指導案｜個人チャレンジ',
+          cond: `${E(M.v('a'), M.op('='), M.n(1))}、${E(M.v('b'), M.op('='), M.sqrt(M.n(3)))}、${E(M.v('C'), M.op('='), M.n('30°'))}`,
+          step1: `${E(M.sup(M.v('c'), M.n(2)), M.op('='), M.n(1), M.op('+'), M.n(3), M.op('−'), M.n(2), M.sqrt(M.n(3)), F_RT3_2, M.op('='), M.n(4), M.op('−'), M.n(3), M.op('='), M.n(1))} ⇒ <strong>${E(M.v('c'), M.op('='), M.n(1))}</strong>`,
+          step2: `${E(M.v('a'), M.op('='), M.v('c'), M.op('='), M.n(1))} の二等辺三角形！（正弦定理でも ${E(M.fn('sin', M.v('A')), M.op('='), F_HALF)} ⇒ 30° か 150°）`,
+          judgeQ: `150° が除外される理由は？`,
+          judgeAns: 'sum',
+          judgeOpts: [
+            { k: 'sum', l: 'C = 30° と足すと 180° になり三角形を作れないから（二等辺三角形の底角で A = 30° ！）' },
+            { k: 'big', l: '鈍角は使えないから' }
+          ],
+          step3: `よって <strong>${E(M.v('A'), M.op('='), M.n('30°'))}</strong>、<strong>${E(M.v('B'), M.op('='), M.n('120°'))}</strong>！（30°-30°-120° の二等辺三角形！）`
+        }
+      };
+      const p = probs[l1s5Prob];
+
+      return `
+        <div class="space-y-4 animate-pop">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">📘 第1回 STEP 5｜余弦定理 × 正弦定理 × 角の吟味</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">3つの総合問題を切り替えて、解の吟味まで完全マスターしよう！</h2>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+              <button type="button" data-l1s5-prob="ws" class="px-3 py-1.5 rounded-xl border transition ${l1s5Prob === 'ws' ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">ワークシート5 (2, 2√3, 30°)</button>
+              <button type="button" data-l1s5-prob="guide" class="px-3 py-1.5 rounded-xl border transition ${l1s5Prob === 'guide' ? 'bg-indigo-600 border-indigo-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">指導案総合 (√6, √3+1, 45°)</button>
+              <button type="button" data-l1s5-prob="chal" class="px-3 py-1.5 rounded-xl border transition ${l1s5Prob === 'chal' ? 'bg-emerald-600 border-emerald-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">個人チャレンジ (1, √3, 30°)</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-xs font-extrabold">${p.tag}</span>
+                <div class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1.5">
+                  △${E(M.v('ABC'))} で ${p.cond} のとき、残りの ${E(M.v('c'), M.op(','), M.v('A'), M.op(','), M.v('B'))} を求めよ。
+                </div>
+              </div>
+              <button type="button" data-action="l1s5-next" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow">
+                ${l1s5Phase >= 3 ? '🔄 最初から' : '次のステップを表示 &darr;'}
+              </button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm">
+              <!-- ① 余弦定理 -->
+              <div class="p-4 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/30 space-y-1">
+                <div class="font-extrabold text-blue-700 dark:text-blue-300 text-xs">① まず「2辺と間の角」から余弦定理で辺 c を求める！</div>
+                <div class="font-bold leading-relaxed">${p.step1}</div>
+              </div>
+
+              <!-- ② 正弦定理＋角の吟味クイズ -->
+              ${l1s5Phase >= 2 ? `
+                <div class="p-4 rounded-xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/30 space-y-2.5 animate-pop">
+                  <div class="font-extrabold text-amber-800 dark:text-amber-300 text-xs">② ペアがそろったので正弦定理！そして最大の山場「角の吟味」</div>
+                  <div class="font-bold">${p.step2}</div>
+                  <div class="font-extrabold text-slate-900 dark:text-white text-xs pt-1">❓ ${p.judgeQ}</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold">
+                    ${p.judgeOpts.map(o => `
+                      <button type="button" data-l1s5-jq="${o.k}" class="p-2.5 rounded-xl border-2 text-left transition ${l1s5JudgeQuiz === o.k ? (o.k === p.judgeAns ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-200') : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">${o.l}</button>
+                    `).join('')}
+                  </div>
+                  ${l1s5JudgeQuiz ? `<div class="text-xs font-extrabold ${l1s5JudgeQuiz === p.judgeAns ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${l1s5JudgeQuiz === p.judgeAns ? '⭕ 大正解！この「吟味」ができるようになれば三角比は上級者です！' : '❌ もう一度条件と辺の大小・内角の和をよく確認してみよう！'}</div>` : ''}
+                </div>
+              ` : `
+                <div data-l1s5-set="2" class="cursor-pointer p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-400 font-bold hover:border-blue-400">
+                  🔒 ② 正弦定理と角の吟味（タップで開く）
+                </div>
+              `}
+
+              <!-- ③ 内角の和と検算 -->
+              ${l1s5Phase >= 3 ? `
+                <div class="p-4 rounded-xl border-2 border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40 space-y-1 animate-pop">
+                  <div class="font-extrabold text-emerald-700 dark:text-emerald-300 text-xs">③ 内角の和から残りの角を求め、辺と角の大小で検算！</div>
+                  <div class="font-bold text-slate-900 dark:text-white">${p.step3}</div>
+                </div>
+              ` : `
+                <div data-l1s5-set="3" class="cursor-pointer p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-400 font-bold hover:border-emerald-400">
+                  🔒 ③ 内角の和と検算（タップで開く）
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       📘 第1回 STEP 6｜振り返り＆道具の選び方チェック
+       ========================================================================= */
+    function renderL1S6() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="font-extrabold text-blue-600 dark:text-blue-400">📘 第1回 STEP 6｜振り返りチェック（3問）</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">公式を「なぜ選ぶのか」言葉で整理しよう！</h2>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="font-extrabold">Q1. 「2辺の長さとその間の角」が分かっているときに選ぶ道具は？</div>
+                <div class="grid grid-cols-2 gap-2 font-extrabold">
+                  <button type="button" data-l1s6-q="1:cos" class="py-2 rounded-xl border-2 ${l1s6Q1 === 'cos' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">余弦定理</button>
+                  <button type="button" data-l1s6-q="1:sin" class="py-2 rounded-xl border-2 ${l1s6Q1 === 'sin' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">正弦定理</button>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="font-extrabold">Q2. 「向かい合う辺と角のペア」が1組そろったときに別の角を探す道具は？</div>
+                <div class="grid grid-cols-2 gap-2 font-extrabold">
+                  <button type="button" data-l1s6-q="2:cos" class="py-2 rounded-xl border-2 ${l1s6Q2 === 'cos' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">余弦定理</button>
+                  <button type="button" data-l1s6-q="2:sin" class="py-2 rounded-xl border-2 ${l1s6Q2 === 'sin' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">正弦定理</button>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="font-extrabold">Q3. ${E(M.t('sin'))} の値から角度を決めるとき、必ず確認することは？</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-extrabold">
+                  <button type="button" data-l1s6-q="3:ok" class="py-2 px-2 rounded-xl border-2 ${l1s6Q3 === 'ok' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">鋭角と鈍角の2候補を出し、180°や辺の大小と照合する</button>
+                  <button type="button" data-l1s6-q="3:ng" class="py-2 px-2 rounded-xl border-2 ${l1s6Q3 === 'ng' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">いつも小さい方の鋭角だけを選べばよい</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="font-extrabold text-indigo-700 dark:text-indigo-300 text-sm">✅ 第1回 自己評価チェック</div>
+            <div class="space-y-2 font-bold">
+              ${[
+                { k: 'draw', l: '図に既知の辺と角を書き込めた' },
+                { k: 'choose', l: '余弦定理と正弦定理を理由付きで選べた' },
+                { k: 'judge', l: 'sin から角を求めるとき2候補を吟味できた' }
+              ].map(ck => `
+                <button type="button" data-l1s6-chk="${ck.k}" class="w-full p-3 rounded-xl border-2 text-left flex items-center gap-2 transition ${l1s6Checks[ck.k] ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700'}">
+                  <span>${l1s6Checks[ck.k] ? '☑️' : '⬜'}</span>
+                  <span>${ck.l}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-300 dark:border-teal-700 space-y-2">
+              <div class="font-extrabold text-teal-800 dark:text-teal-200">🔮 次は「第2回：円の中の四角形」へ！</div>
+              <p class="font-bold text-slate-700 dark:text-slate-200 leading-relaxed">第1回で手に入れた「余弦定理」を使って、四角形の謎を解き明かします！新しい公式は増やさずに解ける驚きを体験しよう。</p>
+              <button type="button" data-lesson="2" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow transition">
+                🟢 第2回：円の中の四角形をスタート！ &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       🟢 第2回 STEP 1｜円の中の角の秘密（動く円周角実験！）
+       ========================================================================= */
+    function renderL2S1() {
+      // 固定の点 B(-30°) と D(150°) → これで上側弧(-170〜-40)に A、下側弧(0〜140)に C を自由に動かせる！
+      // 円周角の定理：弦BDに対する2つの弧の中心角は固定ではなく、BとDの角度差で決まる！
+      // さらに面白くするため、点Bの位置も連動させず「弧BCDの中心角」を変えられるスライダーと、点A・Cを同じ弧上で動かすスライダーの2つを用意！
+      const cx = 185, cy = 132, R = 90;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+
+      // l2s1AngleA: 弦BDの上側弧上の位置 (-160 〜 -50)
+      // l2s1AngleC: 弧BCDの中心角の広さとして使う（BとDの位置を動かすと∠Aと∠Cが両方変わるのに和が常に180°！）
+      // B = -25°, D = B + arcBCD（arcBCD は 100°〜260° で動かせるようにすると超直感的！）
+      const arcBCD = Math.max(100, Math.min(260, l2s1AngleC * 2)); // 100°〜260° (デフォルト130°→260°ではなくスライダー値を直接中心角にする)
+      // 状態変数を素直に解釈：l2s1AngleC を「青の弧BCDの中心角(80°〜280°)」に、l2s1AngleA を「Aのスライド位置(0〜100%)」にする
+      const blueCentral = Math.max(80, Math.min(280, l2s1AngleC)); // 初期値65のときは240°に補正
+      const realBlue = blueCentral < 80 ? 240 : blueCentral;
+      const realRed = 360 - realBlue;
+      const degA = realBlue / 2;
+      const degC = realRed / 2;
+
+      // B を右側 (-30°)、D を時計回り(SVG下回り)に realBlue° 進めた位置へ配置
+      const bDeg = -30;
+      const dDeg = bDeg + realBlue; // 例：-30 + 240 = 210°
+      // A は赤の弧(dDeg 〜 bDeg+360)上をスライド（l2s1AngleA の -165〜-55 を 0.2〜0.8 にマップ）
+      const tA = Math.max(0.2, Math.min(0.8, (l2s1AngleA + 170) / 120));
+      const aDeg = dDeg + realRed * tA;
+      // C は青の弧(bDeg 〜 dDeg)の中央付近に配置
+      const cDeg = bDeg + realBlue * 0.52;
+
+      const B = pt(bDeg), D = pt(dDeg), A = pt(aDeg), C = pt(cDeg);
+      const largeBlue = realBlue > 180 ? 1 : 0;
+      const largeRed = realRed > 180 ? 1 : 0;
+
+      const tableRows = [
+        { k: 'r1', b: '240°', r: '120°', a: '120°', c: '60°', sum: '180°' },
+        { k: 'r2', b: '180°', r: '180°', a: '90°', c: '90°', sum: '180°' },
+        { k: 'r3', b: '100°', r: '260°', a: '50°', c: '130°', sum: '180°' }
+      ];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：動く円周角実験SVG -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">🟢 第2回 STEP 1｜円周角リアルタイム実験</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">形を変えても「変わらない秘密」を発見しよう！</h2>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 370 264" class="w-full h-auto max-h-[268px] select-none">
+                <!-- 青の弧 BCD（角Aに対応） -->
+                <path d="M ${B.x.toFixed(1)},${B.y.toFixed(1)} A ${R},${R} 0 ${largeBlue},1 ${D.x.toFixed(1)},${D.y.toFixed(1)}" fill="none" stroke="#2563eb" stroke-width="6" />
+                <!-- 赤の弧 DAB（角Cに対応） -->
+                <path d="M ${D.x.toFixed(1)},${D.y.toFixed(1)} A ${R},${R} 0 ${largeRed},1 ${B.x.toFixed(1)},${B.y.toFixed(1)}" fill="none" stroke="#dc2626" stroke-width="6" />
+
+                <!-- 中心Oと中心角の破線 -->
+                <line x1="${cx}" y1="${cy}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+                <line x1="${cx}" y1="${cy}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+                <circle cx="${cx}" cy="${cy}" r="4" fill="#475569" />
+
+                <!-- 四角形 ABCD -->
+                <polygon points="${A.x.toFixed(1)},${A.y.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)} ${C.x.toFixed(1)},${C.y.toFixed(1)} ${D.x.toFixed(1)},${D.y.toFixed(1)}" fill="rgba(15,118,110,0.08)" stroke="#0f172a" class="dark:stroke-slate-200" stroke-width="2.5" stroke-linejoin="round" />
+
+                <!-- 頂点 -->
+                <circle cx="${A.x.toFixed(1)}" cy="${A.y.toFixed(1)}" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="2" />
+                <circle cx="${C.x.toFixed(1)}" cy="${C.y.toFixed(1)}" r="5.5" fill="#dc2626" stroke="#fff" stroke-width="2" />
+                <circle cx="${B.x.toFixed(1)}" cy="${B.y.toFixed(1)}" r="4.5" fill="#334155" />
+                <circle cx="${D.x.toFixed(1)}" cy="${D.y.toFixed(1)}" r="4.5" fill="#334155" />
+
+                <!-- 頂点名（外向き） -->
+                <text x="${(cx + (R + 18) * Math.cos(toRad(aDeg))).toFixed(1)}" y="${(cy + (R + 18) * Math.sin(toRad(aDeg)) + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="#2563eb">A</text>
+                <text x="${(cx + (R + 18) * Math.cos(toRad(cDeg))).toFixed(1)}" y="${(cy + (R + 18) * Math.sin(toRad(cDeg)) + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="#dc2626">C</text>
+                <text x="${(cx + (R + 16) * Math.cos(toRad(bDeg))).toFixed(1)}" y="${(cy + (R + 16) * Math.sin(toRad(bDeg)) + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" class="fill-slate-700 dark:fill-slate-200">B</text>
+                <text x="${(cx + (R + 16) * Math.cos(toRad(dDeg))).toFixed(1)}" y="${(cy + (R + 16) * Math.sin(toRad(dDeg)) + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" class="fill-slate-700 dark:fill-slate-200">D</text>
+
+                <!-- 角度表示バッジ（上左右にすっきり固定して重なりゼロ！） -->
+                ${svgMathBadge(74, 22, 134, 26, `青弧 ${realBlue}° → ∠A = ${degA}°`, '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                ${svgMathBadge(296, 22, 134, 26, `赤弧 ${realRed}° → ∠C = ${degC}°`, '#fef2f2', '#dc2626', '#dc2626', 11)}
+                ${svgMathBadge(185, 246, 232, 26, `∠A ＋ ∠C ＝ ${degA}° ＋ ${degC}° ＝ 180°！`, '#ecfdf5', '#10b981', '#047857', 11.5)}
+              </svg>
+            </div>
+
+            <!-- 2つの実験スライダー -->
+            <div class="bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 rounded-xl p-3.5 space-y-2.5 text-xs">
+              <div>
+                <div class="flex justify-between font-extrabold mb-1">
+                  <span class="text-blue-700 dark:text-blue-300">① 弧の広さ（青の弧 BCD の中心角）を変える：${realBlue}°</span>
+                  <div class="flex gap-1">
+                    ${[240, 180, 100].map(v => `<button type="button" data-l2s1-arc="${v}" class="px-2 py-0.5 rounded border ${realBlue === v ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'}">${v}°</button>`).join('')}
+                  </div>
+                </div>
+                <input type="range" min="80" max="280" step="10" value="${realBlue}" data-input="l2s1-arc" class="w-full cursor-pointer">
+              </div>
+              <div>
+                <label class="font-extrabold text-teal-800 dark:text-teal-300 block mb-1">② 同じ弧の上で点 A を左右にスライド（∠A は変わらない！）</label>
+                <input type="range" min="-150" max="-70" value="${l2s1AngleA}" data-input="l2s1-posa" class="w-full cursor-pointer">
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：ワークシート1の表＆クイック確認 -->
+          <div class="lg:col-span-6 space-y-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                <span class="font-extrabold text-teal-600 dark:text-teal-400">✍️ ワークシート 1｜表を埋めて理由を確かめよう</span>
+                <button type="button" data-action="l2s1-rev-all" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-extrabold">すべて表示</button>
+              </div>
+              <table class="w-full text-center border-collapse border border-slate-200 dark:border-slate-700 font-bold">
+                <tr class="bg-slate-100 dark:bg-slate-800">
+                  <th class="border border-slate-200 dark:border-slate-700 p-2 text-blue-700 dark:text-blue-300">青の弧</th>
+                  <th class="border border-slate-200 dark:border-slate-700 p-2 text-rose-700 dark:text-rose-300">残りの弧</th>
+                  <th class="border border-slate-200 dark:border-slate-700 p-2">角 A (半分)</th>
+                  <th class="border border-slate-200 dark:border-slate-700 p-2">角 C (半分)</th>
+                  <th class="border border-slate-200 dark:border-slate-700 p-2 text-emerald-700 dark:text-emerald-300">合計</th>
+                </tr>
+                ${tableRows.map(row => {
+                  const open = l2s1TableRev[row.k];
+                  return `
+                    <tr data-l2s1-row="${row.k}" class="cursor-pointer hover:bg-teal-50/40 dark:hover:bg-teal-950/30">
+                      <td class="border border-slate-200 dark:border-slate-700 p-2">${row.b}</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-2">${row.k === 'r3' && !open ? '<span class="text-slate-400">?</span>' : row.r}</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-2">${row.k === 'r2' && !open ? '<span class="text-slate-400">?</span>' : row.a}</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-2 text-rose-600 dark:text-rose-400">${open ? row.c : '<span class="text-slate-400">タップ</span>'}</td>
+                      <td class="border border-slate-200 dark:border-slate-700 p-2 text-emerald-700 dark:text-emerald-300">${open ? row.sum : '—'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </table>
+              <div class="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-300 dark:border-teal-700 font-bold leading-relaxed text-teal-950 dark:text-teal-200">
+                📌 <strong>理由のまとめ：</strong>青と赤の2つの弧を合わせると円1周分（360°）。円周角はそれぞれ半分なので：<br>
+                <div class="text-center text-sm py-1">${E(M.ang('BAD'), M.op('+'), M.ang('BCD'), M.op('='), M.frac(M.n('360°'), M.n(2)), M.op('='), M.n('180°'))}</div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2.5">
+              <div class="font-extrabold text-amber-600 dark:text-amber-400">⚡ クイック確認：円に内接する四角形で ∠BAD ＝ 150° なら ∠BCD は？</div>
+              <div class="grid grid-cols-3 gap-2 font-extrabold">
+                ${['30°', '60°', '150°'].map(v => `
+                  <button type="button" data-l2s1-q="${v}" class="py-2 rounded-xl border-2 ${l2s1Quick150 === v ? (v === '30°' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${v}</button>
+                `).join('')}
+              </div>
+              ${l2s1Quick150 ? `<div class="font-bold ${l2s1Quick150 === '30°' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${l2s1Quick150 === '30°' ? '⭕ 大正解！ 180° − 150° ＝ 30° です！（もし90°なら90°。ただし円に内接していないただの四角形では使えない点に注意！）' : '❌ 向かい合う角を足して 180° になるので、180° − 150° ＝ 30° です！'}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       🟢 第2回 STEP 2｜余弦定理と鈍角符号のウォームアップ
+       ========================================================================= */
+    function renderL2S2() {
+      const info = {
+        60:  { cosE: E(F_HALF), calc: `${E(M.n(9), M.op('+'), M.n(16), M.op('−'), M.n(12), M.op('='), M.n(13))}`, ans: E(M.sqrt(M.n(13))), sq: 13, note: '鋭角：90°のとき(25)より小さくなる（引く）' },
+        90:  { cosE: E(M.n(0)), calc: `${E(M.n(9), M.op('+'), M.n(16), M.op('−'), M.n(0), M.op('='), M.n(25))}`, ans: E(M.n(5)), sq: 25, note: '直角：補正 0（三平方の定理そのまま！）' },
+        120: { cosE: E(M.op('−'), F_HALF), calc: `${E(M.n(9), M.op('+'), M.n(16), M.op('+'), M.n(12), M.op('='), M.n(37))}`, ans: E(M.sqrt(M.n(37))), sq: 37, note: '鈍角：90°のとき(25)より大きくなる（足す！）' }
+      }[l2s2Deg];
+
+      const rad = (l2s2Deg * Math.PI) / 180;
+      const cx = 155, cy = 166, sc = 36;
+      const bx = cx + 4 * sc, by = cy;
+      const ax = cx + 3 * sc * Math.cos(rad), ay = cy - 3 * sc * Math.sin(rad);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">🟢 第2回 STEP 2｜余弦定理のウォームアップ</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">2辺 3 と 4 で角度を変えると、向かいの辺はどう変わる？</h2>
+              </div>
+              <div class="flex gap-1.5 text-xs font-extrabold">
+                ${[60, 90, 120].map(d => `
+                  <button type="button" data-l2s2-deg="${d}" class="px-3 py-1.5 rounded-lg border transition ${l2s2Deg === d ? 'bg-teal-600 border-teal-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${d}°</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 360 205" class="w-full h-auto max-h-[210px] select-none">
+                <polygon points="${cx},${cy} ${bx},${by} ${ax.toFixed(1)},${ay.toFixed(1)}" fill="rgba(15,118,110,0.10)" />
+                <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="#2563eb" stroke-width="4" stroke-linecap="round" />
+                <line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#2563eb" stroke-width="4" stroke-linecap="round" />
+                <line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx}" y2="${by}" stroke="#ea580c" stroke-width="4" stroke-dasharray="7 5" />
+
+                <path d="M ${cx},${cy} L ${cx + 26},${cy} A 26,26 0 0,0 ${(cx + 26 * Math.cos(rad)).toFixed(1)},${(cy - 26 * Math.sin(rad)).toFixed(1)} Z" fill="rgba(220,38,38,0.22)" stroke="#dc2626" stroke-width="2" />
+                ${svgMathBadge(cx + 38 * Math.cos(rad / 2), cy - 38 * Math.sin(rad / 2) - 4, 48, 22, `${l2s2Deg}°`, '#fef2f2', '#dc2626', '#dc2626', 11)}
+                ${svgMathBadge((cx + bx) / 2, cy + 20, 56, 22, 'CB = 4', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                ${svgMathBadge((cx + ax) / 2 - 28, (cy + ay) / 2, 56, 22, 'CA = 3', '#eff6ff', '#2563eb', '#1d4ed8', 11)}
+                ${svgMathBadge((ax + bx) / 2 + 24, (ay + by) / 2 - 16, 82, 26, `${E(M.v('AB'), M.op('='))} ${info.ans}`, '#fff7ed', '#ea580c', '#c2410c', 12)}
+
+                <text x="${cx - 12}" y="${cy + 16}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">C</text>
+                <text x="${bx + 12}" y="${by + 4}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${ax.toFixed(1)}" y="${(ay - 10).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+              </svg>
+            </div>
+
+            <div class="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-300 dark:border-teal-700 text-xs sm:text-sm font-bold space-y-1.5">
+              <div>${E(M.fn('cos', M.n(`${l2s2Deg}°`)), M.op('='))} ${info.cosE}　／　${info.note}</div>
+              <div>${E(M.sup(M.v('AB'), M.n(2)), M.op('='), M.sup(M.n(3), M.n(2)), M.op('+'), M.sup(M.n(4), M.n(2)), M.op('−'), M.n(2), M.op('×'), M.n(3), M.op('×'), M.n(4), M.fn('cos', M.n(`${l2s2Deg}°`)), M.op('='))} ${info.calc}　⇒　<strong>${E(M.v('AB'), M.op('='))} ${info.ans}</strong></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="font-extrabold text-teal-700 dark:text-teal-300 text-sm">✍️ ワークシート 2｜確認ミニ問題</div>
+            <p class="font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+              △${E(M.v('ABC'))} で ${E(M.v('CA'), M.op('='), M.n(3))}、${E(M.v('CB'), M.op('='), M.n(4))}、${E(M.ang('ACB'), M.op('='), M.n('120°'))} のとき、${E(M.sup(M.v('AB'), M.n(2)))}（2乗の値）はいくつ？
+            </p>
+            <div class="grid grid-cols-3 gap-2 font-extrabold">
+              ${['37', '13', '25'].map(v => `
+                <button type="button" data-l2s2-ans="${v}" class="py-2.5 rounded-xl border-2 ${l2s2Ans === v ? (v === '37' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300') : 'border-slate-200 dark:border-slate-700'}">${v}</button>
+              `).join('')}
+            </div>
+            ${l2s2Ans ? `
+              <div class="p-3 rounded-xl font-bold leading-relaxed ${l2s2Ans === '37' ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-400 text-rose-900 dark:text-rose-200'}">
+                ${l2s2Ans === '37'
+                  ? '⭕ <strong>大正解！</strong> 9 ＋ 16 ＋ 12 ＝ <strong>37</strong>！鈍角のときは足し算になる感覚がバッチリです！さあ、いよいよ円の中の四角形に挑もう！'
+                  : '❌ 120° は鈍角なので、三平方の定理の 25（9＋16）に 12 を<strong>足して</strong> 37 になります！（13 は 60° のときです）'}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       🟢 第2回 STEP 3｜作戦会議：色分け ＆ なぜ対角線は BD なのか？
+       ========================================================================= */
+    function renderL2S3() {
+      const cx = 180, cy = 132, R = 92;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+      const B = pt(-65), D = pt(125), A = pt(-160), C = pt(25);
+
+      const knownCol = l2s3ColorOn ? '#2563eb' : '#475569';
+      const targetCol = l2s3ColorOn ? '#15803d' : '#475569';
+      const angCol = l2s3ColorOn ? '#dc2626' : '#64748b';
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">🟢 第2回 STEP 3｜計算の前に作戦会議！</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">四角形の余弦定理は知らない。じゃあどうする？</h2>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 360 264" class="w-full h-auto max-h-[268px] select-none">
+                <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#94a3b8" stroke-width="2" />
+
+                ${l2s3DiagMode === 'bd' ? `
+                  <polygon points="${A.x.toFixed(1)},${A.y.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)} ${D.x.toFixed(1)},${D.y.toFixed(1)}" fill="rgba(37,99,235,0.14)" />
+                  <polygon points="${C.x.toFixed(1)},${C.y.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)} ${D.x.toFixed(1)},${D.y.toFixed(1)}" fill="rgba(21,128,61,0.12)" />
+                ` : ''}
+
+                <!-- 辺 -->
+                <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="${knownCol}" stroke-width="3.8" />
+                <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="${knownCol}" stroke-width="3.8" />
+                <line x1="${B.x.toFixed(1)}" y1="${B.y.toFixed(1)}" x2="${C.x.toFixed(1)}" y2="${C.y.toFixed(1)}" stroke="${knownCol}" stroke-width="3.8" />
+                <line x1="${C.x.toFixed(1)}" y1="${C.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="${targetCol}" stroke-width="4" />
+
+                <!-- 対角線のテスト描画 -->
+                ${l2s3DiagMode === 'ac' ? `
+                  <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${C.x.toFixed(1)}" y2="${C.y.toFixed(1)}" stroke="#e11d48" stroke-width="3.5" stroke-dasharray="6 4" class="animate-draw" />
+                  ${svgMathBadge(180, 128, 166, 26, '❌ 120°が真っ二つに切れた！', '#fff1f2', '#e11d48', '#be123c', 11)}
+                ` : ''}
+                ${l2s3DiagMode === 'bd' ? `
+                  <line x1="${B.x.toFixed(1)}" y1="${B.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="#ca8a04" stroke-width="4" stroke-dasharray="8 5" class="animate-draw" />
+                  ${svgMathBadge((B.x + D.x) / 2, (B.y + D.y) / 2, 108, 26, '⭕ 情報の橋 BD', '#fef9c3', '#ca8a04', '#854d0e', 11.5)}
+                ` : ''}
+
+                <!-- 120°マーク -->
+                <circle cx="${A.x.toFixed(1)}" cy="${A.y.toFixed(1)}" r="5" fill="${angCol}" />
+                ${svgMathBadge(A.x + 30, A.y + 4, 48, 22, '120°', l2s3ColorOn ? '#fef2f2' : '#f1f5f9', angCol, angCol, 11)}
+
+                <!-- 頂点名と辺ラベル -->
+                <text x="${(A.x - 16).toFixed(1)}" y="${(A.y + 5).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+                <text x="${(B.x + 10).toFixed(1)}" y="${(B.y - 10).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${(C.x + 16).toFixed(1)}" y="${(C.y + 6).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">C</text>
+                <text x="${(D.x - 10).toFixed(1)}" y="${(D.y + 18).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">D</text>
+
+                ${svgMathBadge((A.x + B.x) / 2 - 22, (A.y + B.y) / 2 - 14, 54, 22, 'AB=2', '#eff6ff', knownCol, knownCol, 11)}
+                ${svgMathBadge((A.x + D.x) / 2 - 26, (A.y + D.y) / 2 + 12, 54, 22, 'AD=4', '#eff6ff', knownCol, knownCol, 11)}
+                ${svgMathBadge((B.x + C.x) / 2 + 26, (B.y + C.y) / 2 - 8, 54, 22, 'BC=4', '#eff6ff', knownCol, knownCol, 11)}
+                ${svgMathBadge((C.x + D.x) / 2 + 26, (C.y + D.y) / 2 + 20, 62, 22, 'CD=?', '#f0fdf4', targetCol, targetCol, 11)}
+              </svg>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 font-bold leading-relaxed">
+              <strong>【メイン問題】</strong>円に内接する四角形 ${E(M.v('ABCD'))} で、<strong>${E(M.v('AB'), M.op('='), M.n(2))}、${E(M.v('AD'), M.op('='), M.n(4))}、${E(M.v('BC'), M.op('='), M.n(4))}、${E(M.ang('BAD'), M.op('='), M.n('120°'))}</strong>。対角線 ${E(M.v('BD'))} と辺 ${E(M.v('CD'))} を求めよ。
+            </div>
+
+            <!-- 操作①：色分け -->
+            <div class="space-y-2 text-xs">
+              <div class="font-extrabold text-slate-800 dark:text-slate-100">① まずは情報を3色で塗り分けて整理しよう！</div>
+              <button type="button" data-action="l2s3-toggle-color" class="w-full py-2.5 rounded-xl font-extrabold border-2 transition ${l2s3ColorOn ? 'border-blue-500 bg-blue-500 text-white shadow' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}">
+                🎨 ${l2s3ColorOn ? '色分けON（青＝既知の辺・赤＝既知の角・緑＝求めたい辺）' : '図を3色（青・赤・緑）で塗り分けてみる！'}
+              </button>
+            </div>
+
+            <!-- 操作②：対角線 AC vs BD の比較 -->
+            <div class="space-y-2 text-xs">
+              <div class="font-extrabold text-slate-800 dark:text-slate-100">② 2本の対角線のうち、どちらを引けば「知っている三角形」が使える？</div>
+              <div class="grid grid-cols-2 gap-2 font-extrabold">
+                <button type="button" data-l2s3-diag="ac" class="py-3 px-2 rounded-xl border-2 transition ${l2s3DiagMode === 'ac' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'border-slate-200 dark:border-slate-700'}">対角線 AC を引いてみる</button>
+                <button type="button" data-l2s3-diag="bd" class="py-3 px-2 rounded-xl border-2 transition ${l2s3DiagMode === 'bd' ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 shadow' : 'border-slate-200 dark:border-slate-700'}">対角線 BD を引いてみる</button>
+              </div>
+              ${l2s3DiagMode === 'ac' ? `
+                <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 text-rose-900 dark:text-rose-200 font-bold leading-relaxed animate-pop">
+                  ❌ <strong>大ピンチ！</strong> 対角線 AC を引くと、せっかく分かっている <strong>120° が真っ二つに切られて角度が分からなくなってしまいます</strong>！
+                </div>
+              ` : ''}
+              ${l2s3DiagMode === 'bd' ? `
+                <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-400 text-emerald-900 dark:text-emerald-200 font-bold leading-relaxed animate-pop">
+                  ⭕ <strong>大成功！！</strong> 対角線 <strong>BD</strong> なら 120° を切らずにすみ、左の △ABD に「2辺(2, 4)と間の角(120°)」が丸ごとそろいます！しかも <strong>BD は右の △BCD にも共通する「情報の橋」</strong>になります！
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       🟢 第2回 STEP 4｜メイン問題：3ステップ謎解き＆検算
+       ========================================================================= */
+    function renderL2S4() {
+      const cx = 180, cy = 132, R = 92;
+      const toRad = d => (d * Math.PI) / 180;
+      const pt = d => ({ x: cx + R * Math.cos(toRad(d)), y: cy + R * Math.sin(toRad(d)) });
+      const B = pt(-65), D = pt(125), A = pt(-160), C = pt(25);
+
+      const leftOpacity = l2s4Step === 3 ? 0.22 : 1;
+      const rightOpacity = l2s4Step === 1 ? 0.22 : 1;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：ステップ連動フォーカス図（左だけ見る／円から角を受け取る／右だけ見る） -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-1 text-xs font-extrabold">
+              ${[
+                { s: 1, l: 'Step1 左△ABD' },
+                { s: 2, l: 'Step2 円から角' },
+                { s: 3, l: 'Step3 右△BCD' }
+              ].map(b => `
+                <button type="button" data-l2s4-step="${b.s}" class="flex-1 py-1.5 rounded-xl border transition ${l2s4Step === b.s ? 'bg-teal-600 border-teal-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${b.l}</button>
+              `).join('')}
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 360 264" class="w-full h-auto select-none">
+                <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${l2s4Step === 2 ? '#dc2626' : '#94a3b8'}" stroke-width="${l2s4Step === 2 ? 3 : 2}" />
+
+                <!-- 左三角形 △ABD -->
+                <g opacity="${leftOpacity}">
+                  <polygon points="${A.x.toFixed(1)},${A.y.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)} ${D.x.toFixed(1)},${D.y.toFixed(1)}" fill="rgba(37,99,235,0.16)" />
+                  <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#2563eb" stroke-width="3.8" />
+                  <line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="#2563eb" stroke-width="3.8" />
+                  ${svgMathBadge(A.x + 30, A.y + 4, 48, 22, '120°', '#fef2f2', '#dc2626', '#dc2626', 11)}
+                  ${svgMathBadge((A.x + B.x) / 2 - 20, (A.y + B.y) / 2 - 12, 34, 22, '2', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                  ${svgMathBadge((A.x + D.x) / 2 - 20, (A.y + D.y) / 2 + 10, 34, 22, '4', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                </g>
+
+                <!-- 右三角形 △BCD -->
+                <g opacity="${rightOpacity}">
+                  <polygon points="${C.x.toFixed(1)},${C.y.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)} ${D.x.toFixed(1)},${D.y.toFixed(1)}" fill="rgba(21,128,61,0.16)" />
+                  <line x1="${B.x.toFixed(1)}" y1="${B.y.toFixed(1)}" x2="${C.x.toFixed(1)}" y2="${C.y.toFixed(1)}" stroke="#2563eb" stroke-width="3.8" />
+                  <line x1="${C.x.toFixed(1)}" y1="${C.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="#15803d" stroke-width="4.2" />
+                  ${svgMathBadge((B.x + C.x) / 2 + 20, (B.y + C.y) / 2 - 8, 34, 22, '4', '#eff6ff', '#2563eb', '#1d4ed8', 11.5)}
+                  ${svgMathBadge((C.x + D.x) / 2 + 28, (C.y + D.y) / 2 + 18, 66, 22, l2s4ShowVerify ? 'CD = 6' : 'CD = x', '#f0fdf4', '#15803d', '#15803d', 11.5)}
+                  ${l2s4Step >= 2 ? svgMathBadge(C.x - 32, C.y - 6, 48, 24, '60°', '#fef2f2', '#dc2626', '#dc2626', 11.5) : ''}
+                </g>
+
+                <!-- 共通の橋 BD -->
+                <line x1="${B.x.toFixed(1)}" y1="${B.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y.toFixed(1)}" stroke="#ca8a04" stroke-width="4" stroke-dasharray="8 5" />
+                ${svgMathBadge((B.x + D.x) / 2, (B.y + D.y) / 2, 86, 26, E(M.v('BD'), M.op('='), M.n(2), M.sqrt(M.n(7))), '#fef9c3', '#ca8a04', '#854d0e', 11.5)}
+
+                <text x="${(A.x - 16).toFixed(1)}" y="${(A.y + 5).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">A</text>
+                <text x="${(B.x + 10).toFixed(1)}" y="${(B.y - 10).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${(C.x + 16).toFixed(1)}" y="${(C.y + 6).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">C</text>
+                <text x="${(D.x - 10).toFixed(1)}" y="${(D.y + 18).toFixed(1)}" font-size="14" font-weight="900" class="fill-slate-800 dark:fill-slate-100">D</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 右：ステップ別詳細解説＆つまずき防止クイズ -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+            ${l2s4Step === 1 ? `
+              <div class="space-y-3">
+                <div class="font-extrabold text-blue-700 dark:text-blue-300 text-base">Step 1｜左の三角形 △ABD だけを見て BD を求める</div>
+                <p class="text-xs font-bold text-slate-600 dark:text-slate-300">右半分を隠して左だけ見よう！2辺（2, 4）と間の角（120°）がそろっているので余弦定理！</p>
+                <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2 font-bold leading-relaxed">
+                  <div>${E(M.sup(M.v('BD'), M.n(2)), M.op('='), M.sup(M.n(2), M.n(2)), M.op('+'), M.sup(M.n(4), M.n(2)), M.op('−'), M.n(2), M.op('×'), M.n(2), M.op('×'), M.n(4), M.fn('cos', M.n('120°')))}</div>
+                  <div>${E(M.op('='), M.n(4), M.op('+'), M.n(16), M.op('−'), M.n(16), M.op('×'), M.paren(M.op('−'), F_HALF), M.op('='), M.n(4), M.op('+'), M.n(16), M.op('+'), M.n(8), M.op('='), M.n(28))}</div>
+                  <div>${E(M.v('BD'), M.op('>'), M.n(0))} より、<strong>${E(M.v('BD'), M.op('='), M.sqrt(M.n(28)), M.op('='), M.n(2), M.sqrt(M.n(7)))}</strong></div>
+                </div>
+                <p class="text-xs font-bold text-amber-800 dark:text-amber-300">💡 ${E(M.sup(M.v('BD'), M.n(2)), M.op('='), M.n(28))} のまま覚えておくと、Step 3 の代入が一瞬でラクになります！</p>
+                <button type="button" data-l2s4-step="2" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shadow">Step 2：円から角度を受け取るへ &rarr;</button>
+              </div>
+            ` : ''}
+
+            ${l2s4Step === 2 ? `
+              <div class="space-y-3">
+                <div class="font-extrabold text-rose-700 dark:text-rose-300 text-base">Step 2｜円の秘密で右の角 ∠BCD を受け取る！</div>
+                <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-2 font-bold">
+                  <div>円に内接する四角形の向かい合う角の和は 180° なので：</div>
+                  <div class="text-base text-rose-700 dark:text-rose-300">${E(M.ang('BCD'), M.op('='), M.n('180°'), M.op('−'), M.n('120°'), M.op('='), M.n('60°'))}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-2 text-xs">
+                  <div class="font-extrabold text-amber-900 dark:text-amber-200">⚠️ つまずき防止クイズ！右の △BCD で余弦定理を立てるとき、左辺（単独で2乗する辺）はどっち？</div>
+                  <div class="grid grid-cols-2 gap-2 font-extrabold">
+                    <button type="button" data-l2s4-lq="bd" class="py-2 rounded-xl border-2 ${l2s4LeftQuiz === 'bd' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">60°の正面の辺 ${E(M.sup(M.v('BD'), M.n(2)))}</button>
+                    <button type="button" data-l2s4-lq="x" class="py-2 rounded-xl border-2 ${l2s4LeftQuiz === 'x' ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">求めたい辺 ${E(M.sup(M.v('x'), M.n(2)))}</button>
+                  </div>
+                  ${l2s4LeftQuiz ? `<div class="font-bold ${l2s4LeftQuiz === 'bd' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${l2s4LeftQuiz === 'bd' ? '⭕ 完璧！余弦定理の左辺は、いつも「分かっている角の正面の辺（今回は BD）」です！' : '❌ これが一番多いミス！60° の向かいにある辺は x ではなく BD なので、左辺は BD² ＝ … にします！'}</div>` : ''}
+                </div>
+                <button type="button" data-l2s4-step="3" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shadow">Step 3：2次方程式で CD を解くへ &rarr;</button>
+              </div>
+            ` : ''}
+
+            ${l2s4Step === 3 ? `
+              <div class="space-y-3">
+                <div class="font-extrabold text-emerald-700 dark:text-emerald-300 text-base">Step 3｜未知の辺 CD ＝ x を2次方程式で解く！</div>
+                <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-1.5 font-bold leading-relaxed">
+                  <div>${E(M.v('CD'), M.op('='), M.v('x'))}（${E(M.v('x'), M.op('>'), M.n(0))}）とおき、右の △BCD で余弦定理：</div>
+                  <div>${E(M.n(28), M.op('='), M.sup(M.n(4), M.n(2)), M.op('+'), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(2), M.op('×'), M.n(4), M.op('×'), M.v('x'), M.op('×'), F_HALF)}</div>
+                  <div>${E(M.n(28), M.op('='), M.n(16), M.op('+'), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(4), M.v('x'))}　⇒　<strong>${E(M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(4), M.v('x'), M.op('−'), M.n(12), M.op('='), M.n(0))}</strong></div>
+                  <div>${E(M.paren(M.v('x'), M.op('−'), M.n(6)), M.paren(M.v('x'), M.op('+'), M.n(2)), M.op('='), M.n(0))}　⇒　${E(M.v('x'), M.op('='), M.n(6), M.op(','), M.op('−'), M.n(2))}</div>
+                  <div class="text-emerald-800 dark:text-emerald-200 pt-1">辺の長さは正（${E(M.v('x'), M.op('>'), M.n(0))}）なので −2 は除き、<strong>${E(M.v('CD'), M.op('='), M.n(6))}</strong>！</div>
+                </div>
+
+                <button type="button" data-action="l2s4-toggle-verify" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow">
+                  🔍 ${l2s4ShowVerify ? '検算結果を表示中' : '三角不等式＆戻し代入で検算してみよう！'}
+                </button>
+                ${l2s4ShowVerify ? `
+                  <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 text-xs font-bold space-y-1 animate-pop">
+                    <div>✅ <strong>三角不等式チェック：</strong>△BCD の3辺は 4、6、${E(M.n(2), M.sqrt(M.n(7)))} (≒5.29)。短い2辺の和 4 ＋ 5.29 ＝ 9.29 ＞ 6（三角形が成立！）</div>
+                    <div>✅ <strong>余弦定理へ戻し検算：</strong>${E(M.sup(M.n(4), M.n(2)), M.op('+'), M.sup(M.n(6), M.n(2)), M.op('−'), M.n(2), M.op('×'), M.n(4), M.op('×'), M.n(6), M.op('×'), F_HALF, M.op('='), M.n(16), M.op('+'), M.n(36), M.op('−'), M.n(24), M.op('='), M.n(28), M.op('='), M.sup(M.v('BD'), M.n(2)))} で完全一致！</div>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       🟢 第2回 STEP 5｜個人チャレンジ（問題A・問題B ＋ 段階的ヒントカード）
+       ========================================================================= */
+    function renderL2S5() {
+      const isA = l2s5Sub === 'A';
+      const aOk = normNum(l2s5A.bd) === '5' && normNum(l2s5A.c) === '90' && normNum(l2s5A.cd) === '4';
+      const bOk = normNum(l2s5B.bd) === '7' && normNum(l2s5B.cd) === '8';
+
+      const hintsB = [
+        'ヒント①：分かっている角 120° を切らないように対角線 BD を引き、左の △ABD で余弦定理を使おう！',
+        'ヒント②：円に内接する四角形なので、向かい合う角 ∠BCD ＝ 180° − 120° ＝ 60° になるよ！',
+        'ヒント③：CD ＝ x として、60° の正面の辺 BD² (=49) を左辺にした余弦定理を立てよう！',
+        'ヒント④：x² − 5x − 24 ＝ 0 を因数分解（−8 と ＋3）して、正の解だけを選ぼう！'
+      ];
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">🟢 第2回 STEP 5｜個人チャレンジ</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">問題A（直角版）で自信をつけ、問題B（鈍角版）を自力で突破しよう！</h2>
+            </div>
+            <div class="flex gap-2 text-xs font-extrabold">
+              <button type="button" data-l2s5-sub="A" class="px-3.5 py-1.5 rounded-xl border transition ${isA ? 'bg-teal-600 border-teal-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">問題 A（角度90°）</button>
+              <button type="button" data-l2s5-sub="B" class="px-3.5 py-1.5 rounded-xl border transition ${!isA ? 'bg-blue-600 border-blue-600 text-white shadow' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">問題 B（角度120°・仕上げ）</button>
+            </div>
+          </div>
+
+          ${isA ? `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+              <div class="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 font-bold">
+                <strong>【問題 A】</strong>円に内接する四角形 ${E(M.v('ABCD'))} で、<strong>${E(M.v('AB'), M.op('='), M.n(3))}、${E(M.v('AD'), M.op('='), M.n(4))}、${E(M.v('BC'), M.op('='), M.n(3))}、${E(M.ang('BAD'), M.op('='), M.n('90°'))}</strong> のとき、${E(M.v('BD'))}、${E(M.ang('BCD'))}、${E(M.v('CD'))} を求めよ。<br>
+                <span class="text-xs text-teal-700 dark:text-teal-300">💡 ヒント：2つの三角形とも直角三角形なので三平方の定理だけでスッキリ解けます！</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <label class="font-extrabold block mb-1">① BD ＝</label>
+                  <input type="text" data-input="l2s5-a-bd" value="${escapeAttr(l2s5A.bd)}" placeholder="?" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                </div>
+                <div>
+                  <label class="font-extrabold block mb-1">② ∠BCD ＝ (°)</label>
+                  <input type="text" data-input="l2s5-a-c" value="${escapeAttr(l2s5A.c)}" placeholder="?" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                </div>
+                <div>
+                  <label class="font-extrabold block mb-1">③ CD ＝</label>
+                  <input type="text" data-input="l2s5-a-cd" value="${escapeAttr(l2s5A.cd)}" placeholder="?" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                </div>
+              </div>
+              <button type="button" data-action="l2s5-check-a" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-extrabold shadow">✅ 問題Aを採点して解説を見る</button>
+              ${l2s5A.checked ? `
+                <div class="p-4 rounded-xl border-2 text-xs space-y-1.5 font-bold leading-relaxed ${aOk ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'}">
+                  <div class="text-sm font-extrabold">${aOk ? '⭕ 3問とも完全正解！問題Bにも挑戦しよう！' : '💡 途中式を確認して直してみよう！'}</div>
+                  <div>① 左の直角 △ABD：${E(M.sup(M.v('BD'), M.n(2)), M.op('='), M.sup(M.n(3), M.n(2)), M.op('+'), M.sup(M.n(4), M.n(2)), M.op('='), M.n(25))} ⇒ <strong>BD ＝ 5</strong></div>
+                  <div>② 円の性質：${E(M.ang('BCD'), M.op('='), M.n('180°'), M.op('−'), M.n('90°'), M.op('='))} <strong>90°</strong></div>
+                  <div>③ 右の直角 △BCD：${E(M.sup(M.v('CD'), M.n(2)), M.op('='), M.n(25), M.op('−'), M.n(9), M.op('='), M.n(16))} ⇒ <strong>CD ＝ 4</strong></div>
+                </div>
+              ` : ''}
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs sm:text-sm">
+              <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 font-bold">
+                <strong>【問題 B】</strong>円に内接する四角形 ${E(M.v('ABCD'))} で、<strong>${E(M.v('AB'), M.op('='), M.n(3))}、${E(M.v('AD'), M.op('='), M.n(5))}、${E(M.v('BC'), M.op('='), M.n(5))}、${E(M.ang('BAD'), M.op('='), M.n('120°'))}</strong> のとき、${E(M.v('BD'))} と ${E(M.v('CD'))} を求めよ。
+              </div>
+
+              <!-- 段階的ヒントカード -->
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-amber-700 dark:text-amber-300">🃏 必要な人だけめくろう：段階的ヒントカード (${l2s5B.hintLevel} / 4枚)</span>
+                  <button type="button" data-action="l2s5-next-hint" ${l2s5B.hintLevel >= 4 ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-white font-extrabold disabled:opacity-40">ヒントを1枚めくる</button>
+                </div>
+                ${l2s5B.hintLevel > 0 ? `
+                  <div class="space-y-1.5">
+                    ${hintsB.slice(0, l2s5B.hintLevel).map(h => `<div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 font-bold text-amber-950 dark:text-amber-200 animate-pop">${h}</div>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="font-extrabold block mb-1">① BD ＝</label>
+                  <input type="text" data-input="l2s5-b-bd" value="${escapeAttr(l2s5B.bd)}" placeholder="?" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                </div>
+                <div>
+                  <label class="font-extrabold block mb-1">② CD ＝</label>
+                  <input type="text" data-input="l2s5-b-cd" value="${escapeAttr(l2s5B.cd)}" placeholder="?" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 text-center font-mono font-extrabold">
+                </div>
+              </div>
+              <button type="button" data-action="l2s5-check-b" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow">✅ 問題Bを採点して完全解説を見る</button>
+              ${l2s5B.checked ? `
+                <div class="p-4 rounded-xl border-2 text-xs space-y-1.5 font-bold leading-relaxed ${bOk ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'}">
+                  <div class="text-sm font-extrabold">${bOk ? '🎉 お見事！！自力で情報をつないで完全攻略しました！' : '💡 途中式で止まった箇所を確認しよう！'}</div>
+                  <div>① 左 △ABD：${E(M.sup(M.v('BD'), M.n(2)), M.op('='), M.n(9), M.op('+'), M.n(25), M.op('−'), M.n(30), M.op('×'), M.paren(M.op('−'), F_HALF), M.op('='), M.n(34), M.op('+'), M.n(15), M.op('='), M.n(49))} ⇒ <strong>BD ＝ 7</strong></div>
+                  <div>② 円の性質：${E(M.ang('BCD'), M.op('='), M.n('180°'), M.op('−'), M.n('120°'), M.op('='), M.n('60°'))}</div>
+                  <div>③ 右 △BCD：${E(M.n(49), M.op('='), M.n(25), M.op('+'), M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(5), M.v('x'))} ⇒ ${E(M.sup(M.v('x'), M.n(2)), M.op('−'), M.n(5), M.v('x'), M.op('−'), M.n(24), M.op('='), M.n(0))} ⇒ ${E(M.paren(M.v('x'), M.op('−'), M.n(8)), M.paren(M.v('x'), M.op('+'), M.n(3)), M.op('='), M.n(0))}</div>
+                  <div>④ ${E(M.v('x'), M.op('>'), M.n(0))} より <strong>CD ＝ 8</strong>！</div>
+                </div>
+              ` : ''}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       🟢 第2回 STEP 6｜振り返り ＆ 発展実験「円を外したらどうなる？」
+       ========================================================================= */
+    function renderL2S6() {
+      // 発展実験：BD = 2√7 (≒5.29) を固定し、BC = 4 の円周上を点 C がぐるぐる動くと CD の長さが自在に変わる様子！
+      const sc = 30;
+      const B = { x: 145, y: 145 };
+      const bdLen = 2 * Math.sqrt(7); // 5.29
+      const D = { x: B.x + bdLen * sc, y: B.y }; // (303.7, 145)
+      const rad = (l2s6FreeAngle * Math.PI) / 180;
+      const C = { x: B.x + 4 * sc * Math.cos(rad), y: B.y - 4 * sc * Math.sin(rad) };
+      const cdLen = Math.hypot(D.x - C.x, D.y - C.y) / sc;
+
+      const refItems = [
+        { id: 1, q: '① なぜ対角線 BD を引いたのか？（AC ではなく BD なのはなぜ？）', a: '四角形を知っている2つの三角形に分けるため。AC を引くと分かっている 120° が切れてしまうが、BD なら切らずに余弦定理が使えるから！' },
+        { id: 2, q: '②「円に内接する」という条件を、どこで何のために使ったか？', a: '向かい合う角の和が 180° になる性質を使い、左の角 120° から右の角 ∠BCD ＝ 60° を受け取るために使った！' },
+        { id: 3, q: '③ 方程式の答えから「負の解（−2 や −3）」を除いた理由は何か？', a: '方程式の解としては正しくても、x は図形の辺の長さなので必ず正（x ＞ 0）でなければならないから！' }
+      ];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pop">
+          <!-- 左：発展実験「円の条件を外したらどうなる？」 -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-extrabold text-amber-600 dark:text-amber-400">🌟 発展ミッション｜「円に内接する」条件を外してみよう！</span>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">円がなくなると、CD の長さは1つに決まる？</h2>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+              <svg viewBox="0 0 360 225" class="w-full h-auto select-none">
+                <!-- Bを中心とする半径4の軌跡円 -->
+                <circle cx="${B.x}" cy="${B.y}" r="${4 * sc}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 4" />
+                <polygon points="${B.x},${B.y} ${D.x.toFixed(1)},${D.y} ${C.x.toFixed(1)},${C.y.toFixed(1)}" fill="rgba(245,158,11,0.12)" />
+
+                <line x1="${B.x}" y1="${B.y}" x2="${D.x.toFixed(1)}" y2="${D.y}" stroke="#ca8a04" stroke-width="3.5" stroke-dasharray="7 4" />
+                <line x1="${B.x}" y1="${B.y}" x2="${C.x.toFixed(1)}" y2="${C.y.toFixed(1)}" stroke="#2563eb" stroke-width="3.5" />
+                <line x1="${C.x.toFixed(1)}" y1="${C.y.toFixed(1)}" x2="${D.x.toFixed(1)}" y2="${D.y}" stroke="#15803d" stroke-width="4" />
+
+                <circle cx="${B.x}" cy="${B.y}" r="5" fill="#0f172a" />
+                <circle cx="${D.x.toFixed(1)}" cy="${D.y}" r="5" fill="#0f172a" />
+                <circle cx="${C.x.toFixed(1)}" cy="${C.y.toFixed(1)}" r="6.5" fill="#dc2626" stroke="#fff" stroke-width="2" />
+
+                <text x="${B.x - 14}" y="${B.y + 5}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">B</text>
+                <text x="${(D.x + 12).toFixed(1)}" y="${D.y + 5}" font-size="13" font-weight="900" class="fill-slate-800 dark:fill-slate-100">D</text>
+                <text x="${C.x.toFixed(1)}" y="${(C.y - 12).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">動く点 C</text>
+
+                ${svgMathBadge((B.x + D.x) / 2, D.y + 22, 92, 24, E(M.v('BD'), M.op('='), M.n(2), M.sqrt(M.n(7))), '#fef9c3', '#ca8a04', '#854d0e', 11)}
+                ${svgMathBadge((C.x + D.x) / 2 + 26, (C.y + D.y) / 2 - 12, 92, 26, `CD ≒ ${cdLen.toFixed(2)}`, '#f0fdf4', '#15803d', '#15803d', 12)}
+              </svg>
+            </div>
+
+            <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-3 space-y-2 text-xs">
+              <div class="flex justify-between font-extrabold">
+                <span>🎛️ 点 C を半径4の円周上で動かそう！</span>
+                <span class="text-emerald-700 dark:text-emerald-300">CD の長さ ＝ <strong>${cdLen.toFixed(2)}</strong>（変化し続ける！）</span>
+              </div>
+              <input type="range" min="15" max="165" value="${l2s6FreeAngle}" data-input="l2s6-free" class="w-full cursor-pointer">
+              <p class="font-bold text-amber-950 dark:text-amber-200 leading-relaxed">
+                💡 円の条件を外すと ∠BCD が 60° に固定されず、点 C は B を中心とする半径 4 の円周上を自由に動けてしまいます！だから CD は 1.3 〜 9.3 の間でいくらでも変わり、<strong>1つに決まりません</strong>。「円に内接する」条件のありがたみがよく分かりますね！
+              </p>
+            </div>
+          </div>
+
+          <!-- 右：振り返り3問カード -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="font-extrabold text-teal-600 dark:text-teal-400">🟢 第2回 STEP 6｜振り返り3つの問い（タップで模範確認）</span>
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">自分の言葉で説明してからタップして答え合わせしよう！</h3>
+            </div>
+
+            <div class="space-y-2.5">
+              ${refItems.map(item => {
+                const open = l2s6RefRev[item.id];
+                return `
+                  <div data-l2s6-ref="${item.id}" class="cursor-pointer p-3.5 rounded-xl border-2 transition ${open ? 'border-teal-400 bg-teal-50/60 dark:bg-teal-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-teal-400'}">
+                    <div class="font-extrabold text-slate-900 dark:text-white">${item.q}</div>
+                    ${open
+                      ? `<div class="mt-2 pt-2 border-t border-teal-200 dark:border-teal-800 font-bold text-teal-900 dark:text-teal-200 leading-relaxed">⭕ ${item.a}</div>`
+                      : `<div class="mt-1 text-[11px] text-slate-400 font-bold">自分の答えを考えたらクリックして確認</div>`
+                    }
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="p-4 rounded-xl bg-gradient-to-r from-blue-600 to-teal-600 text-white font-bold leading-relaxed space-y-1 shadow">
+              <div class="font-extrabold text-sm">🏆 第1回・第2回 コンプリート！</div>
+              <div>「知っている三角形に分解し、条件を橋渡しして解く」——この思考法は、今後の図形・ベクトル・入試問題すべてにそのまま使える一生モノの武器になります！</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       一括イベント委譲（構文エラーゼロ・高速レスポンス）
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTableModalBody();
+
+      document.addEventListener('click', (e) => {
+        // 早見表モーダル
+        if (e.target.closest('#openTableBtn')) {
+          document.getElementById('tableModal').classList.remove('hidden');
+          return;
+        }
+        if (e.target.closest('#closeTableBtn') || e.target.closest('#closeTableBtn2') || e.target === document.getElementById('tableModal')) {
+          document.getElementById('tableModal').classList.add('hidden');
+          return;
+        }
+        if (e.target.closest('#guideToggleBtn')) {
+          toggleGuide();
+          return;
+        }
+
+        // テーマ・授業・ステップ切替
+        const themeBtn = e.target.closest('[data-theme]');
+        if (themeBtn) { setTheme(themeBtn.dataset.theme); return; }
+        const lessonBtn = e.target.closest('[data-lesson]');
+        if (lessonBtn) { selectLesson(parseInt(lessonBtn.dataset.lesson, 10), 1); return; }
+        const stepBtn = e.target.closest('[data-step]');
+        if (stepBtn) { selectStep(parseInt(stepBtn.dataset.step, 10)); return; }
+        if (e.target.closest('#prevStepBtn')) { selectStep(currentStep - 1); return; }
+        if (e.target.closest('#nextStepBtn')) {
+          if (currentLesson === 1 && currentStep === 6) selectLesson(2, 1);
+          else selectStep(currentStep + 1);
+          return;
+        }
+
+        // --- 第1回イベント ---
+        const l1s1Deg = e.target.closest('[data-l1s1-deg]');
+        if (l1s1Deg) { l1s1Angle = parseInt(l1s1Deg.dataset.l1s1Deg, 10); renderCurrent(); return; }
+        const l1s1PredB = e.target.closest('[data-l1s1-pred]');
+        if (l1s1PredB) { l1s1Pred = l1s1PredB.dataset.l1s1Pred; renderCurrent(); return; }
+
+        const l1s2DegB = e.target.closest('[data-l1s2-deg]');
+        if (l1s2DegB) { l1s2Deg = parseInt(l1s2DegB.dataset.l1s2Deg, 10); renderCurrent(); return; }
+        const l1s2Qh = e.target.closest('[data-l1s2-qh]');
+        if (l1s2Qh) { l1s2QuizH = l1s2Qh.dataset.l1s2Qh; renderCurrent(); return; }
+        const l1s2Qc = e.target.closest('[data-l1s2-qc]');
+        if (l1s2Qc) { l1s2QuizCos = l1s2Qc.dataset.l1s2Qc; renderCurrent(); return; }
+
+        const l1s3Set = e.target.closest('[data-l1s3-set]');
+        if (l1s3Set) { l1s3ShowPerp = true; l1s3Line = parseInt(l1s3Set.dataset.l1s3Set, 10); renderCurrent(); return; }
+        const l1s3Ch = e.target.closest('[data-l1s3-chal]');
+        if (l1s3Ch) { l1s3Chal120 = l1s3Ch.dataset.l1s3Chal; renderCurrent(); return; }
+
+        const l1s4V = e.target.closest('[data-l1s4-view]');
+        if (l1s4V) { l1s4View = l1s4V.dataset.l1s4View; renderCurrent(); return; }
+        const l1s4S = e.target.closest('[data-l1s4-set]');
+        if (l1s4S) { l1s4Step = parseInt(l1s4S.dataset.l1s4Set, 10); renderCurrent(); return; }
+
+        const l1s5Pr = e.target.closest('[data-l1s5-prob]');
+        if (l1s5Pr) { l1s5Prob = l1s5Pr.dataset.l1s5Prob; l1s5Phase = 1; l1s5JudgeQuiz = null; renderCurrent(); return; }
+        const l1s5S = e.target.closest('[data-l1s5-set]');
+        if (l1s5S) { l1s5Phase = parseInt(l1s5S.dataset.l1s5Set, 10); renderCurrent(); return; }
+        const l1s5Jq = e.target.closest('[data-l1s5-jq]');
+        if (l1s5Jq) { l1s5JudgeQuiz = l1s5Jq.dataset.l1s5Jq; renderCurrent(); return; }
+
+        const l1s6Q = e.target.closest('[data-l1s6-q]');
+        if (l1s6Q) {
+          const [num, val] = l1s6Q.dataset.l1s6Q.split(':');
+          if (num === '1') l1s6Q1 = val;
+          else if (num === '2') l1s6Q2 = val;
+          else if (num === '3') l1s6Q3 = val;
+          renderCurrent();
+          return;
+        }
+        const l1s6Ck = e.target.closest('[data-l1s6-chk]');
+        if (l1s6Ck) { const k = l1s6Ck.dataset.l1s6Chk; l1s6Checks[k] = !l1s6Checks[k]; renderCurrent(); return; }
+
+        // --- 第2回イベント ---
+        const l2s1Arc = e.target.closest('[data-l2s1-arc]');
+        if (l2s1Arc) { l2s1AngleC = parseInt(l2s1Arc.dataset.l2s1Arc, 10); renderCurrent(); return; }
+        const l2s1Row = e.target.closest('[data-l2s1-row]');
+        if (l2s1Row) { l2s1TableRev[l2s1Row.dataset.l2s1Row] = true; renderCurrent(); return; }
+        const l2s1Q = e.target.closest('[data-l2s1-q]');
+        if (l2s1Q) { l2s1Quick150 = l2s1Q.dataset.l2s1Q; renderCurrent(); return; }
+
+        const l2s2DegB = e.target.closest('[data-l2s2-deg]');
+        if (l2s2DegB) { l2s2Deg = parseInt(l2s2DegB.dataset.l2s2Deg, 10); renderCurrent(); return; }
+        const l2s2AnsB = e.target.closest('[data-l2s2-ans]');
+        if (l2s2AnsB) { l2s2Ans = l2s2AnsB.dataset.l2s2Ans; renderCurrent(); return; }
+
+        const l2s3Diag = e.target.closest('[data-l2s3-diag]');
+        if (l2s3Diag) { l2s3DiagMode = l2s3Diag.dataset.l2s3Diag; renderCurrent(); return; }
+
+        const l2s4St = e.target.closest('[data-l2s4-step]');
+        if (l2s4St) { l2s4Step = parseInt(l2s4St.dataset.l2s4Step, 10); renderCurrent(); return; }
+        const l2s4Lq = e.target.closest('[data-l2s4-lq]');
+        if (l2s4Lq) { l2s4LeftQuiz = l2s4Lq.dataset.l2s4Lq; renderCurrent(); return; }
+
+        const l2s5SubB = e.target.closest('[data-l2s5-sub]');
+        if (l2s5SubB) { l2s5Sub = l2s5SubB.dataset.l2s5Sub; renderCurrent(); return; }
+
+        const l2s6Ref = e.target.closest('[data-l2s6-ref]');
+        if (l2s6Ref) { const id = parseInt(l2s6Ref.dataset.l2s6Ref, 10); l2s6RefRev[id] = !l2s6RefRev[id]; renderCurrent(); return; }
+
+        // 汎用アクションボタン
+        const actBtn = e.target.closest('[data-action]');
+        if (actBtn) {
+          const act = actBtn.dataset.action;
+          if (act === 'l1s1-toggle-dist') { l1s1RevealDist = !l1s1RevealDist; renderCurrent(); }
+          else if (act === 'l1s1-check') { l1s1Checked = true; l1s1RevealDist = true; renderCurrent(); }
+          else if (act === 'l1s3-toggle-perp') { l1s3ShowPerp = !l1s3ShowPerp; renderCurrent(); }
+          else if (act === 'l1s3-next-line') { l1s3ShowPerp = true; l1s3Line = l1s3Line >= 4 ? 1 : l1s3Line + 1; renderCurrent(); }
+          else if (act === 'l1s3-toggle-gen') { l1s3ShowGen = !l1s3ShowGen; renderCurrent(); }
+          else if (act === 'l1s4-next') { l1s4Step = l1s4Step >= 3 ? 1 : l1s4Step + 1; renderCurrent(); }
+          else if (act === 'l1s5-next') { l1s5Phase = l1s5Phase >= 3 ? 1 : l1s5Phase + 1; renderCurrent(); }
+          else if (act === 'l2s1-rev-all') { l2s1TableRev = { r1: true, r2: true, r3: true }; renderCurrent(); }
+          else if (act === 'l2s3-toggle-color') { l2s3ColorOn = !l2s3ColorOn; renderCurrent(); }
+          else if (act === 'l2s4-toggle-verify') { l2s4ShowVerify = !l2s4ShowVerify; renderCurrent(); }
+          else if (act === 'l2s5-check-a') { l2s5A.checked = true; renderCurrent(); }
+          else if (act === 'l2s5-next-hint') { if (l2s5B.hintLevel < 4) l2s5B.hintLevel++; renderCurrent(); }
+          else if (act === 'l2s5-check-b') { l2s5B.checked = true; renderCurrent(); }
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        const inp = e.target.dataset.input;
+        if (inp === 'l1s1-angle') { l1s1Angle = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 'l1s1-same') l1s1SameIn = e.target.value;
+        else if (inp === 'l1s1-opp') l1s1OppIn = e.target.value;
+        else if (inp === 'l2s1-arc') { l2s1AngleC = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 'l2s1-posa') { l2s1AngleA = parseInt(e.target.value, 10); renderCurrent(); }
+        else if (inp === 'l2s5-a-bd') l2s5A.bd = e.target.value;
+        else if (inp === 'l2s5-a-c') l2s5A.c = e.target.value;
+        else if (inp === 'l2s5-a-cd') l2s5A.cd = e.target.value;
+        else if (inp === 'l2s5-b-bd') l2s5B.bd = e.target.value;
+        else if (inp === 'l2s5-b-cd') l2s5B.cd = e.target.value;
+        else if (inp === 'l2s6-free') { l2s6FreeAngle = parseInt(e.target.value, 10); renderCurrent(); }
+      });
+
+      setTheme('light');
+      selectLesson(1, 1);
+    });
+  </script>
+</body>
+</html>

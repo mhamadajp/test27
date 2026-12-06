@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第2時｜足りない情報を補って三角形の面積を求める</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp, accurate math objects -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <style>
+    /* 全体のフォントと滑らかなスクロール */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 授業提示モード（黒板・プロジェクター用に文字と余白を拡大） */
+    body.classroom-mode {
+      font-size: 1.08rem;
+    }
+    body.classroom-mode .self-study-only {
+      display: none !important;
+    }
+
+    /* スライダーの操作性向上（タブレット・スマホ対応） */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+      cursor: pointer;
+    }
+
+    /* SVG内のドラッグ可能ポイント */
+    .draggable-point {
+      cursor: grab;
+      touch-action: none;
+    }
+    .draggable-point:active {
+      cursor: grabbing;
+    }
+
+    /* KaTeXの表示微調整 */
+    .katex {
+      font-size: 1.08em;
+    }
+    .katex-display {
+      margin: 0.4em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.2em 0;
+    }
+
+    /* スクロールバー抑制（横タブ用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* フェードインアニメーション */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel-active {
+      animation: fadeSlideIn 0.28s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- タイトル -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          △
+        </div>
+        <div>
+          <div class="text-[11px] sm:text-xs font-bold text-blue-600 tracking-wide">
+            高校数学Ⅰ｜三角比・正弦定理・余弦定理（第2時）
+          </div>
+          <h1 class="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight">
+            足りない情報を補って面積を求める
+          </h1>
+        </div>
+      </div>
+
+      <!-- 右側コントロール群 -->
+      <div class="flex items-center gap-2">
+        <!-- モード切替（自習モード / 授業提示モード） -->
+        <button id="modeToggleBtn" type="button"
+          class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5 transition shadow-sm"
+          title="生徒用の丁寧な声かけガイドの表示・非表示を切り替えます">
+          <span id="modeIcon">📖</span>
+          <span id="modeLabel">自習モード</span>
+        </button>
+
+        <!-- 三角比表・公式モーダルボタン -->
+        <button id="openTrigModalBtn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-sm">
+          <span>📐</span>
+          <span>三角比表・公式</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 学習ステップナビゲーション（6ステップ） -->
+    <nav class="border-t border-slate-100 bg-slate-50/80">
+      <div class="max-w-6xl mx-auto px-2 sm:px-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2" id="stepNav">
+        <button data-tab="tab1" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-blue-600 text-white shadow-sm">
+          <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">1</span>
+          <span>前時の復習</span>
+        </button>
+        <button data-tab="tab2" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs">2</span>
+          <span>作戦会議（4分類）</span>
+        </button>
+        <button data-tab="tab3" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs">3</span>
+          <span>正弦定理ラボ</span>
+        </button>
+        <button data-tab="tab4" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs">4</span>
+          <span>余弦定理ラボ（発展）</span>
+        </button>
+        <button data-tab="tab5" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs">5</span>
+          <span>段階別演習</span>
+        </button>
+        <button data-tab="tab6" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs">★</span>
+          <span>出口課題・まとめ</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- 今日のねらいバナー -->
+    <div class="mb-6 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-sky-50 border border-blue-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span class="text-2xl leading-none mt-0.5">🎯</span>
+        <div>
+          <div class="text-xs font-extrabold text-blue-700 uppercase tracking-wider mb-0.5">今日のねらい</div>
+          <p class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
+            面積に必要な<span class="text-blue-700 underline decoration-blue-300 decoration-2 underline-offset-2">「2辺とその間の角」</span>を見つけ、足りない情報を既習知識（内角の和・正弦定理・余弦定理）で補って面積を求めよう！
+          </p>
+        </div>
+      </div>
+      <div class="shrink-0 bg-white/90 rounded-xl px-3.5 py-2 border border-blue-100 text-xs font-bold text-slate-600 text-center">
+        合言葉：<span class="text-indigo-700">目的 → 足りないもの → 道具を選ぶ</span>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         TAB 1: 前時の復習（成功体験＆鋭角・鈍角シミュレータ）
+    ============================================================ -->
+    <section id="tab1" class="tab-panel tab-panel-active space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">1</span>
+            前時の復習：垂線の位置と鋭角・鈍角の面積
+          </h2>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            目安 0〜8分
+          </span>
+        </div>
+
+        <!-- 自習ガイド -->
+        <div class="self-study-only mb-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-950 flex items-start gap-2.5">
+          <span class="text-lg">👩‍🏫</span>
+          <div>
+            <strong>先生の声かけ：</strong>いきなり公式に当てはめる前に、まず<strong>「どこに垂線（高さ）を引くか」</strong>を目で確かめましょう。スライダーで間の角を <span class="math" data-tex="30^\circ"></span> から <span class="math" data-tex="150^\circ"></span> に変えてみて、高さがどうなるか観察してね！
+          </div>
+        </div>
+
+        <!-- インタラクティブ実験エリア -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 左：SVG実験キャンバス -->
+          <div class="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-slate-600">底辺 <span class="math" data-tex="10"></span>、斜めの辺 <span class="math" data-tex="6"></span>、間の角 <span class="math" data-tex="\theta"></span> の三角形</span>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                <input type="checkbox" id="revGhostToggle" class="w-4 h-4 accent-indigo-600 rounded" />
+                <span>30°と150°を重ねて比べる</span>
+              </label>
+            </div>
+
+            <svg id="reviewSvg" viewBox="0 0 520 250" class="w-full h-auto bg-white rounded-xl border border-slate-200 shadow-inner">
+              <!-- グリッド補助線 -->
+              <defs>
+                <pattern id="smallGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+                  <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="520" height="250" fill="url(#smallGrid)" />
+
+              <!-- ゴースト比較グループ（30°と150°） -->
+              <g id="revGhostGroup" class="hidden">
+                <!-- 高さ3の共通水平ライン -->
+                <line x1="40" y1="144" x2="480" y2="144" stroke="#10b981" stroke-width="2" stroke-dasharray="6,4" />
+                <rect x="355" y="116" width="128" height="22" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2" />
+                <text x="419" y="131" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">共通の高さ h = 3</text>
+                <!-- 30°ゴースト -->
+                <polygon points="220,210 440,210 334.3,144" fill="rgba(59,130,246,0.12)" stroke="#3b82f6" stroke-width="1.8" stroke-dasharray="5,3" />
+                <line x1="334.3" y1="144" x2="334.3" y2="210" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="3,3" />
+                <text x="334.3" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">30°の頂点</text>
+                <!-- 150°ゴースト -->
+                <polygon points="220,210 440,210 105.7,144" fill="rgba(249,115,22,0.12)" stroke="#f97316" stroke-width="1.8" stroke-dasharray="5,3" />
+                <line x1="105.7" y1="144" x2="105.7" y2="210" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3,3" />
+                <text x="105.7" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">150°の頂点</text>
+              </g>
+
+              <!-- 底辺延長線（鈍角のとき表示） -->
+              <line id="revBaseExt" x1="80" y1="210" x2="220" y2="210" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,4" />
+
+              <!-- 三角形本体 -->
+              <polygon id="revTri" points="220,210 440,210 334.3,144" fill="rgba(37,99,235,0.14)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+
+              <!-- 底辺の強調 -->
+              <line x1="220" y1="210" x2="440" y2="210" stroke="#059669" stroke-width="3.5" stroke-linecap="round" />
+              <!-- 斜めの辺6の強調 -->
+              <line id="revSideB" x1="220" y1="210" x2="334.3" y2="144" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+
+              <!-- 角度の扇形 -->
+              <path id="revAngleArc" d="" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="2" />
+              <!-- 補角の扇形（鈍角時） -->
+              <path id="revSuppArc" d="" fill="rgba(245,158,11,0.18)" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3,2" />
+
+              <!-- 垂線（高さh）と直角マーク -->
+              <line id="revHeightLine" x1="334.3" y1="144" x2="334.3" y2="210" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="6,3" />
+              <polyline id="revRightAngle" points="334.3,198 322.3,198 322.3,210" fill="none" stroke="#e11d48" stroke-width="1.8" />
+
+              <!-- 頂点マーク -->
+              <circle cx="220" cy="210" r="4.5" fill="#1e293b" />
+              <circle cx="440" cy="210" r="4.5" fill="#1e293b" />
+              <circle id="revVertexC" cx="334.3" cy="144" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2" />
+
+              <!-- ラベル群 -->
+              <text x="330" y="234" text-anchor="middle" font-size="13" font-weight="800" fill="#047857">底辺 = 10</text>
+              <g id="revSideLabelGroup">
+                <rect id="revSideLabelBg" x="242" y="156" width="52" height="22" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2" />
+                <text id="revSideLabelText" x="268" y="171" text-anchor="middle" font-size="12" font-weight="800" fill="#1d4ed8">辺 6</text>
+              </g>
+              <g id="revHeightLabelGroup">
+                <rect id="revHeightLabelBg" x="342" y="168" width="62" height="22" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.2" />
+                <text id="revHeightLabelText" x="373" y="183" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">h = 3.00</text>
+              </g>
+              <text id="revAngleText" x="255" y="201" font-size="13" font-weight="800" fill="#be123c">30°</text>
+              <text id="revSuppText" x="172" y="201" font-size="11" font-weight="700" fill="#b45309"></text>
+            </svg>
+
+            <!-- 角度スライダー＆プリセットボタン -->
+            <div class="mt-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="revAngleSlider" class="text-sm font-bold text-slate-700">
+                  間の角 <span class="math" data-tex="\theta"></span> を動かしてみよう：
+                </label>
+                <span id="revAngleDisplay" class="text-lg font-extrabold text-rose-600 bg-rose-50 px-3 py-0.5 rounded-lg border border-rose-200">30°</span>
+              </div>
+              <input id="revAngleSlider" type="range" min="15" max="165" step="1" value="30" class="w-full" />
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="rev-preset px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm hover:bg-blue-700 transition" data-angle="30">30°（例題①）</button>
+                <button type="button" class="rev-preset px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition" data-angle="45">45°</button>
+                <button type="button" class="rev-preset px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition" data-angle="60">60°</button>
+                <button type="button" class="rev-preset px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition" data-angle="90">90°</button>
+                <button type="button" class="rev-preset px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition" data-angle="120">120°</button>
+                <button type="button" class="rev-preset px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm hover:bg-amber-600 transition" data-angle="150">150°（例題②）</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：リアルタイム数式＆ワークシート穴埋め確認 -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- リアルタイム計算カード -->
+            <div class="rounded-2xl bg-slate-900 text-white p-4 sm:p-5 shadow-md">
+              <div class="text-xs font-bold text-sky-300 mb-2 flex items-center justify-between">
+                <span>リアルタイム計算（垂線 → 面積）</span>
+                <span id="revTypeBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200">鋭角三角形</span>
+              </div>
+              <div class="space-y-3">
+                <div class="bg-white/10 rounded-xl p-3">
+                  <div class="text-[11px] text-slate-300 mb-1">① 高さ（底辺に対する垂線の長さ）</div>
+                  <div id="revFormulaH" class="text-base sm:text-lg overflow-x-auto"></div>
+                </div>
+                <div class="bg-white/10 rounded-xl p-3">
+                  <div class="text-[11px] text-slate-300 mb-1">② 面積（底辺 × 高さ ÷ 2）</div>
+                  <div id="revFormulaS" class="text-base sm:text-lg overflow-x-auto"></div>
+                </div>
+              </div>
+              <p id="revDynamicHint" class="mt-3 text-xs text-amber-200 leading-relaxed"></p>
+            </div>
+
+            <!-- ワークシート1 確認クイズ -->
+            <div class="rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-4 space-y-3">
+              <div class="font-extrabold text-sm text-blue-900 flex items-center gap-1.5">
+                <span>✏️</span> ワークシート確認（自分の手で確かめよう）
+              </div>
+
+              <!-- 問1 -->
+              <div class="bg-white rounded-xl p-3 border border-blue-100 space-y-2">
+                <p class="text-xs sm:text-sm font-bold text-slate-800">
+                  ① 底辺 <span class="math" data-tex="10"></span>、斜めの辺 <span class="math" data-tex="6"></span>、間の角 <span class="math" data-tex="30^\circ"></span> のとき：
+                </p>
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                  <span>高さ <span class="math" data-tex="h = 6\sin 30^\circ ="></span></span>
+                  <input id="revQ1H" type="number" placeholder="?" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold focus:ring-2 focus:ring-blue-500 outline-none" />
+                  <span class="ml-1">面積 <span class="math" data-tex="S ="></span></span>
+                  <input id="revQ1S" type="number" placeholder="?" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold focus:ring-2 focus:ring-blue-500 outline-none" />
+                  <button type="button" id="checkRevQ1" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition">判定</button>
+                </div>
+                <div id="revQ1Feedback" class="text-xs font-bold hidden"></div>
+              </div>
+
+              <!-- 問2 -->
+              <div class="bg-white rounded-xl p-3 border border-blue-100 space-y-2">
+                <p class="text-xs sm:text-sm font-bold text-slate-800">
+                  ② 間の角を <span class="math" data-tex="150^\circ"></span> に変えると、面積はどうなる？
+                </p>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" class="rev-q2-opt py-2 px-2 rounded-lg border border-slate-200 text-xs font-bold hover:bg-blue-50 transition" data-ans="smaller">小さくなる</button>
+                  <button type="button" class="rev-q2-opt py-2 px-2 rounded-lg border border-slate-200 text-xs font-bold hover:bg-blue-50 transition" data-ans="same">同じ（15）</button>
+                  <button type="button" class="rev-q2-opt py-2 px-2 rounded-lg border border-slate-200 text-xs font-bold hover:bg-blue-50 transition" data-ans="bigger">大きくなる</button>
+                </div>
+                <div id="revQ2Feedback" class="text-xs leading-relaxed hidden"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="switchTab('tab2')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition">
+          <span>次へ：2. 計算前の作戦会議</span><span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 2: 作戦会議（辺と角の対応 ＆ 情報カード4パターン）
+    ============================================================ -->
+    <section id="tab2" class="tab-panel hidden space-y-6">
+      <!-- パートA：辺と角の対応 ＆ 「間の角」実験 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">2</span>
+            計算する前に「何が足りないか」判断しよう！
+          </h2>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            目安 8〜15分
+          </span>
+        </div>
+
+        <!-- 面積公式まとめボックス -->
+        <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-4 mb-5">
+          <div class="text-xs font-extrabold text-indigo-700 mb-1">【面積の公式】2辺が交わる頂点の角（間の角）が必要！</div>
+          <div class="math-block text-center" data-tex="S = \frac{1}{2}bc\sin A = \frac{1}{2}ca\sin B = \frac{1}{2}ab\sin C"></div>
+          <div class="text-xs text-slate-600 text-center mt-1">
+            向かい合うペアのルール：<span class="font-bold text-rose-600"><span class="math" data-tex="a \leftrightarrow A"></span></span> ／
+            <span class="font-bold text-blue-600"><span class="math" data-tex="b \leftrightarrow B"></span></span> ／
+            <span class="font-bold text-emerald-600"><span class="math" data-tex="c \leftrightarrow C"></span></span>
+          </div>
+        </div>
+
+        <!-- インタラクティブ「公式チェッカー」 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-6 bg-slate-50 rounded-2xl border border-slate-200 p-4">
+            <div class="text-xs font-bold text-slate-600 mb-2">
+              👇 下のボタンで「分かっている情報」を3つ選んでみよう！（辺と角の対応も確認できるよ）
+            </div>
+            <svg id="correspSvg" viewBox="0 0 420 250" class="w-full h-auto bg-white rounded-xl border border-slate-200">
+              <!-- 三角形塗り -->
+              <polygon points="75,205 345,205 185,55" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+              <!-- 垂線（条件成立時に表示） -->
+              <line id="corrHeightLine" x1="185" y1="55" x2="185" y2="205" stroke="#6366f1" stroke-width="2.5" stroke-dasharray="5,4" class="hidden" />
+              <text id="corrHeightText" x="193" y="138" font-size="12" font-weight="800" fill="#4f46e5" class="hidden">高さ h</text>
+
+              <!-- 角度の扇形（各辺の単位ベクトルから厳密に算出） -->
+              <path id="corrAngA" d="M 75,205 L 115,205 A 40,40 0 0,0 98.65,172.74 Z" fill="rgba(225,29,72,0.12)" stroke="#e11d48" stroke-width="1.5" stroke-linejoin="round" />
+              <path id="corrAngB" d="M 345,205 L 305,205 A 40,40 0 0,1 315.82,177.64 Z" fill="rgba(37,99,235,0.12)" stroke="#2563eb" stroke-width="1.5" stroke-linejoin="round" />
+              <path id="corrAngC" d="M 185,55 L 163.71,84.03 A 36,36 0 0,0 211.26,79.62 Z" fill="rgba(5,150,105,0.12)" stroke="#059669" stroke-width="1.5" stroke-linejoin="round" />
+
+              <!-- 3辺 -->
+              <!-- 辺c (A-B) -->
+              <line id="corrSideC" x1="75" y1="205" x2="345" y2="205" stroke="#059669" stroke-width="3.5" stroke-linecap="round" opacity="0.35" />
+              <!-- 辺b (A-C) -->
+              <line id="corrSideB" x1="75" y1="205" x2="185" y2="55" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" opacity="0.35" />
+              <!-- 辺a (B-C) -->
+              <line id="corrSideA" x1="345" y1="205" x2="185" y2="55" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round" opacity="0.35" />
+
+              <!-- 頂点とラベル -->
+              <circle cx="75" cy="205" r="5" fill="#e11d48" />
+              <text x="54" y="212" font-size="18" font-weight="900" fill="#e11d48">A</text>
+
+              <circle cx="345" cy="205" r="5" fill="#2563eb" />
+              <text x="357" y="212" font-size="18" font-weight="900" fill="#2563eb">B</text>
+
+              <circle cx="185" cy="55" r="5" fill="#059669" />
+              <text x="185" y="38" text-anchor="middle" font-size="18" font-weight="900" fill="#059669">C</text>
+
+              <!-- 辺ラベルバッジ -->
+              <g id="badgeA">
+                <rect x="275" y="106" width="38" height="24" rx="7" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5" />
+                <text x="294" y="123" text-anchor="middle" font-size="14" font-weight="800" fill="#e11d48">a</text>
+              </g>
+              <g id="badgeB">
+                <rect x="92" y="106" width="38" height="24" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
+                <text x="111" y="123" text-anchor="middle" font-size="14" font-weight="800" fill="#2563eb">b</text>
+              </g>
+              <g id="badgeC">
+                <rect x="191" y="216" width="38" height="24" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" />
+                <text x="210" y="233" text-anchor="middle" font-size="14" font-weight="800" fill="#059669">c</text>
+              </g>
+            </svg>
+
+            <!-- 6つの要素トグルボタン -->
+            <div class="mt-3 grid grid-cols-3 gap-2">
+              <button type="button" class="elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition" data-elem="a">辺 a</button>
+              <button type="button" class="elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition" data-elem="b">辺 b</button>
+              <button type="button" class="elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition" data-elem="c">辺 c</button>
+              <button type="button" class="elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition" data-elem="A">角 A</button>
+              <button type="button" class="elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition" data-elem="B">角 B</button>
+              <button type="button" class="elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition" data-elem="C">角 C</button>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 self-center mr-1">試すパターン：</span>
+              <button type="button" class="corr-preset text-[11px] px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold hover:bg-emerald-200" data-set="a,b,C">a, b, 角C</button>
+              <button type="button" class="corr-preset text-[11px] px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold hover:bg-rose-200" data-set="a,b,A">a, b, 角A（NG例）</button>
+              <button type="button" class="corr-preset text-[11px] px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-bold hover:bg-blue-200" data-set="a,A,B">a, 角A, 角B</button>
+              <button type="button" class="corr-preset text-[11px] px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold hover:bg-amber-200" data-set="a,b,c">a, b, c（3辺）</button>
+            </div>
+          </div>
+
+          <!-- 右：診断結果パネル -->
+          <div class="lg:col-span-6 space-y-4">
+            <div id="corrDiagCard" class="rounded-2xl border-2 p-5 transition">
+              <!-- JSで動的に描画 -->
+            </div>
+
+            <!-- かみくだき解説（なぜ辺aとbに角Aはダメ？） -->
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+              <div class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                <span>💡</span> よくあるギモン：なぜ「辺 <span class="math" data-tex="a"></span> と <span class="math" data-tex="b"></span>」に「角 <span class="math" data-tex="A"></span>」では面積公式が使えないの？
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                面積公式 <span class="math" data-tex="S = \frac{1}{2}ab\sin C"></span> の <span class="math" data-tex="b\sin C"></span> は「底辺 <span class="math" data-tex="a"></span> に対する高さ」です。2辺 <span class="math" data-tex="a, b"></span> が交わる<strong>頂点 <span class="math" data-tex="C"></span> の角</strong>でなければ、斜辺 <span class="math" data-tex="b"></span> から底辺 <span class="math" data-tex="a"></span> へ垂線を下ろす直角三角形が作れないからです！
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- パートB：情報カード4パターン分類トレーニング -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+          <span>🃏</span> 情報カード4パターン分類トレーニング
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          それぞれの情報カードで「何が足りないか」「どう補うか」を選んで、ワークシートの表を完成させよう！
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="infoCardsContainer">
+          <!-- JSで4枚のインタラクティブカードを生成 -->
+        </div>
+
+        <!-- 特別コラム：A=30°, B=45°, a=6 の情報選択例 -->
+        <div class="mt-5 rounded-2xl bg-sky-50 border border-sky-200 p-4">
+          <button type="button" id="toggle105Note" class="w-full flex items-center justify-between text-left font-extrabold text-sm text-sky-900">
+            <span>🔍 例題チェック：<span class="math" data-tex="A=30^\circ,\; B=45^\circ,\; a=6"></span> はどう判断する？</span>
+            <span id="toggle105Arrow" class="text-sky-600 text-lg transition-transform">▼</span>
+          </button>
+          <div id="note105Body" class="hidden mt-3 pt-3 border-t border-sky-200 text-xs sm:text-sm text-slate-700 space-y-2 leading-relaxed">
+            <p>
+              <strong>① パターン判定：</strong>「1辺と2角」なので、向かい合うペア <span class="math" data-tex="(a, A)"></span> を使って<strong>正弦定理</strong>で足りない辺を補う作戦になります。
+            </p>
+            <p>
+              <strong>② なぜ計算までは進めないの？：</strong>残りの角を求めると <span class="math" data-tex="C = 180^\circ - 30^\circ - 45^\circ = 105^\circ"></span> となり、三角比表に載っていない角度になってしまいます！<br />
+              そのため、この例では「ペアを見つけて正弦定理を選ぶ判断」を確認し、実際の計算は <span class="math" data-tex="C=90^\circ"></span> になる次の<strong>主例題（<span class="math" data-tex="30^\circ, 60^\circ, a=4"></span>）</strong>で行います。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" onclick="switchTab('tab1')" class="px-4 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+          ← 1. 前時の復習
+        </button>
+        <button type="button" onclick="switchTab('tab3')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition">
+          <span>次へ：3. 正弦定理ラボ</span><span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 3: 正弦定理ラボ（高さから導出 ＆ 主例題）
+    ============================================================ -->
+    <section id="tab3" class="tab-panel hidden space-y-6">
+      <!-- パートA：高さの2通りの表現から正弦定理を導出 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">3</span>
+            正弦定理で「足りない辺」を補う
+          </h2>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            目安 15〜27分
+          </span>
+        </div>
+
+        <div class="self-study-only mb-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-950 flex items-start gap-2.5">
+          <span class="text-lg">👩‍🏫</span>
+          <div>
+            <strong>先生の声かけ：</strong>正弦定理は丸暗記しなくて大丈夫！頂点 <span class="math" data-tex="C"></span> から垂線 <span class="math" data-tex="h"></span> を下ろすと、<strong>「左側から見た高さ」</strong>と<strong>「右側から見た高さ」</strong>が同じになります。青い点 <span class="math" data-tex="C"></span> をドラッグして確かめてみよう！
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 左：ドラッグできる三角形SVG -->
+          <div class="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-slate-600">👆 頂点 C をドラッグ（またはスライダー）で動かせるよ！</span>
+              <div class="flex gap-1">
+                <button type="button" class="sine-view-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white" data-view="both">両方見る</button>
+                <button type="button" class="sine-view-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700" data-view="left">左 (b sin A)</button>
+                <button type="button" class="sine-view-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700" data-view="right">右 (a sin B)</button>
+              </div>
+            </div>
+
+            <svg id="sineLabSvg" viewBox="0 0 500 250" class="w-full h-auto bg-white rounded-xl border border-slate-200 select-none">
+              <rect width="500" height="250" fill="url(#smallGrid)" />
+              <!-- 延長線（鈍角時用） -->
+              <line id="slExtLine" x1="30" y1="210" x2="470" y2="210" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4" />
+              <!-- 左の直角三角形ハイライト -->
+              <polygon id="slLeftTri" points="110,210 220,210 220,80" fill="rgba(37,99,235,0.16)" />
+              <!-- 右の直角三角形ハイライト -->
+              <polygon id="slRightTri" points="390,210 220,210 220,80" fill="rgba(225,29,72,0.14)" />
+
+              <!-- 辺 -->
+              <line x1="110" y1="210" x2="390" y2="210" stroke="#059669" stroke-width="3.5" stroke-linecap="round" />
+              <line id="slSideB" x1="110" y1="210" x2="220" y2="80" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+              <line id="slSideA" x1="390" y1="210" x2="220" y2="80" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round" />
+
+              <!-- 垂線h -->
+              <line id="slHeightLine" x1="220" y1="80" x2="220" y2="210" stroke="#334155" stroke-width="2.5" stroke-dasharray="6,3" />
+              <polyline id="slRightMark" points="220,198 232,198 232,210" fill="none" stroke="#334155" stroke-width="1.8" />
+
+              <!-- 角度弧 -->
+              <path id="slArcA" d="" fill="rgba(225,29,72,0.2)" stroke="#e11d48" stroke-width="1.8" />
+              <path id="slArcB" d="" fill="rgba(37,99,235,0.2)" stroke="#2563eb" stroke-width="1.8" />
+
+              <!-- 頂点 -->
+              <circle cx="110" cy="210" r="5" fill="#e11d48" />
+              <text x="95" y="226" font-size="16" font-weight="900" fill="#e11d48">A</text>
+              <circle cx="390" cy="210" r="5" fill="#2563eb" />
+              <text x="398" y="226" font-size="16" font-weight="900" fill="#2563eb">B</text>
+              <text id="slFootH" x="220" y="228" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">H</text>
+
+              <!-- ドラッグ可能な頂点C -->
+              <circle id="slDragHalo" cx="220" cy="80" r="18" fill="rgba(5,150,105,0.16)" class="draggable-point" />
+              <circle id="slVertexC" cx="220" cy="80" r="8" fill="#059669" stroke="#ffffff" stroke-width="2.5" class="draggable-point" />
+              <text id="slLabelC" x="220" y="60" text-anchor="middle" font-size="16" font-weight="900" fill="#059669">C</text>
+
+              <!-- 辺と高さラベル -->
+              <g id="slLblB">
+                <rect x="0" y="0" width="54" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2" />
+                <text x="27" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8">b = 4.2</text>
+              </g>
+              <g id="slLblA">
+                <rect x="0" y="0" width="54" height="22" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.2" />
+                <text x="27" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#be123c">a = 5.4</text>
+              </g>
+              <g id="slLblH">
+                <rect x="0" y="0" width="60" height="22" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+                <text x="30" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">h = 3.25</text>
+              </g>
+            </svg>
+
+            <!-- 補助スライダー（キーボード・微調整用） -->
+            <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="font-bold text-slate-600 block mb-1">頂点 C の左右位置（鈍角も試せる！）</label>
+                <input id="slCxSlider" type="range" min="55" max="445" value="220" class="w-full" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-600 block mb-1">高さ h</label>
+                <input id="slCySlider" type="range" min="55" max="155" value="80" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：導出ステップ＆リアルタイム一致検証 -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-4 space-y-3">
+              <div class="text-xs font-extrabold text-indigo-800">📐 高さの2通りの表現 → 正弦定理！</div>
+              <div class="bg-white rounded-xl p-3 border border-indigo-100 space-y-2 text-sm">
+                <div>① 左の直角三角形より：<span class="math" data-tex="h = b\sin A"></span></div>
+                <div>② 右の直角三角形より：<span class="math" data-tex="h = a\sin B"></span></div>
+                <div class="pt-1 border-t border-slate-100 font-bold text-indigo-800">
+                  同じ高さ <span class="math" data-tex="h"></span> なのでイコールで結ぶと：
+                </div>
+                <div class="math-block text-center" data-tex="b\sin A = a\sin B \;\Longrightarrow\; \frac{a}{\sin A} = \frac{b}{\sin B}"></div>
+                <div class="text-xs text-slate-600 text-center">同様に辺 <span class="math" data-tex="c"></span> もそろえると：</div>
+                <div class="math-block text-center" data-tex="\frac{a}{\sin A} = \frac{b}{\sin B} = \frac{c}{\sin C}"></div>
+              </div>
+            </div>
+
+            <!-- 数値リアルタイム検証 -->
+            <div class="rounded-2xl bg-slate-900 text-white p-4 space-y-2.5">
+              <div class="text-xs font-bold text-emerald-300 flex items-center justify-between">
+                <span>🔍 今の三角形で本当に一致するか検証！</span>
+                <span id="slObtuseNote" class="text-[11px] bg-white/10 px-2 py-0.5 rounded">鋭角</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-white/10 rounded-xl p-2.5">
+                  <div class="text-blue-300 font-bold">左から出した高さ</div>
+                  <div id="slValLeftH" class="mt-1 font-mono text-sm font-bold"></div>
+                </div>
+                <div class="bg-white/10 rounded-xl p-2.5">
+                  <div class="text-rose-300 font-bold">右から出した高さ</div>
+                  <div id="slValRightH" class="mt-1 font-mono text-sm font-bold"></div>
+                </div>
+                <div class="bg-emerald-500/20 border border-emerald-400/30 rounded-xl p-2.5">
+                  <div class="text-emerald-200 font-bold"><span class="math" data-tex="\frac{a}{\sin A}"></span> の値</div>
+                  <div id="slRatioA" class="mt-1 font-mono text-base font-extrabold text-emerald-300"></div>
+                </div>
+                <div class="bg-emerald-500/20 border border-emerald-400/30 rounded-xl p-2.5">
+                  <div class="text-emerald-200 font-bold"><span class="math" data-tex="\frac{b}{\sin B}"></span> の値</div>
+                  <div id="slRatioB" class="mt-1 font-mono text-base font-extrabold text-emerald-300"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- パートB：主例題ステップ解説 -->
+      <div class="bg-white rounded-2xl border-2 border-blue-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs">主例題</span>
+            <span class="math" data-tex="A=30^\circ,\; B=60^\circ,\; a=4"></span> の三角形の面積を求めよう。
+          </h3>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500">辺 <span class="math" data-tex="a"></span> を変えて試す：</span>
+            <select id="mainExSelect" class="text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50">
+              <option value="4" selected>a = 4（ワークシート主例題）</option>
+              <option value="6">a = 6（必須Bと同じ！）</option>
+              <option value="2">a = 2（練習用）</option>
+              <option value="8">a = 8（練習用）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 図（ワークシート準拠の色分け） -->
+          <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 text-center">
+            <div class="text-xs font-extrabold text-emerald-700 mb-2">まず角 C を求めてから、正弦定理で b！</div>
+            <svg viewBox="0 0 360 220" class="w-full h-auto bg-white rounded-xl border border-slate-200">
+              <!-- 直角三角形 A(45,175), C(285,175), B(285,36.44) -->
+              <polygon points="45,175 285,175 285,36.44" fill="rgba(59,130,246,0.08)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- 角度弧 A=30° -->
+              <path d="M 45,175 L 90,175 A 45,45 0 0,0 83.97,152.5 Z" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="1.8" stroke-linejoin="round" />
+              <!-- 角度弧 B=60° -->
+              <path d="M 285,36.44 L 285,78.44 A 42,42 0 0,1 248.63,57.44 Z" fill="rgba(37,99,235,0.22)" stroke="#2563eb" stroke-width="1.8" stroke-linejoin="round" />
+              <!-- 直角マークC（Step1で表示） -->
+              <polyline id="meRightMark" points="269,175 269,159 285,159" fill="none" stroke="#059669" stroke-width="2.2" class="hidden" />
+
+              <!-- 頂点 -->
+              <text x="26" y="182" font-size="18" font-weight="900" fill="#1e293b">A</text>
+              <text x="296" y="36" font-size="18" font-weight="900" fill="#1e293b">B</text>
+              <text x="297" y="182" font-size="18" font-weight="900" fill="#1e293b">C</text>
+
+              <!-- バッジ -->
+              <rect x="92" y="140" width="46" height="24" rx="7" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4" />
+              <text x="115" y="157" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">30°</text>
+
+              <rect x="218" y="66" width="46" height="24" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4" />
+              <text x="241" y="83" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">60°</text>
+
+              <rect x="296" y="96" width="54" height="26" rx="7" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4" />
+              <text id="meSvgA" x="323" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">a = 4</text>
+
+              <rect x="130" y="184" width="76" height="26" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4" />
+              <text id="meSvgB" x="168" y="202" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">b = ?</text>
+
+              <text id="meSvgC" x="264" y="152" text-anchor="end" font-size="12" font-weight="800" fill="#059669"></text>
+            </svg>
+
+            <div class="mt-3 text-left text-xs bg-white rounded-xl p-3 border border-slate-200 space-y-1">
+              <div class="font-bold text-slate-700">🎯 ステップのねらいを確認：</div>
+              <p class="text-slate-600">正弦定理は「直接面積を出す公式」ではなく、<strong>足りない辺 <span class="math" data-tex="b"></span> を補う道具</strong>です！</p>
+            </div>
+          </div>
+
+          <!-- 右：ステップ・バイ・ステップ解説（1つずつ開ける！） -->
+          <div class="lg:col-span-7 space-y-3">
+            <!-- Step 1 -->
+            <div class="rounded-xl border border-slate-200 p-4 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-emerald-700">① 内角の和で残りの角 C を求める</span>
+                <button type="button" class="me-step-btn px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700" data-step="1">答えを見る</button>
+              </div>
+              <div class="mt-2 text-sm text-slate-600">
+                <span class="math" data-tex="C = 180^\circ - 30^\circ - 60^\circ = \text{？}"></span>
+              </div>
+              <div id="meStep1Ans" class="hidden mt-2 pt-2 border-t border-emerald-100 bg-emerald-50/70 rounded-lg p-3">
+                <div class="math-block" data-tex="C = 180^\circ - 30^\circ - 60^\circ = 90^\circ"></div>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="rounded-xl border border-slate-200 p-4 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-blue-700">② 正弦定理で足りない辺 b を補う</span>
+                <button type="button" class="me-step-btn px-3 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700" data-step="2">答えを見る</button>
+              </div>
+              <div id="meStep2Prompt" class="mt-2 text-sm text-slate-600"></div>
+              <div id="meStep2Ans" class="hidden mt-2 pt-2 border-t border-blue-100 bg-blue-50/70 rounded-lg p-3 space-y-2">
+                <div id="meStep2Math"></div>
+                <!-- つまずき解消ボックス -->
+                <details class="bg-white rounded-lg border border-blue-200 p-2.5 text-xs">
+                  <summary class="font-bold text-amber-700 cursor-pointer">🍰 つまずき解消：「4 ÷ (1/2)」を 2 にしてしまう人へ！</summary>
+                  <p class="mt-1.5 text-slate-700 leading-relaxed">
+                    <span class="math" data-tex="\frac{4}{\frac{1}{2}}"></span> は「4個のケーキを半分（<span class="math" data-tex="\frac{1}{2}"></span>）ずつ切ったら何切れになるか？」という意味。<strong>4 × 2 = 8 切れ</strong>になります！<br />
+                    分数の割り算は「ひっくり返して掛ける（<span class="math" data-tex="\times 2"></span>）」と覚えておくと安心です。
+                  </p>
+                </details>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="rounded-xl border border-slate-200 p-4 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-indigo-700">③ そろった「2辺と間の角」で面積を求める</span>
+                <button type="button" class="me-step-btn px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700" data-step="3">答えを見る</button>
+              </div>
+              <div id="meStep3Prompt" class="mt-2 text-sm text-slate-600"></div>
+              <div id="meStep3Ans" class="hidden mt-2 pt-2 border-t border-indigo-100 bg-indigo-50/70 rounded-lg p-3 space-y-2">
+                <div id="meStep3Math"></div>
+                <div class="text-xs text-slate-600 bg-white rounded-lg p-2.5 border border-indigo-100">
+                  <strong>💡 別解もOK！</strong> <span class="math" data-tex="C=90^\circ"></span> なので、<span class="math" data-tex="30^\circ, 60^\circ, 90^\circ"></span> の直角三角形の比（<span class="math" data-tex="1 : 2 : \sqrt{3}"></span>）から直接 <span class="math" data-tex="b"></span> を求めても完璧です！
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+              <button type="button" id="meResetBtn" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">すべて隠す</button>
+              <button type="button" id="meRevealAllBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">すべて表示</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" onclick="switchTab('tab2')" class="px-4 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+          ← 2. 作戦会議
+        </button>
+        <button type="button" onclick="switchTab('tab4')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition">
+          <span>次へ：4. 余弦定理ラボ（発展）</span><span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 4: 余弦定理ラボ（3辺から角を補う・発展）
+    ============================================================ -->
+    <section id="tab4" class="tab-panel hidden space-y-6">
+      <!-- パートA：余弦定理は「斜めの三角形への三平方の定理の拡張」 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-black">4</span>
+            余弦定理で「足りない角」を補う（発展）
+          </h2>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            目安 27〜36分
+          </span>
+        </div>
+
+        <div class="self-study-only mb-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-950 flex items-start gap-2.5">
+          <span class="text-lg">👩‍🏫</span>
+          <div>
+            <strong>先生の声かけ：</strong>3辺しか分かっていないときは「角がゼロ」なので面積公式に入れられません。そこで<strong>「角を補う道具」＝余弦定理</strong>の出番！実は、中学で習った三平方の定理を斜めの三角形に広げただけなんです。
+          </div>
+        </div>
+
+        <!-- インタラクティブ余弦定理ビジュアライザ -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-6 bg-slate-50 rounded-2xl border border-slate-200 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-600">辺 <span class="math" data-tex="b=5, c=8"></span> を固定して角 <span class="math" data-tex="A"></span> を変えてみよう</span>
+              <span id="cosLabAngleBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">A = 60°</span>
+            </div>
+
+            <svg id="cosLabSvg" viewBox="0 0 480 255" class="w-full h-auto bg-white rounded-xl border border-slate-200">
+              <rect width="480" height="255" fill="url(#smallGrid)" />
+              <!-- 底辺延長線 -->
+              <line id="clBaseExt" x1="20" y1="205" x2="195" y2="205" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="4,4" />
+              <!-- 三角形 -->
+              <polygon id="clTri" points="195,205 419,205 265,84" fill="rgba(251,191,36,0.14)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- 右の直角三角形（三平方の定理の対象） -->
+              <polygon id="clPythTri" points="265,205 419,205 265,84" fill="rgba(225,29,72,0.10)" />
+
+              <!-- 水平成分 b cos A と 残り c - b cos A の強調 -->
+              <line id="clHorizBcos" x1="195" y1="205" x2="265" y2="205" stroke="#2563eb" stroke-width="4" />
+              <line id="clHorizRem" x1="265" y1="205" x2="419" y2="205" stroke="#059669" stroke-width="4" />
+
+              <!-- 辺bと辺a -->
+              <line id="clSideB" x1="195" y1="205" x2="265" y2="84" stroke="#2563eb" stroke-width="3.2" />
+              <line id="clSideA" x1="419" y1="205" x2="265" y2="84" stroke="#e11d48" stroke-width="3.5" />
+
+              <!-- 垂線 b sin A -->
+              <line id="clHeight" x1="265" y1="84" x2="265" y2="205" stroke="#475569" stroke-width="2.2" stroke-dasharray="5,3" />
+              <polyline id="clRightMark" points="265,193 277,193 277,205" fill="none" stroke="#475569" stroke-width="1.6" />
+
+              <!-- 角Aの弧 -->
+              <path id="clArcA" d="" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="1.8" />
+
+              <!-- 頂点 -->
+              <circle cx="195" cy="205" r="4.5" fill="#1e293b" />
+              <text x="195" y="224" text-anchor="middle" font-size="16" font-weight="900" fill="#1e293b">A</text>
+              <circle cx="419" cy="205" r="4.5" fill="#1e293b" />
+              <text x="429" y="220" font-size="16" font-weight="900" fill="#1e293b">B</text>
+              <circle id="clVertexC" cx="265" cy="84" r="5" fill="#1e293b" />
+              <text id="clTextC" x="265" y="68" text-anchor="middle" font-size="16" font-weight="900" fill="#1e293b">C</text>
+
+              <!-- 辺・高さラベル -->
+              <rect id="clBgB" x="178" y="122" width="48" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2" />
+              <text id="clTxtB" x="202" y="137" text-anchor="middle" font-size="12" font-weight="800" fill="#1d4ed8">b = 5</text>
+
+              <rect id="clBgA" x="324" y="119" width="64" height="22" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.2" />
+              <text id="clTxtA" x="356" y="134" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">a = 7.00</text>
+
+              <rect id="clBgH" x="238" y="133" width="54" height="22" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+              <text id="clTxtH" x="265" y="148" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">b sin A</text>
+
+              <text id="clBaseDesc" x="307" y="242" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">c = 8（水平 b cos A ＋ 残り）</text>
+            </svg>
+
+            <div class="mt-3 space-y-2">
+              <input id="cosAngleSlider" type="range" min="30" max="150" step="1" value="60" class="w-full" />
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="cos-preset px-3 py-1 rounded-lg text-xs font-bold bg-amber-600 text-white" data-ang="60">60°（発展例題：a=7）</button>
+                <button type="button" class="cos-preset px-3 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100" data-ang="90">90°（三平方の定理！）</button>
+                <button type="button" class="cos-preset px-3 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100" data-ang="120">120°（鈍角でcosが負）</button>
+              </div>
+              <div id="cosLiveRelation" class="rounded-xl bg-slate-900 text-white p-3 text-xs sm:text-sm"></div>
+            </div>
+          </div>
+
+          <!-- 右：三平方の定理からの導出（折りたたみ/ステップ） -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 space-y-2.5">
+              <div class="text-xs font-extrabold text-amber-900">📐 なぜ余弦定理が成り立つの？（三平方の定理の拡張）</div>
+              <div class="bg-white rounded-xl p-3.5 border border-amber-100 space-y-2 text-xs sm:text-sm text-slate-700">
+                <p>右側の直角三角形に注目すると、底辺は <span class="math" data-tex="c - b\cos A"></span>、高さは <span class="math" data-tex="b\sin A"></span>、斜辺は <span class="math" data-tex="a"></span> です。</p>
+                <div class="math-block" data-tex="a^2 = (c - b\cos A)^2 + (b\sin A)^2"></div>
+                <p>展開して整理すると（<span class="math" data-tex="\cos^2 A + \sin^2 A = 1"></span> を利用）：</p>
+                <div class="math-block" data-tex="a^2 = c^2 - 2bc\cos A + b^2(\cos^2 A + \sin^2 A)"></div>
+                <div class="p-2.5 rounded-xl bg-amber-100/80 border border-amber-300 text-center">
+                  <div class="text-[11px] font-bold text-amber-900 mb-0.5">【余弦定理】</div>
+                  <div class="math-block" data-tex="a^2 = b^2 + c^2 - 2bc\cos A"></div>
+                </div>
+                <p class="text-xs text-slate-500">
+                  ※ <span class="math" data-tex="A=90^\circ"></span> のときは <span class="math" data-tex="\cos 90^\circ = 0"></span> なので、おなじみの <span class="math" data-tex="a^2 = b^2 + c^2"></span> に戻ります！
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- パートB：発展例題（a=7, b=5, c=8）ステップ解説 -->
+      <div class="bg-white rounded-2xl border-2 border-amber-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs">発展例題</span>
+            <span id="advExTitle"></span>
+          </h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="adv-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white" data-case="758">7, 5, 8（ワークシート）</button>
+            <button type="button" class="adv-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50" data-case="735">7, 3, 5（鈍角120°）</button>
+            <button type="button" class="adv-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50" data-case="534">5, 3, 4（直角90°）</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 text-center">
+            <div class="text-xs font-extrabold text-amber-800 mb-2">3辺からまず角 A を余弦定理で求める！</div>
+            <svg id="advExSvg" viewBox="0 0 360 220" class="w-full h-auto bg-white rounded-xl border border-slate-200"></svg>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3" id="advExStepsContainer">
+            <!-- JSでステップを動的生成 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" onclick="switchTab('tab3')" class="px-4 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+          ← 3. 正弦定理ラボ
+        </button>
+        <button type="button" onclick="switchTab('tab5')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition">
+          <span>次へ：5. 段階別演習に挑戦！</span><span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 5: 段階別演習（必須A・必須B・標準・発展＋紙帯シミュレータ）
+    ============================================================ -->
+    <section id="tab5" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">5</span>
+            段階別演習（必須A・B → 標準 → 発展）
+          </h2>
+          <div class="flex items-center gap-2">
+            <span id="exScoreBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              クリア数：0 / 4
+            </span>
+          </div>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          まず<strong>「何が足りないか（作戦）」</strong>を選んでから計算しよう！分からないときはヒントボタンや右上の「📐三角比表」も活用してね。
+        </p>
+
+        <!-- 問題切り替えタブ -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6" id="exTabs">
+          <button type="button" data-ex="exA" class="ex-tab-btn p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-extrabold text-xs sm:text-sm text-left transition">
+            <div class="flex items-center justify-between">
+              <span>[必須A]</span>
+              <span id="status-exA" class="text-xs">⬜</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-600 mt-0.5">2辺と間の角</div>
+          </button>
+          <button type="button" data-ex="exB" class="ex-tab-btn p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm text-left hover:bg-slate-50 transition">
+            <div class="flex items-center justify-between">
+              <span>[必須B]</span>
+              <span id="status-exB" class="text-xs">⬜</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-600 mt-0.5">1辺と2角（正弦定理）</div>
+          </button>
+          <button type="button" data-ex="exC" class="ex-tab-btn p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm text-left hover:bg-slate-50 transition">
+            <div class="flex items-center justify-between">
+              <span>[標準]</span>
+              <span id="status-exC" class="text-xs">⬜</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-600 mt-0.5">直角二等辺三角形</div>
+          </button>
+          <button type="button" data-ex="exD" class="ex-tab-btn p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm text-left hover:bg-slate-50 transition">
+            <div class="flex items-center justify-between">
+              <span>[発展]</span>
+              <span id="status-exD" class="text-xs">⬜</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-600 mt-0.5">逆問題（角をすべて）</div>
+          </button>
+        </div>
+
+        <!-- 演習コンテンツ描画領域 -->
+        <div id="exContentArea"></div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" onclick="switchTab('tab4')" class="px-4 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+          ← 4. 余弦定理ラボ
+        </button>
+        <button type="button" onclick="switchTab('tab6')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition">
+          <span>次へ：★ 出口課題・振り返り</span><span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 6: まとめ・出口課題・セルフチェック
+    ============================================================ -->
+    <section id="tab6" class="tab-panel hidden space-y-6">
+      <!-- 合言葉フローチャート -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black">★</span>
+          今日のまとめ ＆ 出口課題（振り返り）
+        </h2>
+
+        <div class="rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white p-4 sm:p-5 mb-6">
+          <div class="text-xs font-bold text-indigo-200 mb-2">板書に残す合言葉の流れ</div>
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-base font-extrabold">
+            <span class="bg-white/15 px-3 py-2 rounded-xl">① 求めたいもの（面積）</span>
+            <span>→</span>
+            <span class="bg-white/15 px-3 py-2 rounded-xl">② 必要な情報（2辺＋間の角）</span>
+            <span>→</span>
+            <span class="bg-white/15 px-3 py-2 rounded-xl">③ 不足を補う（正弦・余弦）</span>
+            <span>→</span>
+            <span class="bg-amber-400 text-slate-900 px-3.5 py-2 rounded-xl shadow">④ 面積ゲット！</span>
+          </div>
+        </div>
+
+        <!-- 出口課題 -->
+        <div class="rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 space-y-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold mb-1.5">出口課題</span>
+            <p class="text-sm sm:text-base font-extrabold text-slate-900">
+              Q. 「1辺と2角」が分かる三角形の面積を求めるには、何をどの順番で求めるか自分の言葉で説明しよう。
+            </p>
+          </div>
+
+          <textarea id="exitAnswerInput" rows="4"
+            class="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none leading-relaxed"
+            placeholder="例：まず三角形の内角の和を使って〜、次に〜を使って〜を求めてから…"></textarea>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" id="checkExitKeywordsBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              ✨ ポイントをチェックする
+            </button>
+            <button type="button" id="toggleModelAnswerBtn" class="px-4 py-2.5 rounded-xl bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-bold transition">
+              📖 模範例と見比べる
+            </button>
+          </div>
+
+          <!-- キーワードチェック結果 -->
+          <div id="exitKeywordFeedback" class="hidden rounded-xl bg-white border border-indigo-200 p-4 space-y-2 text-xs sm:text-sm"></div>
+
+          <!-- 模範例 -->
+          <div id="exitModelAnswer" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-emerald-800">🌟 模範例（サポートシートより）</div>
+            <p class="text-sm font-bold text-slate-800 leading-relaxed">
+              「まず三角形の<strong>内角の和（180°）</strong>で残りの角を求め、次に<strong>正弦定理</strong>を使って足りないもう1辺の長さを補ってから、そろった<strong>『2辺とその間の角』</strong>で高さ・面積を求める。」
+            </p>
+          </div>
+        </div>
+
+        <!-- セルフチェックリスト -->
+        <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3">
+          <div class="font-extrabold text-sm sm:text-base text-slate-900">✅ セルフチェック（今日の到達度を確認しよう）</div>
+          <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-blue-300 transition">
+            <input type="checkbox" class="self-check mt-0.5 w-5 h-5 accent-blue-600 rounded" />
+            <span class="text-sm font-bold text-slate-700">足りない情報を計算前に判断できた（作戦を立ててから立式できた）</span>
+          </label>
+          <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-blue-300 transition">
+            <input type="checkbox" class="self-check mt-0.5 w-5 h-5 accent-blue-600 rounded" />
+            <span class="text-sm font-bold text-slate-700">正弦定理で未知の辺を補って面積を求められた</span>
+          </label>
+          <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-blue-300 transition">
+            <input type="checkbox" class="self-check mt-0.5 w-5 h-5 accent-blue-600 rounded" />
+            <span class="text-sm font-bold text-slate-700">逆問題で鋭角・鈍角の2解（<span class="math" data-tex="30^\circ, 150^\circ"></span>）を確認できた</span>
+          </label>
+          <div id="selfCheckSummary" class="text-xs sm:text-sm font-bold text-blue-700 pt-1"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-start">
+        <button type="button" onclick="switchTab('tab5')" class="px-4 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+          ← 5. 段階別演習に戻る
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== いつでも開ける「三角比表＆公式」モーダル ==================== -->
+  <div id="trigModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span>📐</span> 復習用 三角比表 ＆ 本時の公式まとめ
+        </h3>
+        <button id="closeTrigModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- 三角比表 -->
+      <div>
+        <div class="text-xs font-bold text-slate-500 mb-2">角度をタップすると列がハイライトされるよ！補角（例：30°と150°）の関係も見比べてみよう。</div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-center border-collapse text-xs sm:text-sm" id="trigTable">
+            <thead>
+              <tr class="bg-indigo-50 text-indigo-900">
+                <th class="p-2.5 border border-slate-200 font-extrabold">角度</th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="1"><span class="math" data-tex="30^\circ"></span></th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="2"><span class="math" data-tex="45^\circ"></span></th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="3"><span class="math" data-tex="60^\circ"></span></th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="4"><span class="math" data-tex="90^\circ"></span></th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="5"><span class="math" data-tex="120^\circ"></span></th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="6"><span class="math" data-tex="135^\circ"></span></th>
+                <th class="p-2.5 border border-slate-200 font-extrabold cursor-pointer hover:bg-indigo-100" data-col="7"><span class="math" data-tex="150^\circ"></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="bg-white">
+                <td class="p-2.5 border border-slate-200 font-extrabold text-rose-700 bg-rose-50/50">正弦 (<span class="math" data-tex="\sin"></span>)</td>
+                <td class="p-2.5 border border-slate-200" data-col="1"><span class="math" data-tex="\frac{1}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="2"><span class="math" data-tex="\frac{\sqrt{2}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="3"><span class="math" data-tex="\frac{\sqrt{3}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="4"><span class="math" data-tex="1"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="5"><span class="math" data-tex="\frac{\sqrt{3}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="6"><span class="math" data-tex="\frac{\sqrt{2}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="7"><span class="math" data-tex="\frac{1}{2}"></span></td>
+              </tr>
+              <tr class="bg-slate-50/40">
+                <td class="p-2.5 border border-slate-200 font-extrabold text-blue-700 bg-blue-50/50">余弦 (<span class="math" data-tex="\cos"></span>)</td>
+                <td class="p-2.5 border border-slate-200" data-col="1"><span class="math" data-tex="\frac{\sqrt{3}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="2"><span class="math" data-tex="\frac{\sqrt{2}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="3"><span class="math" data-tex="\frac{1}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="4"><span class="math" data-tex="0"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="5"><span class="math" data-tex="-\frac{1}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="6"><span class="math" data-tex="-\frac{\sqrt{2}}{2}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="7"><span class="math" data-tex="-\frac{\sqrt{3}}{2}"></span></td>
+              </tr>
+              <tr class="bg-white">
+                <td class="p-2.5 border border-slate-200 font-extrabold text-emerald-700 bg-emerald-50/50">正接 (<span class="math" data-tex="\tan"></span>)</td>
+                <td class="p-2.5 border border-slate-200" data-col="1"><span class="math" data-tex="\frac{\sqrt{3}}{3}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="2"><span class="math" data-tex="1"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="3"><span class="math" data-tex="\sqrt{3}"></span></td>
+                <td class="p-2.5 border border-slate-200 text-[11px] font-bold text-slate-400" data-col="4">定義されない</td>
+                <td class="p-2.5 border border-slate-200" data-col="5"><span class="math" data-tex="-\sqrt{3}"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="6"><span class="math" data-tex="-1"></span></td>
+                <td class="p-2.5 border border-slate-200" data-col="7"><span class="math" data-tex="-\frac{\sqrt{3}}{3}"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 公式チートシート -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+          <div class="text-xs font-extrabold text-emerald-800 mb-1">① 面積の公式</div>
+          <div class="math-block" data-tex="S = \frac{1}{2}bc\sin A"></div>
+          <p class="text-[11px] text-slate-600">2辺とその<strong>間の角</strong>が必要！</p>
+        </div>
+        <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
+          <div class="text-xs font-extrabold text-blue-800 mb-1">② 正弦定理（辺を補う）</div>
+          <div class="math-block" data-tex="\frac{a}{\sin A} = \frac{b}{\sin B} = \frac{c}{\sin C}"></div>
+          <p class="text-[11px] text-slate-600">向かい合うペアがあるときに使う！</p>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+          <div class="text-xs font-extrabold text-amber-800 mb-1">③ 余弦定理（角を補う）</div>
+          <div class="math-block" data-tex="a^2 = b^2 + c^2 - 2bc\cos A"></div>
+          <p class="text-[11px] text-slate-600">3辺が分かっていて角がゼロのとき！</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- フッター -->
+  <footer class="mt-auto border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    高校数学Ⅰ｜三角比・正弦定理・余弦定理（第2時）インタラクティブ学習教材
+  </footer>
+
+  <!-- ==================== アプリケーションロジック ==================== -->
+  <script>
+    /**
+     * 安全にKaTeXで数式オブジェクトをレンダリングするヘルパー関数
+     */
+    function renderTex(el, tex, displayMode = false) {
+      if (!el) return;
+      try {
+        if (window.katex) {
+          window.katex.render(tex, el, {
+            displayMode: displayMode,
+            throwOnError: false,
+            strict: false
+          });
+        } else {
+          el.textContent = tex;
+        }
+      } catch (err) {
+        console.error('KaTeX render error:', err);
+        el.textContent = tex;
+      }
+    }
+
+    /**
+     * 指定コンテナ内のすべての .math / .math-block をKaTeXオブジェクトに変換
+     */
+    function renderAllMath(root = document) {
+      root.querySelectorAll('.math').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        if (tex) renderTex(el, tex, false);
+      });
+      root.querySelectorAll('.math-block').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        if (tex) renderTex(el, tex, true);
+      });
+    }
+
+    /**
+     * タブ切り替え機能
+     */
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+        panel.classList.remove('tab-panel-active');
+      });
+      const target = document.getElementById(tabId);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.add('tab-panel-active');
+      }
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-tab') === tabId;
+        if (isActive) {
+          btn.className = 'nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-blue-600 text-white shadow-sm';
+          btn.querySelector('span:first-child').className = 'w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs';
+        } else {
+          btn.className = 'nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+          btn.querySelector('span:first-child').className = 'w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-xs';
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ============================================================
+       TAB 1: 前時の復習シミュレータ
+    ============================================================ */
+    const EXACT_SIN = {
+      30: { tex: '\\frac{1}{2}', hTex: '3', sTex: '15' },
+      45: { tex: '\\frac{\\sqrt{2}}{2}', hTex: '3\\sqrt{2}', sTex: '15\\sqrt{2}' },
+      60: { tex: '\\frac{\\sqrt{3}}{2}', hTex: '3\\sqrt{3}', sTex: '15\\sqrt{3}' },
+      90: { tex: '1', hTex: '6', sTex: '30' },
+      120: { tex: '\\frac{\\sqrt{3}}{2}', hTex: '3\\sqrt{3}', sTex: '15\\sqrt{3}' },
+      135: { tex: '\\frac{\\sqrt{2}}{2}', hTex: '3\\sqrt{2}', sTex: '15\\sqrt{2}' },
+      150: { tex: '\\frac{1}{2}', hTex: '3', sTex: '15' }
+    };
+
+    function updateReviewSim(deg) {
+      const rad = (deg * Math.PI) / 180;
+      const Ax = 220, Ay = 210, Bx = 440, By = 210;
+      const scale = 22; // 1 unit = 22px (base 10 = 220px, side 6 = 132px)
+      const lenB = 6 * scale;
+      const Cx = Ax + lenB * Math.cos(rad);
+      const Cy = Ay - lenB * Math.sin(rad);
+      const hVal = 6 * Math.sin(rad);
+      const sVal = 0.5 * 10 * hVal;
+
+      // SVG座標更新
+      document.getElementById('revTri').setAttribute('points', `${Ax},${Ay} ${Bx},${By} ${Cx.toFixed(1)},${Cy.toFixed(1)}`);
+      document.getElementById('revSideB').setAttribute('x2', Cx.toFixed(1));
+      document.getElementById('revSideB').setAttribute('y2', Cy.toFixed(1));
+      document.getElementById('revVertexC').setAttribute('cx', Cx.toFixed(1));
+      document.getElementById('revVertexC').setAttribute('cy', Cy.toFixed(1));
+
+      // 垂線と底辺延長線
+      document.getElementById('revHeightLine').setAttribute('x1', Cx.toFixed(1));
+      document.getElementById('revHeightLine').setAttribute('y1', Cy.toFixed(1));
+      document.getElementById('revHeightLine').setAttribute('x2', Cx.toFixed(1));
+      document.getElementById('revHeightLine').setAttribute('y2', Ay);
+
+      const ext = document.getElementById('revBaseExt');
+      if (deg > 90) {
+        ext.setAttribute('x1', (Cx - 16).toFixed(1));
+        ext.setAttribute('x2', Ax);
+        ext.style.display = 'block';
+      } else {
+        ext.style.display = 'none';
+      }
+
+      // 直角マーク
+      const rmDir = deg > 90 ? 1 : -1;
+      const rmSize = 11;
+      document.getElementById('revRightAngle').setAttribute(
+        'points',
+        `${Cx.toFixed(1)},${Ay - rmSize} ${(Cx + rmDir * rmSize).toFixed(1)},${Ay - rmSize} ${(Cx + rmDir * rmSize).toFixed(1)},${Ay}`
+      );
+
+      // 角度の扇形
+      const rArc = 38;
+      const arcEndX = Ax + rArc * Math.cos(rad);
+      const arcEndY = Ay - rArc * Math.sin(rad);
+      document.getElementById('revAngleArc').setAttribute(
+        'd',
+        `M ${Ax},${Ay} L ${Ax + rArc},${Ay} A ${rArc},${rArc} 0 0,0 ${arcEndX.toFixed(1)},${arcEndY.toFixed(1)} Z`
+      );
+
+      // 補角の扇形（鈍角時）
+      const suppArc = document.getElementById('revSuppArc');
+      const suppText = document.getElementById('revSuppText');
+      if (deg > 90) {
+        const sr = 28;
+        const sx = Ax + sr * Math.cos(rad);
+        const sy = Ay - sr * Math.sin(rad);
+        suppArc.setAttribute('d', `M ${Ax},${Ay} L ${Ax - sr},${Ay} A ${sr},${sr} 0 0,1 ${sx.toFixed(1)},${sy.toFixed(1)} Z`);
+        suppArc.style.display = 'block';
+        suppText.textContent = `補角 ${180 - deg}°`;
+        suppText.setAttribute('x', Ax - 74);
+        suppText.setAttribute('y', Ay - 12);
+      } else {
+        suppArc.style.display = 'none';
+        suppText.textContent = '';
+      }
+
+      // ラベル位置調整
+      const midBx = (Ax + Cx) / 2;
+      const midBy = (Ay + Cy) / 2;
+      let bBoxX, bBoxY;
+      if (deg <= 90) {
+        // 鋭角・直角：辺6の外側（左上）に配置し、高さラベル（右）と分離
+        const nx = -Math.sin(rad);
+        const ny = -Math.cos(rad);
+        bBoxX = midBx + nx * 34 - 26;
+        bBoxY = midBy + ny * 22 - 11;
+      } else {
+        // 鈍角：辺6の右側へ逃がし、高さラベル（垂線の左）との重なりを防止
+        bBoxX = midBx + 26 * Math.sin(rad) - 26;
+        bBoxY = midBy - 11;
+      }
+      document.getElementById('revSideLabelBg').setAttribute('x', bBoxX.toFixed(1));
+      document.getElementById('revSideLabelBg').setAttribute('y', bBoxY.toFixed(1));
+      document.getElementById('revSideLabelText').setAttribute('x', (bBoxX + 26).toFixed(1));
+      document.getElementById('revSideLabelText').setAttribute('y', (bBoxY + 15).toFixed(1));
+
+      const hLabelX = deg > 90 ? Cx - 68 : Cx + 8;
+      const hLabelY = (Cy + Ay) / 2 - 11;
+      document.getElementById('revHeightLabelBg').setAttribute('x', Math.max(8, Math.min(450, hLabelX)).toFixed(1));
+      document.getElementById('revHeightLabelBg').setAttribute('y', hLabelY.toFixed(1));
+      document.getElementById('revHeightLabelText').setAttribute('x', (Math.max(8, Math.min(450, hLabelX)) + 31).toFixed(1));
+      document.getElementById('revHeightLabelText').setAttribute('y', (hLabelY + 15).toFixed(1));
+      document.getElementById('revHeightLabelText').textContent = `h = ${hVal.toFixed(2)}`;
+
+      const angLblRad = rad / 2;
+      document.getElementById('revAngleText').setAttribute('x', (Ax + 50 * Math.cos(angLblRad) - 10).toFixed(1));
+      document.getElementById('revAngleText').setAttribute('y', (Ay - 48 * Math.sin(angLblRad) + 4).toFixed(1));
+      document.getElementById('revAngleText').textContent = `${deg}°`;
+      document.getElementById('revAngleDisplay').textContent = `${deg}°`;
+
+      // 数式オブジェクト更新
+      const exact = EXACT_SIN[deg];
+      const fH = document.getElementById('revFormulaH');
+      const fS = document.getElementById('revFormulaS');
+      if (exact) {
+        renderTex(fH, `h = 6\\sin ${deg}^\\circ = 6 \\times ${exact.tex} = ${exact.hTex}`, false);
+        renderTex(fS, `S = \\frac{1}{2} \\times 10 \\times ${exact.hTex} = ${exact.sTex}`, false);
+      } else {
+        renderTex(fH, `h = 6\\sin ${deg}^\\circ \\approx ${hVal.toFixed(2)}`, false);
+        renderTex(fS, `S = \\frac{1}{2} \\times 10 \\times ${hVal.toFixed(2)} \\approx ${sVal.toFixed(2)}`, false);
+      }
+
+      // バッジと解説メッセージ
+      const badge = document.getElementById('revTypeBadge');
+      const hint = document.getElementById('revDynamicHint');
+      if (deg < 90) {
+        badge.textContent = '鋭角';
+        hint.textContent = deg === 30
+          ? '✨ 30° のとき高さは 3、面積は 15 です！今度は 150° に動かして比べてみよう。'
+          : `鋭角 ${deg}° のとき、垂線は底辺の内側に下ります。補角 ${180 - deg}° と高さが同じになります！`;
+      } else if (deg === 90) {
+        badge.textContent = '直角（高さ最大！）';
+        hint.textContent = '✨ 90° のとき sin 90° = 1 となり、斜めの辺 6 そのものが高さになって面積が最大（30）になります！';
+      } else {
+        badge.textContent = '鈍角（底辺の延長へ垂線）';
+        hint.textContent = deg === 150
+          ? '🎯 150° でも補角が 30° なので、高さは 3 のまま！面積も 30° とまったく同じ 15 になります！'
+          : `鈍角 ${deg}° では底辺を延長した線へ垂線を下ろします。補角 ${180 - deg}° と sin の値が同じ（縦の割合が同じ）です！`;
+      }
+    }
+
+    /* ============================================================
+       TAB 2: 辺と角の対応チェッカー ＆ 4パターンカード
+    ============================================================ */
+    let selectedElems = new Set(['a', 'b', 'C']);
+
+    function updateCorrespChecker() {
+      const elemColors = {
+        a: { active: 'border-rose-500 bg-rose-500 text-white shadow-sm', idle: 'border-rose-200 bg-rose-50/50 text-rose-700 hover:bg-rose-100' },
+        A: { active: 'border-rose-500 bg-rose-500 text-white shadow-sm', idle: 'border-rose-200 bg-rose-50/50 text-rose-700 hover:bg-rose-100' },
+        b: { active: 'border-blue-600 bg-blue-600 text-white shadow-sm', idle: 'border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100' },
+        B: { active: 'border-blue-600 bg-blue-600 text-white shadow-sm', idle: 'border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100' },
+        c: { active: 'border-emerald-600 bg-emerald-600 text-white shadow-sm', idle: 'border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100' },
+        C: { active: 'border-emerald-600 bg-emerald-600 text-white shadow-sm', idle: 'border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100' }
+      };
+
+      // ボタンとSVGの表示更新
+      document.querySelectorAll('.elem-toggle').forEach((btn) => {
+        const k = btn.getAttribute('data-elem');
+        const active = selectedElems.has(k);
+        btn.className = `elem-toggle py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition ${active ? elemColors[k].active : elemColors[k].idle}`;
+      });
+
+      ['a', 'b', 'c'].forEach((s) => {
+        const line = document.getElementById(`corrSide${s.toUpperCase()}`);
+        line.setAttribute('opacity', selectedElems.has(s) ? '1' : '0.22');
+        line.setAttribute('stroke-width', selectedElems.has(s) ? '5' : '3');
+      });
+      ['A', 'B', 'C'].forEach((ang) => {
+        const arc = document.getElementById(`corrAng${ang}`);
+        arc.setAttribute('fill-opacity', selectedElems.has(ang) ? '1' : '0.2');
+        arc.setAttribute('stroke-width', selectedElems.has(ang) ? '2.8' : '1.2');
+      });
+
+      const sides = ['a', 'b', 'c'].filter((x) => selectedElems.has(x));
+      const angles = ['A', 'B', 'C'].filter((x) => selectedElems.has(x));
+      const card = document.getElementById('corrDiagCard');
+      const hLine = document.getElementById('corrHeightLine');
+      const hText = document.getElementById('corrHeightText');
+      hLine.classList.add('hidden');
+      hText.classList.add('hidden');
+
+      if (selectedElems.size !== 3) {
+        card.className = 'rounded-2xl border-2 border-slate-200 bg-slate-50 p-5';
+        card.innerHTML = `
+          <div class="text-sm font-extrabold text-slate-700 mb-1">情報をちょうど 3つ 選んでみよう！（現在 ${selectedElems.size} 個）</div>
+          <p class="text-xs text-slate-500">三角形の面積を求める作戦を自動で診断するよ。</p>
+        `;
+        return;
+      }
+
+      // パターン分類
+      if (sides.length === 2 && angles.length === 1) {
+        // 間の角か判定：選ばれていない1辺の対角が選ばれているか
+        const missingSide = ['a', 'b', 'c'].find((s) => !selectedElems.has(s));
+        const isIncluded = angles[0] === missingSide.toUpperCase();
+        if (isIncluded) {
+          hLine.classList.remove('hidden');
+          hText.classList.remove('hidden');
+          const formulaTex = `S = \\frac{1}{2}${sides[0]}${sides[1]}\\sin ${angles[0]}`;
+          card.className = 'rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-5';
+          card.innerHTML = `
+            <div class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold mb-2">パターン①：2辺と間の角</div>
+            <h4 class="text-base font-extrabold text-emerald-950 mb-2">✅ 足りないものなし！すぐ面積公式へ！</h4>
+            <div class="bg-white rounded-xl p-3 border border-emerald-200 text-center my-2">
+              <div class="math-block" data-tex="${formulaTex}"></div>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-900">2辺 <span class="math" data-tex="${sides[0]}, ${sides[1]}"></span> が交わる頂点 <span class="math" data-tex="${angles[0]}"></span> の角が分かっているので、そのまま高さを出して面積が求まります！</p>
+          `;
+        } else {
+          card.className = 'rounded-2xl border-2 border-rose-400 bg-rose-50 p-5';
+          card.innerHTML = `
+            <div class="inline-block px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-bold mb-2">パターン④：2辺と「間ではない角」</div>
+            <h4 class="text-base font-extrabold text-rose-950 mb-2">⚠️ そのまま面積公式には入れない！</h4>
+            <p class="text-xs sm:text-sm text-rose-900 leading-relaxed">
+              辺 <span class="math" data-tex="${sides[0]}"></span> と辺 <span class="math" data-tex="${sides[1]}"></span> の間の角は<strong>角 <span class="math" data-tex="${missingSide.toUpperCase()}"></span></strong> です。角 <span class="math" data-tex="${angles[0]}"></span> は間ではないため、まずは向かい合うペアを使って<strong>正弦定理で角の候補を調べる</strong>必要があります！
+            </p>
+          `;
+        }
+      } else if (sides.length === 1 && angles.length === 2) {
+        card.className = 'rounded-2xl border-2 border-blue-400 bg-blue-50 p-5';
+        card.innerHTML = `
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-bold mb-2">パターン②：1辺と2角</div>
+          <h4 class="text-base font-extrabold text-blue-950 mb-2">🔧 別の「辺」が足りない！</h4>
+          <p class="text-xs sm:text-sm text-blue-900 leading-relaxed">
+            ① まず<strong>内角の和（<span class="math" data-tex="180^\circ"></span>）</strong>で残りの角を出す。<br />
+            ② 次に<strong>正弦定理</strong>で足りないもう1辺を補う。<br />
+            ③ そろった「2辺と間の角」で面積公式へ！
+          </p>
+        `;
+      } else if (sides.length === 3) {
+        card.className = 'rounded-2xl border-2 border-amber-400 bg-amber-50 p-5';
+        card.innerHTML = `
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-xs font-bold mb-2">パターン③：3辺（発展）</div>
+          <h4 class="text-base font-extrabold text-amber-950 mb-2">📐 「間の角」が足りない！</h4>
+          <p class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+            辺は全部あるけれど角がゼロ！<br />
+            まずは<strong>余弦定理</strong>でどれか1つの角（<span class="math" data-tex="\cos"></span> の値）を補ってから、その角を使って面積公式へ進みます。
+          </p>
+        `;
+      } else {
+        card.className = 'rounded-2xl border-2 border-slate-300 bg-slate-100 p-5';
+        card.innerHTML = `
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-slate-600 text-white text-xs font-bold mb-2">3角だけ（辺がゼロ）</div>
+          <h4 class="text-base font-extrabold text-slate-900 mb-2">❓ 大きさが決まらない！</h4>
+          <p class="text-xs sm:text-sm text-slate-700">角度だけでは相似な三角形が無限にできてしまい、面積は1つに決まりません。少なくとも<strong>1辺の長さ</strong>が必要です！</p>
+        `;
+      }
+      renderAllMath(card);
+    }
+
+    const INFO_CARDS_DATA = [
+      {
+        id: 'card1',
+        title: '① 2辺と間の角',
+        color: 'emerald',
+        question: '足りないものなし ⇒ すぐ（　？　）へ！',
+        options: ['面積公式', '正弦定理', '余弦定理'],
+        correct: 0,
+        explanation: '2辺とその間の角がそろっていれば、そのまま S = 1/2 bc sin A などの面積公式が使えます！'
+      },
+      {
+        id: 'card2',
+        title: '② 1辺と2角',
+        color: 'blue',
+        question: '別の「辺」が足りない ⇒ 内角の和と（　？　）で補う',
+        options: ['面積公式', '正弦定理', '余弦定理'],
+        correct: 1,
+        explanation: '内角の和で3つ目の角を出せば「向かい合う辺と角のペア」ができるので、正弦定理で足りない辺を補えます！'
+      },
+      {
+        id: 'card3',
+        title: '③ 3辺が分かる',
+        color: 'amber',
+        question: '「間の角」が足りない ⇒（　？　）で補う（発展）',
+        options: ['面積公式', '正弦定理', '余弦定理'],
+        correct: 2,
+        explanation: '角が1つも分からないときは、3辺から cos を求める「余弦定理」で角度を補います！'
+      },
+      {
+        id: 'card4',
+        title: '④ 2辺と間ではない角',
+        color: 'rose',
+        question: 'そのまま面積公式には入れない ⇒ どうする？',
+        options: ['そのまま計算する', '正弦定理で角の候補を調べる', '面積は求められない'],
+        correct: 1,
+        explanation: '間ではない角と向かい合う辺のペアを使って、正弦定理で他の角の候補を調べます（2通り出ることもあるので要注意！）。'
+      }
+    ];
+
+    function buildInfoCards() {
+      const container = document.getElementById('infoCardsContainer');
+      const colorMap = {
+        emerald: 'border-emerald-200 bg-emerald-50/40 text-emerald-900',
+        blue: 'border-blue-200 bg-blue-50/40 text-blue-900',
+        amber: 'border-amber-200 bg-amber-50/40 text-amber-900',
+        rose: 'border-rose-200 bg-rose-50/40 text-rose-900'
+      };
+      container.innerHTML = INFO_CARDS_DATA.map((c) => `
+        <div class="rounded-2xl border-2 ${colorMap[c.color]} p-4 space-y-2.5">
+          <div class="font-extrabold text-sm">${c.title}</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-700">${c.question}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${c.options.map((opt, idx) => `
+              <button type="button" class="info-card-opt px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+                data-card="${c.id}" data-idx="${idx}">${opt}</button>
+            `).join('')}
+          </div>
+          <div id="fb-${c.id}" class="hidden text-xs font-bold rounded-lg p-2.5 leading-relaxed"></div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.info-card-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-card');
+          const idx = Number(btn.getAttribute('data-idx'));
+          const cardData = INFO_CARDS_DATA.find((x) => x.id === cid);
+          const fb = document.getElementById(`fb-${cid}`);
+          fb.classList.remove('hidden');
+          if (idx === cardData.correct) {
+            fb.className = 'text-xs font-bold rounded-lg p-2.5 leading-relaxed bg-emerald-100 text-emerald-900 border border-emerald-300';
+            fb.textContent = `⭕ 正解！ ${cardData.explanation}`;
+          } else {
+            fb.className = 'text-xs font-bold rounded-lg p-2.5 leading-relaxed bg-rose-100 text-rose-900 border border-rose-300';
+            fb.textContent = '❌ 惜しい！何が足りなくて、どの道具で補うかもう一度考えてみよう。';
+          }
+        });
+      });
+    }
+
+    /* ============================================================
+       TAB 3: 正弦定理ラボ（ドラッグ可能な頂点C ＆ 主例題）
+    ============================================================ */
+    let slCx = 220, slCy = 80;
+    let slViewMode = 'both';
+
+    function updateSineLab() {
+      const Ax = 110, Ay = 210, Bx = 390, By = 210;
+      const scale = 40; // 40px = 1 unit
+
+      // 座標更新
+      document.getElementById('slLeftTri').setAttribute('points', `${Ax},${Ay} ${slCx},${Ay} ${slCx},${slCy}`);
+      document.getElementById('slRightTri').setAttribute('points', `${Bx},${By} ${slCx},${Ay} ${slCx},${slCy}`);
+
+      document.getElementById('slLeftTri').style.display = slViewMode === 'right' ? 'none' : 'block';
+      document.getElementById('slRightTri').style.display = slViewMode === 'left' ? 'none' : 'block';
+
+      document.getElementById('slSideB').setAttribute('x2', slCx);
+      document.getElementById('slSideB').setAttribute('y2', slCy);
+      document.getElementById('slSideA').setAttribute('x2', slCx);
+      document.getElementById('slSideA').setAttribute('y2', slCy);
+
+      document.getElementById('slHeightLine').setAttribute('x1', slCx);
+      document.getElementById('slHeightLine').setAttribute('y1', slCy);
+      document.getElementById('slHeightLine').setAttribute('x2', slCx);
+      document.getElementById('slHeightLine').setAttribute('y2', Ay);
+
+      const rmDir = slCx > Bx ? -1 : 1;
+      document.getElementById('slRightMark').setAttribute(
+        'points',
+        `${slCx},${Ay - 11} ${slCx + rmDir * 11},${Ay - 11} ${slCx + rmDir * 11},${Ay}`
+      );
+
+      document.getElementById('slDragHalo').setAttribute('cx', slCx);
+      document.getElementById('slDragHalo').setAttribute('cy', slCy);
+      document.getElementById('slVertexC').setAttribute('cx', slCx);
+      document.getElementById('slVertexC').setAttribute('cy', slCy);
+      document.getElementById('slLabelC').setAttribute('x', slCx);
+      document.getElementById('slLabelC').setAttribute('y', slCy - 16);
+      document.getElementById('slFootH').setAttribute('x', slCx);
+
+      // 辺の長さ・高さ・内角 A, B の計算
+      const h = (Ay - slCy) / scale;
+      const b = Math.hypot(slCx - Ax, Ay - slCy) / scale;
+      const a = Math.hypot(Bx - slCx, Ay - slCy) / scale;
+      const radA = Math.atan2(Ay - slCy, slCx - Ax);
+      const radB = Math.atan2(Ay - slCy, Bx - slCx);
+      const degA = (radA * 180) / Math.PI;
+      const degB = (radB * 180) / Math.PI;
+
+      // 角 A・角 B の扇形を更新
+      const rArc = 28;
+      document.getElementById('slArcA').setAttribute(
+        'd',
+        `M ${Ax},${Ay} L ${Ax + rArc},${Ay} A ${rArc},${rArc} 0 0,0 ${(Ax + rArc * Math.cos(radA)).toFixed(1)},${(Ay - rArc * Math.sin(radA)).toFixed(1)} Z`
+      );
+      document.getElementById('slArcB').setAttribute(
+        'd',
+        `M ${Bx},${By} L ${Bx - rArc},${By} A ${rArc},${rArc} 0 0,1 ${(Bx - rArc * Math.cos(radB)).toFixed(1)},${(By - rArc * Math.sin(radB)).toFixed(1)} Z`
+      );
+
+      // ラベル配置（鋭角・鈍角でも高さ h と辺 a, b が重ならないよう自動調整）
+      const midY = (Ay + slCy) / 2;
+      const lblB = document.getElementById('slLblB');
+      const lblA = document.getElementById('slLblA');
+      const lblH = document.getElementById('slLblH');
+
+      let bX = (Ax + slCx) / 2 - 58;
+      let aX = (Bx + slCx) / 2 + 8;
+      let hX = slCx - 30;
+
+      if (slCx < Ax) {
+        // 角Aが鈍角：高さは垂線の左、辺bは右へ逃がす
+        hX = Math.max(4, slCx - 66);
+        bX = (Ax + slCx) / 2 + 8;
+      } else if (slCx > Bx) {
+        // 角Bが鈍角：高さは垂線の右、辺aは左へ逃がす
+        hX = Math.min(436, slCx + 8);
+        aX = (Bx + slCx) / 2 - 62;
+      } else if (slCx - Ax < 45) {
+        // 辺bが垂線に近いとき：高さを右へ逃がす
+        hX = slCx + 8;
+      } else if (Bx - slCx < 45) {
+        // 辺aが垂線に近いとき：高さを左へ逃がす
+        hX = slCx - 66;
+      }
+
+      lblB.setAttribute('transform', `translate(${bX.toFixed(1)}, ${(midY - 12).toFixed(1)})`);
+      lblB.querySelector('text').textContent = `b = ${b.toFixed(2)}`;
+
+      lblA.setAttribute('transform', `translate(${aX.toFixed(1)}, ${(midY - 12).toFixed(1)})`);
+      lblA.querySelector('text').textContent = `a = ${a.toFixed(2)}`;
+
+      lblH.setAttribute('transform', `translate(${hX.toFixed(1)}, ${(midY - 11).toFixed(1)})`);
+      lblH.querySelector('text').textContent = `h = ${h.toFixed(2)}`;
+
+      // 数値検証表示
+      const leftH = b * Math.sin(radA);
+      const rightH = a * Math.sin(radB);
+      const ratioA = a / Math.sin(radA);
+      const ratioB = b / Math.sin(radB);
+
+      document.getElementById('slValLeftH').textContent = `${b.toFixed(2)} × sin ${degA.toFixed(0)}° = ${leftH.toFixed(2)}`;
+      document.getElementById('slValRightH').textContent = `${a.toFixed(2)} × sin ${degB.toFixed(0)}° = ${rightH.toFixed(2)}`;
+      document.getElementById('slRatioA').textContent = ratioA.toFixed(2);
+      document.getElementById('slRatioB').textContent = ratioB.toFixed(2);
+
+      const note = document.getElementById('slObtuseNote');
+      if (degA > 90 || degB > 90) {
+        note.textContent = '鈍角でも補角のsinでピタリ一致！';
+        note.className = 'text-[11px] bg-amber-500/30 text-amber-200 px-2 py-0.5 rounded font-bold';
+      } else {
+        note.textContent = '鋭角三角形（ピタリ一致！）';
+        note.className = 'text-[11px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded font-bold';
+      }
+    }
+
+    function initSineLabDrag() {
+      const svg = document.getElementById('sineLabSvg');
+      let dragging = false;
+
+      function moveFromClient(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return;
+        const svgP = pt.matrixTransform(ctm.inverse());
+        slCx = Math.max(55, Math.min(445, Math.round(svgP.x)));
+        slCy = Math.max(55, Math.min(155, Math.round(svgP.y)));
+        document.getElementById('slCxSlider').value = slCx;
+        document.getElementById('slCySlider').value = slCy;
+        updateSineLab();
+      }
+
+      const startDrag = (e) => {
+        dragging = true;
+        e.preventDefault();
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        moveFromClient(clientX, clientY);
+      };
+      const endDrag = () => { dragging = false; };
+
+      document.getElementById('slVertexC').addEventListener('mousedown', startDrag);
+      document.getElementById('slDragHalo').addEventListener('mousedown', startDrag);
+      document.getElementById('slVertexC').addEventListener('touchstart', startDrag, { passive: false });
+      document.getElementById('slDragHalo').addEventListener('touchstart', startDrag, { passive: false });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', endDrag);
+      window.addEventListener('touchend', endDrag);
+    }
+
+    // 主例題アップデート
+    function updateMainExample(aVal) {
+      const a = Number(aVal);
+      const halfAreaCoef = (a * a) / 2; // S = 1/2 * a * a*sqrt(3) = (a^2 / 2) * sqrt(3)
+      document.getElementById('meSvgA').textContent = `a = ${a}`;
+      document.getElementById('meSvgB').textContent = 'b = ?';
+      document.getElementById('meSvgC').textContent = '';
+      document.getElementById('meRightMark').classList.add('hidden');
+
+      renderTex(document.getElementById('meStep2Prompt'), `\\frac{${a}}{\\sin 30^\\circ} = \\frac{b}{\\sin 60^\\circ} \\;\\Longrightarrow\\; b = \\text{？}`, false);
+      renderTex(
+        document.getElementById('meStep2Math'),
+        `b = \\frac{${a}}{\\frac{1}{2}} \\times \\frac{\\sqrt{3}}{2} = ${a * 2} \\times \\frac{\\sqrt{3}}{2} = ${a}\\sqrt{3}`,
+        true
+      );
+      renderTex(document.getElementById('meStep3Prompt'), `S = \\frac{1}{2} \\times ${a} \\times b \\times \\sin 90^\\circ = \\text{？}`, false);
+      renderTex(
+        document.getElementById('meStep3Math'),
+        `S = \\frac{1}{2} \\times ${a} \\times ${a}\\sqrt{3} \\times 1 = ${halfAreaCoef}\\sqrt{3}`,
+        true
+      );
+
+      // ステップは初期状態では隠す
+      [1, 2, 3].forEach((n) => document.getElementById(`meStep${n}Ans`).classList.add('hidden'));
+    }
+
+    /* ============================================================
+       TAB 4: 余弦定理ラボ ＆ 発展例題
+    ============================================================ */
+    function updateCosLab(deg) {
+      const rad = (deg * Math.PI) / 180;
+      const b = 5, c = 8;
+      const scale = 28;
+      const Ax = 195, Ay = 205, Bx = Ax + c * scale, By = 205;
+      const Cx = Ax + b * scale * Math.cos(rad);
+      const Cy = Ay - b * scale * Math.sin(rad);
+      const aSq = b * b + c * c - 2 * b * c * Math.cos(rad);
+      const aVal = Math.sqrt(aSq);
+
+      document.getElementById('cosLabAngleBadge').textContent = `A = ${deg}°`;
+      document.getElementById('clTri').setAttribute('points', `${Ax},${Ay} ${Bx},${By} ${Cx.toFixed(1)},${Cy.toFixed(1)}`);
+      document.getElementById('clPythTri').setAttribute('points', `${Cx.toFixed(1)},${Ay} ${Bx},${By} ${Cx.toFixed(1)},${Cy.toFixed(1)}`);
+
+      // 底辺の色分け（鋭角時は分割、鈍角時は延長分を青・元の辺cを緑で表示）
+      const horizBcos = document.getElementById('clHorizBcos');
+      const horizRem = document.getElementById('clHorizRem');
+      const baseDesc = document.getElementById('clBaseDesc');
+      if (deg <= 90) {
+        horizBcos.setAttribute('x1', Ax);
+        horizBcos.setAttribute('x2', Cx.toFixed(1));
+        horizRem.setAttribute('x1', Cx.toFixed(1));
+        horizRem.setAttribute('x2', Bx);
+        baseDesc.textContent = deg === 90
+          ? 'c = 8（A = 90° のため b cos A = 0）'
+          : 'c = 8（水平 b cos A ＋ 残り c − b cos A）';
+      } else {
+        horizBcos.setAttribute('x1', Cx.toFixed(1));
+        horizBcos.setAttribute('x2', Ax);
+        horizRem.setAttribute('x1', Ax);
+        horizRem.setAttribute('x2', Bx);
+        baseDesc.textContent = 'c = 8（鈍角：水平成分が左へ張り出し、直角三角形の底辺が長くなる）';
+      }
+
+      document.getElementById('clSideB').setAttribute('x2', Cx.toFixed(1));
+      document.getElementById('clSideB').setAttribute('y2', Cy.toFixed(1));
+      document.getElementById('clSideA').setAttribute('x2', Cx.toFixed(1));
+      document.getElementById('clSideA').setAttribute('y2', Cy.toFixed(1));
+      document.getElementById('clHeight').setAttribute('x1', Cx.toFixed(1));
+      document.getElementById('clHeight').setAttribute('y1', Cy.toFixed(1));
+      document.getElementById('clHeight').setAttribute('x2', Cx.toFixed(1));
+      document.getElementById('clHeight').setAttribute('y2', Ay);
+      document.getElementById('clRightMark').setAttribute('points', `${Cx.toFixed(1)},${Ay - 11} ${(Cx + 11).toFixed(1)},${Ay - 11} ${(Cx + 11).toFixed(1)},${Ay}`);
+      document.getElementById('clVertexC').setAttribute('cx', Cx.toFixed(1));
+      document.getElementById('clVertexC').setAttribute('cy', Cy.toFixed(1));
+      document.getElementById('clTextC').setAttribute('x', Cx.toFixed(1));
+      document.getElementById('clTextC').setAttribute('y', (Cy - 12).toFixed(1));
+
+      const baseExt = document.getElementById('clBaseExt');
+      if (deg > 90) {
+        baseExt.setAttribute('x1', Math.max(8, Cx - 16).toFixed(1));
+        baseExt.setAttribute('x2', Ax);
+        baseExt.style.display = 'block';
+      } else {
+        baseExt.style.display = 'none';
+      }
+
+      // 弧
+      const r = 32;
+      document.getElementById('clArcA').setAttribute(
+        'd',
+        `M ${Ax},${Ay} L ${Ax + r},${Ay} A ${r},${r} 0 0,0 ${(Ax + r * Math.cos(rad)).toFixed(1)},${(Ay - r * Math.sin(rad)).toFixed(1)} Z`
+      );
+
+      // ラベル位置（鋭角・直角・鈍角のすべてで b = 5 / b sin A / a が重ならないよう配置）
+      const bMidX = (Ax + Cx) / 2;
+      const bMidY = (Ay + Cy) / 2;
+      let bBoxX, bBoxY, hBoxX, hBoxY;
+
+      if (deg <= 90) {
+        // b = 5 は辺ACの外側（左上）へ
+        const nxB = -Math.sin(rad);
+        const nyB = -Math.cos(rad);
+        bBoxX = bMidX + nxB * 32 - 24;
+        bBoxY = bMidY + nyB * 22 - 11;
+        // b sin A は直角付近なら垂線の右、それ以外の鋭角なら垂線中央に配置
+        hBoxX = deg >= 75 ? Cx + 6 : Cx - 27;
+        hBoxY = bMidY - 11;
+      } else {
+        // 鈍角：b sin A を垂線の左（外側）へ、b = 5 を辺ACの右側へ分離して配置
+        hBoxX = Math.max(6, Cx - 60);
+        hBoxY = bMidY - 11;
+        bBoxX = bMidX + 26 * Math.sin(rad) - 24;
+        bBoxY = bMidY - 11;
+      }
+
+      document.getElementById('clBgB').setAttribute('x', bBoxX.toFixed(1));
+      document.getElementById('clBgB').setAttribute('y', bBoxY.toFixed(1));
+      document.getElementById('clTxtB').setAttribute('x', (bBoxX + 24).toFixed(1));
+      document.getElementById('clTxtB').setAttribute('y', (bBoxY + 15).toFixed(1));
+
+      document.getElementById('clBgH').setAttribute('x', hBoxX.toFixed(1));
+      document.getElementById('clBgH').setAttribute('y', hBoxY.toFixed(1));
+      document.getElementById('clTxtH').setAttribute('x', (hBoxX + 27).toFixed(1));
+      document.getElementById('clTxtH').setAttribute('y', (hBoxY + 15).toFixed(1));
+
+      // a = ... は辺BCの外側法線方向（右上）へ配置
+      const dxA = Bx - Cx;
+      const dyA = By - Cy;
+      const lenA = Math.hypot(dxA, dyA);
+      const aMidX = (Bx + Cx) / 2 + (dyA / lenA) * 20;
+      const aMidY = (By + Cy) / 2 - (dxA / lenA) * 18;
+      const aBoxX = Math.min(410, aMidX - 32);
+      const aBoxY = Math.max(8, aMidY - 11);
+      document.getElementById('clBgA').setAttribute('x', aBoxX.toFixed(1));
+      document.getElementById('clBgA').setAttribute('y', aBoxY.toFixed(1));
+      document.getElementById('clTxtA').setAttribute('x', (aBoxX + 32).toFixed(1));
+      document.getElementById('clTxtA').setAttribute('y', (aBoxY + 15).toFixed(1));
+      document.getElementById('clTxtA').textContent = `a = ${aVal.toFixed(2)}`;
+
+      // 数式リアルタイム表示
+      const cosVal = Math.cos(rad);
+      const relEl = document.getElementById('cosLiveRelation');
+      const signNote = deg === 90
+        ? '（直角なので −2bc cos A = 0 → 三平方の定理！）'
+        : deg > 90
+          ? '（鈍角なので cos A がマイナス → −2bc cos A がプラスになり a が大きくなる！）'
+          : '（鋭角なので cos A がプラス）';
+      relEl.innerHTML = `<div id="clRelMath" class="mb-1"></div><div class="text-[11px] text-amber-200">${signNote}</div>`;
+      renderTex(
+        document.getElementById('clRelMath'),
+        `a^2 = 5^2 + 8^2 - 2\\cdot 5\\cdot 8\\cos ${deg}^\\circ = 89 - 80\\times(${cosVal.toFixed(2)}) \\approx ${aSq.toFixed(1)} \\;\\Rightarrow\\; a \\approx ${aVal.toFixed(2)}`,
+        false
+      );
+    }
+
+    const ADV_CASES = {
+      '758': {
+        a: 7, b: 5, c: 8, degA: 60,
+        titleTex: 'a=7,\\; b=5,\\; c=8 \\text{ の三角形の面積を求めよう。}',
+        step1Tex: '7^2 = 5^2 + 8^2 - 2 \\times 5 \\times 8 \\cos A \\;\\Longrightarrow\\; 49 = 25 + 64 - 80\\cos A',
+        step2Tex: '80\\cos A = 89 - 49 = 40 \\;\\Longrightarrow\\; \\cos A = \\frac{40}{80} = \\frac{1}{2} \\;\\Longrightarrow\\; A = 60^\\circ',
+        step2Tip: '符号ミス防止：マイナスの付いた -80 cos A を左辺へ引っ越してプラス 80 cos A にしよう！',
+        step3Tex: 'S = \\frac{1}{2} \\times 5 \\times 8 \\times \\sin 60^\\circ = 20 \\times \\frac{\\sqrt{3}}{2} = 10\\sqrt{3}'
+      },
+      '735': {
+        a: 7, b: 3, c: 5, degA: 120,
+        titleTex: 'a=7,\\; b=3,\\; c=5 \\text{ の三角形の面積を求めよう。}',
+        step1Tex: '7^2 = 3^2 + 5^2 - 2 \\times 3 \\times 5 \\cos A \\;\\Longrightarrow\\; 49 = 9 + 25 - 30\\cos A',
+        step2Tex: '30\\cos A = 34 - 49 = -15 \\;\\Longrightarrow\\; \\cos A = -\\frac{1}{2} \\;\\Longrightarrow\\; A = 120^\\circ',
+        step2Tip: 'cos A がマイナスになったときは鈍角！三角比表で cos A = -1/2 を探すと 120° だよ。',
+        step3Tex: 'S = \\frac{1}{2} \\times 3 \\times 5 \\times \\sin 120^\\circ = \\frac{15}{2} \\times \\frac{\\sqrt{3}}{2} = \\frac{15\\sqrt{3}}{4}'
+      },
+      '534': {
+        a: 5, b: 3, c: 4, degA: 90,
+        titleTex: 'a=5,\\; b=3,\\; c=4 \\text{ の三角形の面積を求めよう。}',
+        step1Tex: '5^2 = 3^2 + 4^2 - 2 \\times 3 \\times 4 \\cos A \\;\\Longrightarrow\\; 25 = 9 + 16 - 24\\cos A',
+        step2Tex: '24\\cos A = 25 - 25 = 0 \\;\\Longrightarrow\\; \\cos A = 0 \\;\\Longrightarrow\\; A = 90^\\circ',
+        step2Tip: 'cos A = 0 は直角（90°）のサイン！つまり3・4・5の直角三角形だね。',
+        step3Tex: 'S = \\frac{1}{2} \\times 3 \\times 4 \\times \\sin 90^\\circ = 6'
+      }
+    };
+
+    function renderAdvExample(caseKey) {
+      const d = ADV_CASES[caseKey];
+      renderTex(document.getElementById('advExTitle'), d.titleTex, false);
+
+      // SVG描画（スケーリングして美しく収める）
+      const rad = (d.degA * Math.PI) / 180;
+      const scale = d.c === 8 ? 25 : d.c === 5 ? 34 : 42;
+      const Ax = d.degA > 90 ? 135 : 70;
+      const Ay = 175;
+      const Bx = Ax + d.c * scale;
+      const By = Ay;
+      const Cx = Ax + d.b * scale * Math.cos(rad);
+      const Cy = Ay - d.b * scale * Math.sin(rad);
+      const rArc = 30;
+      const arcPath = `M ${Ax},${Ay} L ${Ax + rArc},${Ay} A ${rArc},${rArc} 0 0,0 ${(Ax + rArc * Math.cos(rad)).toFixed(1)},${(Ay - rArc * Math.sin(rad)).toFixed(1)} Z`;
+
+      document.getElementById('advExSvg').innerHTML = `
+        <polygon points="${Ax},${Ay} ${Bx},${By} ${Cx.toFixed(1)},${Cy.toFixed(1)}" fill="rgba(254,243,199,0.55)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="${arcPath}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="1.8" />
+        <text x="${Ax - 18}" y="${Ay + 6}" font-size="16" font-weight="900" fill="#1e293b">A</text>
+        <text x="${Bx + 8}" y="${By + 6}" font-size="16" font-weight="900" fill="#1e293b">B</text>
+        <text x="${Cx.toFixed(1)}" y="${(Cy - 10).toFixed(1)}" text-anchor="middle" font-size="16" font-weight="900" fill="#1e293b">C</text>
+
+        <rect x="${((Ax + Cx) / 2 - 48).toFixed(1)}" y="${((Ay + Cy) / 2 - 14).toFixed(1)}" width="48" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3" />
+        <text x="${((Ax + Cx) / 2 - 24).toFixed(1)}" y="${((Ay + Cy) / 2 + 1).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#1d4ed8">b = ${d.b}</text>
+
+        <rect x="${((Bx + Cx) / 2 + 6).toFixed(1)}" y="${((By + Cy) / 2 - 14).toFixed(1)}" width="48" height="22" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.3" />
+        <text x="${((Bx + Cx) / 2 + 30).toFixed(1)}" y="${((By + Cy) / 2 + 1).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">a = ${d.a}</text>
+
+        <rect x="${((Ax + Bx) / 2 - 26).toFixed(1)}" y="${Ay + 10}" width="52" height="22" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.3" />
+        <text x="${((Ax + Bx) / 2).toFixed(1)}" y="${Ay + 25}" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">c = ${d.c}</text>
+
+        <rect x="${d.degA > 90 ? Ax + 14 : Ax + 28}" y="${d.degA > 90 ? Ay - 30 : Ay - 42}" width="54" height="22" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.3" />
+        <text id="advSvgAngA" x="${d.degA > 90 ? Ax + 41 : Ax + 55}" y="${d.degA > 90 ? Ay - 15 : Ay - 27}" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">A = ?</text>
+      `;
+
+      const container = document.getElementById('advExStepsContainer');
+      container.innerHTML = `
+        <div class="rounded-xl border border-slate-200 p-4 bg-white">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sm text-amber-800">① 余弦定理に3辺を代入する</span>
+            <button type="button" class="adv-step-btn px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700" data-target="advS1">式を見る</button>
+          </div>
+          <div id="advS1" class="hidden mt-2 pt-2 border-t border-amber-100 bg-amber-50/70 rounded-lg p-3">
+            <div class="math-block" data-tex="${d.step1Tex}"></div>
+          </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 bg-white">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sm text-rose-700">② cos A を求めて角度 A を特定する</span>
+            <button type="button" class="adv-step-btn px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700" data-target="advS2" data-show-ang="${d.degA}">答えを見る</button>
+          </div>
+          <div id="advS2" class="hidden mt-2 pt-2 border-t border-rose-100 bg-rose-50/70 rounded-lg p-3 space-y-2">
+            <div class="math-block" data-tex="${d.step2Tex}"></div>
+            <div class="text-xs bg-white rounded-lg p-2.5 border border-rose-200 text-slate-700">💡 <strong>${d.step2Tip}</strong></div>
+          </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 bg-white">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sm text-indigo-700">③ そろった2辺 (b, c) と間の角 A で面積を求める</span>
+            <button type="button" class="adv-step-btn px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700" data-target="advS3">答えを見る</button>
+          </div>
+          <div id="advS3" class="hidden mt-2 pt-2 border-t border-indigo-100 bg-indigo-50/70 rounded-lg p-3">
+            <div class="math-block" data-tex="${d.step3Tex}"></div>
+          </div>
+        </div>
+      `;
+      renderAllMath(container);
+
+      container.querySelectorAll('.adv-step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.getAttribute('data-target'));
+          target.classList.toggle('hidden');
+          const ang = btn.getAttribute('data-show-ang');
+          if (ang && !target.classList.contains('hidden')) {
+            const lbl = document.getElementById('advSvgAngA');
+            if (lbl) lbl.textContent = `A = ${ang}°`;
+          }
+        });
+      });
+    }
+
+    /* ============================================================
+       TAB 5: 段階別演習（必須A・必須B・標準・発展＋紙帯回転実験）
+    ============================================================ */
+    const clearedExercises = new Set();
+
+    const EXERCISES = {
+      exA: {
+        badge: '[必須A]',
+        badgeColor: 'bg-emerald-600',
+        titleTex: 'AB = 12,\\; AC = 4,\\; A = 45^\\circ \\text{ の三角形の面積 } S \\text{ を求めよ。}',
+        strategyQ: '計算前に作戦チェック！何が足りない？どの道具を使う？',
+        strategyOpts: [
+          { label: '2辺と間の角がそろっている ⇒ すぐ面積公式へ！', correct: true },
+          { label: '辺が足りない ⇒ 正弦定理で補う', correct: false },
+          { label: '角が足りない ⇒ 余弦定理で補う', correct: false }
+        ],
+        hints: [
+          'ヒント1：辺 AB と辺 AC が交わる頂点は A！つまり角 A=45° は「間の角」になっています。',
+          'ヒント2：まず高さを出すなら h = 4 sin 45° = 4 × (√2 / 2) = 2√2。あとは 底辺12 × 高さ ÷ 2！'
+        ],
+        answerOpts: [
+          { tex: '6\\sqrt{2}', correct: false },
+          { tex: '12\\sqrt{2}', correct: true },
+          { tex: '24\\sqrt{2}', correct: false },
+          { tex: '12\\sqrt{3}', correct: false }
+        ],
+        solutionSteps: [
+          '\\text{高さ } h = 4\\sin 45^\\circ = 4 \\times \\frac{\\sqrt{2}}{2} = 2\\sqrt{2}',
+          'S = \\frac{1}{2} \\times 12 \\times 2\\sqrt{2} = 12\\sqrt{2}'
+        ],
+        svgHtml: `
+          <svg viewBox="0 0 340 190" class="w-full h-auto bg-white rounded-xl border border-slate-200">
+            <polygon points="45,155 295,155 116,84" fill="rgba(16,185,129,0.12)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+            <line x1="116" y1="84" x2="116" y2="155" stroke="#e11d48" stroke-width="2" stroke-dasharray="5,3" />
+            <polyline points="116,145 106,145 106,155" fill="none" stroke="#e11d48" stroke-width="1.6" />
+            <path d="M 45,155 L 82,155 A 37,37 0 0,0 71.16,128.84 Z" fill="rgba(225,29,72,0.2)" stroke="#e11d48" stroke-width="1.6" stroke-linejoin="round" />
+            <text x="28" y="162" font-size="16" font-weight="900">A</text>
+            <text x="303" y="162" font-size="16" font-weight="900">B</text>
+            <text x="116" y="72" text-anchor="middle" font-size="16" font-weight="900">C</text>
+            <text x="170" y="176" text-anchor="middle" font-size="13" font-weight="800" fill="#047857">AB = 12</text>
+            <text x="58" y="110" font-size="13" font-weight="800" fill="#1d4ed8">AC = 4</text>
+            <text x="86" y="146" font-size="12" font-weight="800" fill="#be123c">45°</text>
+            <text x="123" y="125" font-size="12" font-weight="800" fill="#be123c">h</text>
+          </svg>
+        `
+      },
+      exB: {
+        badge: '[必須B]',
+        badgeColor: 'bg-blue-600',
+        titleTex: 'A = 30^\\circ,\\; B = 60^\\circ,\\; a = 6 \\text{ の三角形の面積 } S \\text{ を求めよ。}',
+        strategyQ: '計算前に作戦チェック！何が足りない？どの道具を使う？',
+        strategyOpts: [
+          { label: '2辺と間の角がそろっている ⇒ すぐ面積公式へ！', correct: false },
+          { label: '1辺と2角（別の辺が足りない） ⇒ 内角の和＋正弦定理で辺 b を補う', correct: true },
+          { label: '3辺が分かる ⇒ 余弦定理で角を補う', correct: false }
+        ],
+        hints: [
+          'ヒント1：まず C = 180° - 30° - 60° = 90°。次に正弦定理 6 / sin 30° = b / sin 60° を立てよう！',
+          'ヒント2：6 ÷ (1/2) は「3」ではなく「12」！よって b = 12 × (√3 / 2) = 6√3 です。'
+        ],
+        answerOpts: [
+          { tex: '9\\sqrt{3}', correct: false },
+          { tex: '18\\sqrt{3}', correct: true },
+          { tex: '36\\sqrt{3}', correct: false },
+          { tex: '18\\sqrt{2}', correct: false }
+        ],
+        solutionSteps: [
+          'C = 180^\\circ - 30^\\circ - 60^\\circ = 90^\\circ',
+          '\\frac{6}{\\sin 30^\\circ} = \\frac{b}{\\sin 60^\\circ} \\;\\Longrightarrow\\; b = \\frac{6}{\\frac{1}{2}} \\times \\frac{\\sqrt{3}}{2} = 12 \\times \\frac{\\sqrt{3}}{2} = 6\\sqrt{3}',
+          'S = \\frac{1}{2} \\times 6 \\times 6\\sqrt{3} \\times \\sin 90^\\circ = 18\\sqrt{3}'
+        ],
+        pitfall: '🍰 よくあるつまずき：6 / (1/2) を 3 にしてしまうミスに注意！ケーキ6個を半分ずつ切ると 12 切れになるよ。',
+        svgHtml: `
+          <svg viewBox="0 0 340 190" class="w-full h-auto bg-white rounded-xl border border-slate-200">
+            <polygon points="45,160 270,160 270,30.1" fill="rgba(59,130,246,0.10)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M 45,160 L 85,160 A 40,40 0 0,0 79.64,140 Z" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M 270,30.1 L 270,68.1 A 38,38 0 0,1 237.09,49.1 Z" fill="rgba(37,99,235,0.22)" stroke="#2563eb" stroke-width="1.6" stroke-linejoin="round" />
+            <text x="27" y="166" font-size="16" font-weight="900">A</text>
+            <text x="280" y="32" font-size="16" font-weight="900">B</text>
+            <text x="280" y="166" font-size="16" font-weight="900">C</text>
+            <text x="95" y="150" font-size="12" font-weight="800" fill="#be123c">30°</text>
+            <text x="225" y="68" font-size="12" font-weight="800" fill="#1d4ed8">60°</text>
+            <text x="282" y="102" font-size="13" font-weight="800" fill="#be123c">a = 6</text>
+            <text x="158" y="178" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">b = ?</text>
+          </svg>
+        `
+      },
+      exC: {
+        badge: '[標準]',
+        badgeColor: 'bg-indigo-600',
+        titleTex: 'A = 45^\\circ,\\; B = 45^\\circ,\\; a = 5 \\text{ の三角形の面積 } S \\text{ を求めよ。}',
+        strategyQ: '計算前に作戦チェック！何が足りない？どの道具を使う？',
+        strategyOpts: [
+          { label: '1辺と2角 ⇒ 内角の和で角 C を出し、正弦定理（または二等辺の性質）で辺 b を補う', correct: true },
+          { label: '3辺が分かる ⇒ 余弦定理で角を求める', correct: false },
+          { label: '2辺と間の角がそろっている ⇒ すぐ面積公式へ', correct: false }
+        ],
+        hints: [
+          'ヒント1：C = 180° - 45° - 45° = 90°！さらに A = B = 45° だから二等辺三角形になるよ！',
+          'ヒント2：正弦定理でも二等辺三角形の性質でも b = a = 5 と分かるので、S = 1/2 × 5 × 5 × sin 90°！'
+        ],
+        answerOpts: [
+          { tex: '\\frac{25}{2}', correct: true },
+          { tex: '25', correct: false },
+          { tex: '\\frac{25\\sqrt{2}}{2}', correct: false },
+          { tex: '5\\sqrt{2}', correct: false }
+        ],
+        solutionSteps: [
+          'C = 180^\\circ - 45^\\circ - 45^\\circ = 90^\\circ',
+          'A = B = 45^\\circ \\text{（または正弦定理 } \\frac{5}{\\sin 45^\\circ} = \\frac{b}{\\sin 45^\\circ} \\text{）より } b = 5',
+          'S = \\frac{1}{2} \\times 5 \\times 5 \\times \\sin 90^\\circ = \\frac{25}{2} \\;(= 12.5)'
+        ],
+        svgHtml: `
+          <svg viewBox="0 0 340 190" class="w-full h-auto bg-white rounded-xl border border-slate-200">
+            <polygon points="105,160 235,160 235,30" fill="rgba(99,102,241,0.10)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M 105,160 L 141,160 A 36,36 0 0,0 130.46,134.54 Z" fill="rgba(225,29,72,0.2)" stroke="#e11d48" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M 235,30 L 235,66 A 36,36 0 0,1 209.54,55.46 Z" fill="rgba(37,99,235,0.2)" stroke="#2563eb" stroke-width="1.6" stroke-linejoin="round" />
+            <text x="86" y="166" font-size="16" font-weight="900">A</text>
+            <text x="246" y="34" font-size="16" font-weight="900">B</text>
+            <text x="246" y="166" font-size="16" font-weight="900">C</text>
+            <text x="144" y="151" font-size="12" font-weight="800" fill="#be123c">45°</text>
+            <text x="192" y="72" font-size="12" font-weight="800" fill="#1d4ed8">45°</text>
+            <text x="248" y="102" font-size="13" font-weight="800" fill="#be123c">a = 5</text>
+            <text x="170" y="180" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">b = ?</text>
+          </svg>
+        `
+      },
+      exD: {
+        badge: '[発展・逆問題]',
+        badgeColor: 'bg-amber-600',
+        titleTex: '2\\text{辺が } 8 \\text{ と } 6 \\text{ で面積が } 12\\text{。間の角をすべて求めよ。}',
+        strategyQ: 'まずは面積公式に当てはめて、どんな式ができるか選ぼう！',
+        strategyOpts: [
+          { label: '12 = (1/2) × 8 × 6 × sin A から sin A を求める！', correct: true },
+          { label: '正弦定理で3辺目の長さを先に求める', correct: false },
+          { label: '余弦定理で cos A を先に求める', correct: false }
+        ],
+        hints: [
+          'ヒント1：12 = 1/2 × 8 × 6 sin A = 24 sin A より、sin A = 12/24 = 1/2 になるよ！',
+          'ヒント2：下の「紙帯回転シミュレータ」で辺6を回してみよう！高さ h = 3（面積 12）になる角度は1つだけかな？'
+        ],
+        answerOpts: [
+          { tex: '30^\\circ \\text{ のみ}', correct: false },
+          { tex: '30^\\circ,\\; 150^\\circ', correct: true },
+          { tex: '60^\\circ,\\; 120^\\circ', correct: false },
+          { tex: '45^\\circ,\\; 135^\\circ', correct: false }
+        ],
+        solutionSteps: [
+          '12 = \\frac{1}{2} \\times 8 \\times 6 \\sin A = 24\\sin A',
+          '\\sin A = \\frac{12}{24} = \\frac{1}{2}',
+          '0^\\circ < A < 180^\\circ \\text{ の範囲で探すと } A = 30^\\circ,\\; 150^\\circ'
+        ],
+        pitfall: '💡 ポイント：鋭角 30° だけでなく、鈍角 150° でも高さが 3 になり同じ面積 12 をつくります。「面積が同じでも三角形の形は1つに決まらない」のが超重要！',
+        hasPaperStripSim: true
+      }
+    };
+
+    function renderExercise(exKey) {
+      const ex = EXERCISES[exKey];
+      const area = document.getElementById('exContentArea');
+
+      // タブのアクティブ表示
+      document.querySelectorAll('.ex-tab-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-ex') === exKey;
+        btn.className = active
+          ? 'ex-tab-btn p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-extrabold text-xs sm:text-sm text-left transition shadow-sm'
+          : 'ex-tab-btn p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm text-left hover:bg-slate-50 transition';
+      });
+
+      const leftVisual = ex.hasPaperStripSim
+        ? `
+          <div class="bg-amber-50/60 rounded-2xl border-2 border-amber-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-amber-900">🎞️ 紙帯回転実験：辺 6 を回して面積 12 を探そう！</span>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white px-2.5 py-1 rounded-lg border border-emerald-200 cursor-pointer">
+                <input type="checkbox" id="psShowBoth" class="w-4 h-4 accent-emerald-600" />
+                <span>2つの解を重ねて表示</span>
+              </label>
+            </div>
+            <svg id="paperStripSvg" viewBox="0 0 520 245" class="w-full h-auto bg-white rounded-xl border border-amber-200">
+              <rect width="520" height="245" fill="url(#smallGrid)" />
+              <!-- 半径6の回転軌道（半円） -->
+              <path d="M 370,200 A 150,150 0 0,0 70,200" fill="none" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="5,4" />
+              <!-- 目標高さ h = 3 (y = 125) ライン -->
+              <line x1="25" y1="125" x2="495" y2="125" stroke="#059669" stroke-width="2" stroke-dasharray="6,4" />
+              <rect x="175" y="96" width="170" height="22" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.2" />
+              <text x="260" y="111" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">目標：高さ h = 3（面積 12）</text>
+
+              <!-- 2解重ね表示グループ -->
+              <g id="psBothGroup" class="hidden">
+                <polygon points="220,200 420,200 349.9,125" fill="rgba(59,130,246,0.18)" stroke="#2563eb" stroke-width="2.2" />
+                <line x1="349.9" y1="125" x2="349.9" y2="200" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4,3" />
+                <text x="358" y="118" font-size="11" font-weight="800" fill="#1d4ed8">鋭角 30°</text>
+
+                <polygon points="220,200 420,200 90.1,125" fill="rgba(249,115,22,0.18)" stroke="#ea580c" stroke-width="2.2" />
+                <line x1="90.1" y1="125" x2="90.1" y2="200" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="4,3" />
+                <text x="86" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#c2410c">鈍角 150°</text>
+              </g>
+
+              <!-- 現在の三角形 -->
+              <polygon id="psTri" points="220,200 420,200 349.9,125" fill="rgba(37,99,235,0.16)" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+              <line x1="220" y1="200" x2="420" y2="200" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+              <line id="psSide6" x1="220" y1="200" x2="349.9" y2="125" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+              <line id="psHeight" x1="349.9" y1="125" x2="349.9" y2="200" stroke="#e11d48" stroke-width="2.2" stroke-dasharray="4,3" />
+              <circle cx="220" cy="200" r="5" fill="#1e293b" />
+              <circle cx="420" cy="200" r="5" fill="#1e293b" />
+              <circle id="psTip" cx="349.9" cy="125" r="6" fill="#e11d48" stroke="#ffffff" stroke-width="2" />
+
+              <text x="320" y="224" text-anchor="middle" font-size="13" font-weight="800" fill="#1e293b">共通の底辺 8</text>
+              <text id="psAngLbl" x="255" y="190" font-size="12" font-weight="800" fill="#be123c">60°</text>
+            </svg>
+
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                <span>間の角：<span id="psDegVal" class="text-rose-600 text-base font-extrabold">60°</span></span>
+                <span>高さ <span id="psHVal" class="font-mono"></span></span>
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-amber-300">面積 <span id="psSVal" class="text-indigo-700 font-extrabold"></span></span>
+              </div>
+              <input id="psSlider" type="range" min="10" max="170" step="1" value="60" class="w-full" />
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex gap-1.5">
+                  <button type="button" id="psBtn30" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">30°に合わせる</button>
+                  <button type="button" id="psBtn150" class="px-2.5 py-1 rounded-lg bg-orange-500 text-white text-xs font-bold">150°に合わせる</button>
+                </div>
+                <span id="psHitBadge" class="text-xs font-extrabold text-emerald-700"></span>
+              </div>
+            </div>
+          </div>
+        `
+        : `<div class="bg-slate-50 rounded-2xl border border-slate-200 p-4">${ex.svgHtml}</div>`;
+
+      area.innerHTML = `
+        <div class="space-y-5">
+          <!-- 問題文 -->
+          <div class="rounded-2xl bg-slate-900 text-white p-4 sm:p-5 flex flex-wrap items-center gap-3">
+            <span class="px-3 py-1 rounded-lg ${ex.badgeColor} text-white text-xs font-extrabold shrink-0">${ex.badge}</span>
+            <div class="text-base sm:text-lg font-bold overflow-x-auto"><span class="math" data-tex="${ex.titleTex}"></span></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- 左：図または紙帯シミュレータ -->
+            <div class="lg:col-span-6 space-y-3">
+              ${leftVisual}
+              <!-- ヒント開閉 -->
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="exHintBtn1" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100 transition">💡 ヒント1を見る</button>
+                <button type="button" id="exHintBtn2" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100 transition">💡 ヒント2を見る</button>
+              </div>
+              <div id="exHintBox1" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs sm:text-sm text-amber-950 font-medium">${ex.hints[0]}</div>
+              <div id="exHintBox2" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs sm:text-sm text-amber-950 font-medium">${ex.hints[1]}</div>
+            </div>
+
+            <!-- 右：Step0 作戦チェック ＋ 解答選択 ＋ 完全解説 -->
+            <div class="lg:col-span-6 space-y-4">
+              <!-- Step 0: 作戦選択 -->
+              <div class="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 space-y-2.5">
+                <div class="text-xs sm:text-sm font-extrabold text-blue-900">Step 1：${ex.strategyQ}</div>
+                <div class="space-y-2">
+                  ${ex.strategyOpts.map((opt, idx) => `
+                    <button type="button" class="ex-strat-opt w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-400 text-xs sm:text-sm font-bold text-slate-700 transition" data-correct="${opt.correct}">
+                      ${opt.label}
+                    </button>
+                  `).join('')}
+                </div>
+                <div id="exStratFb" class="hidden text-xs font-bold rounded-lg p-2.5"></div>
+              </div>
+
+              <!-- Step 2: 答え合わせ -->
+              <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+                <div class="text-xs sm:text-sm font-extrabold text-indigo-900">Step 2：計算して正しい答えを選ぼう！</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  ${ex.answerOpts.map((opt, idx) => `
+                    <button type="button" class="ex-ans-opt py-3 px-3 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-500 font-bold text-slate-800 transition flex items-center justify-center" data-correct="${opt.correct}">
+                      <span class="math" data-tex="${opt.tex}"></span>
+                    </button>
+                  `).join('')}
+                </div>
+                <div id="exAnsFb" class="hidden rounded-xl p-3 text-xs sm:text-sm font-bold"></div>
+              </div>
+
+              <!-- 完全解答・途中式 -->
+              <div>
+                <button type="button" id="exToggleSolBtn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition">
+                  📖 完全解答・途中式を表示 / 隠す
+                </button>
+                <div id="exSolBox" class="hidden mt-3 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2">
+                  <div class="text-xs font-extrabold text-emerald-800">完全解答・途中式</div>
+                  ${ex.solutionSteps.map((st) => `<div class="bg-white rounded-xl p-2.5 border border-emerald-100"><div class="math-block" data-tex="${st}"></div></div>`).join('')}
+                  ${ex.pitfall ? `<div class="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed">${ex.pitfall}</div>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      renderAllMath(area);
+
+      // ヒントボタン
+      document.getElementById('exHintBtn1').addEventListener('click', () => {
+        document.getElementById('exHintBox1').classList.toggle('hidden');
+      });
+      document.getElementById('exHintBtn2').addEventListener('click', () => {
+        document.getElementById('exHintBox2').classList.toggle('hidden');
+      });
+
+      // 作戦チェック
+      area.querySelectorAll('.ex-strat-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ok = btn.getAttribute('data-correct') === 'true';
+          const fb = document.getElementById('exStratFb');
+          fb.classList.remove('hidden');
+          if (ok) {
+            fb.className = 'text-xs font-bold rounded-lg p-2.5 bg-emerald-100 text-emerald-900 border border-emerald-300';
+            fb.textContent = '⭕ ナイス判断！作戦バッチリ！このまま Step 2 の計算へ進もう！';
+          } else {
+            fb.className = 'text-xs font-bold rounded-lg p-2.5 bg-rose-100 text-rose-900 border border-rose-300';
+            fb.textContent = '❌ もう一度、問題文に分かっている「辺と角の数」を確認してみよう！';
+          }
+        });
+      });
+
+      // 解答チェック
+      area.querySelectorAll('.ex-ans-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ok = btn.getAttribute('data-correct') === 'true';
+          const fb = document.getElementById('exAnsFb');
+          fb.classList.remove('hidden');
+          if (ok) {
+            fb.className = 'rounded-xl p-3 text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
+            fb.textContent = '🎉 正解！素晴らしい！下の途中式でも考え方が合っているか確認しよう。';
+            clearedExercises.add(exKey);
+            document.getElementById(`status-${exKey}`).textContent = '✅';
+            document.getElementById('exScoreBadge').textContent = `クリア数：${clearedExercises.size} / 4`;
+            document.getElementById('exSolBox').classList.remove('hidden');
+          } else {
+            fb.className = 'rounded-xl p-3 text-xs sm:text-sm font-bold bg-rose-100 text-rose-900 border border-rose-300';
+            fb.textContent = exKey === 'exD'
+              ? '❌ 惜しい！面積が 12 になる角度は鋭角だけかな？左の紙帯シミュレータで鈍角側も回してみよう！'
+              : '❌ 惜しい！1/2 の掛け忘れや、分数の割り算ミスがないかヒントを見て確認してみよう。';
+          }
+        });
+      });
+
+      // 解説開閉
+      document.getElementById('exToggleSolBtn').addEventListener('click', () => {
+        document.getElementById('exSolBox').classList.toggle('hidden');
+      });
+
+      // 発展の紙帯シミュレータ初期化
+      if (ex.hasPaperStripSim) {
+        const updatePaperStrip = (deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const Ax = 220, Ay = 200, Bx = 420;
+          const r = 150; // 6 * 25px
+          const Cx = Ax + r * Math.cos(rad);
+          const Cy = Ay - r * Math.sin(rad);
+          const h = 6 * Math.sin(rad);
+          const S = 0.5 * 8 * h;
+
+          document.getElementById('psTri').setAttribute('points', `${Ax},${Ay} ${Bx},${Ay} ${Cx.toFixed(1)},${Cy.toFixed(1)}`);
+          document.getElementById('psSide6').setAttribute('x2', Cx.toFixed(1));
+          document.getElementById('psSide6').setAttribute('y2', Cy.toFixed(1));
+          document.getElementById('psHeight').setAttribute('x1', Cx.toFixed(1));
+          document.getElementById('psHeight').setAttribute('y1', Cy.toFixed(1));
+          document.getElementById('psHeight').setAttribute('x2', Cx.toFixed(1));
+          document.getElementById('psTip').setAttribute('cx', Cx.toFixed(1));
+          document.getElementById('psTip').setAttribute('cy', Cy.toFixed(1));
+          document.getElementById('psAngLbl').textContent = `${deg}°`;
+          document.getElementById('psAngLbl').setAttribute('x', deg > 90 ? 182 : 250);
+
+          document.getElementById('psDegVal').textContent = `${deg}°`;
+          document.getElementById('psHVal').textContent = `h = ${h.toFixed(2)}`;
+          document.getElementById('psSVal').textContent = `S = ${S.toFixed(2)}`;
+
+          const badge = document.getElementById('psHitBadge');
+          if (deg === 30) {
+            badge.textContent = '🎯 発見！1つ目の解：鋭角 30°（面積 12）！';
+          } else if (deg === 150) {
+            badge.textContent = '🎯 発見！2つ目の解：鈍角 150°（面積 12）！';
+          } else {
+            badge.textContent = '緑の点線（高さ3）と交わる点を2つ探そう！';
+          }
+        };
+
+        const psSlider = document.getElementById('psSlider');
+        psSlider.addEventListener('input', (e) => updatePaperStrip(Number(e.target.value)));
+        document.getElementById('psBtn30').addEventListener('click', () => { psSlider.value = 30; updatePaperStrip(30); });
+        document.getElementById('psBtn150').addEventListener('click', () => { psSlider.value = 150; updatePaperStrip(150); });
+        document.getElementById('psShowBoth').addEventListener('change', (e) => {
+          document.getElementById('psBothGroup').classList.toggle('hidden', !e.target.checked);
+        });
+        updatePaperStrip(60);
+      }
+    }
+
+    /* ============================================================
+       初期化（window.onload でKaTeX読み込み完了後に確実に起動）
+    ============================================================ */
+    window.addEventListener('load', () => {
+      // 1. 静的数式をすべてKaTeXレンダリング
+      renderAllMath(document);
+
+      // 2. タブナビゲーション
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // 3. モード切替（自習 / 授業提示）
+      let isClassroom = false;
+      document.getElementById('modeToggleBtn').addEventListener('click', () => {
+        isClassroom = !isClassroom;
+        document.body.classList.toggle('classroom-mode', isClassroom);
+        document.getElementById('modeIcon').textContent = isClassroom ? '🖥️' : '📖';
+        document.getElementById('modeLabel').textContent = isClassroom ? '授業提示モード' : '自習モード';
+      });
+
+      // 4. 三角比表モーダル
+      const trigModal = document.getElementById('trigModal');
+      document.getElementById('openTrigModalBtn').addEventListener('click', () => {
+        trigModal.classList.remove('hidden');
+        trigModal.classList.add('flex');
+      });
+      const closeModal = () => {
+        trigModal.classList.add('hidden');
+        trigModal.classList.remove('flex');
+      };
+      document.getElementById('closeTrigModalBtn').addEventListener('click', closeModal);
+      trigModal.addEventListener('click', (e) => {
+        if (e.target === trigModal) closeModal();
+      });
+
+      // 三角比表の列ハイライト
+      document.querySelectorAll('#trigTable [data-col]').forEach((cell) => {
+        cell.addEventListener('click', () => {
+          const col = cell.getAttribute('data-col');
+          document.querySelectorAll('#trigTable [data-col]').forEach((c) => {
+            c.classList.toggle('bg-amber-100', c.getAttribute('data-col') === col);
+            c.classList.toggle('font-extrabold', c.getAttribute('data-col') === col);
+          });
+        });
+      });
+
+      // 5. TAB 1 初期化
+      const revSlider = document.getElementById('revAngleSlider');
+      revSlider.addEventListener('input', (e) => updateReviewSim(Number(e.target.value)));
+      document.querySelectorAll('.rev-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ang = Number(btn.getAttribute('data-angle'));
+          revSlider.value = ang;
+          updateReviewSim(ang);
+        });
+      });
+      document.getElementById('revGhostToggle').addEventListener('change', (e) => {
+        document.getElementById('revGhostGroup').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // 復習ワークシート確認
+      document.getElementById('checkRevQ1').addEventListener('click', () => {
+        const h = Number(document.getElementById('revQ1H').value);
+        const s = Number(document.getElementById('revQ1S').value);
+        const fb = document.getElementById('revQ1Feedback');
+        fb.classList.remove('hidden');
+        if (h === 3 && s === 15) {
+          fb.className = 'text-xs font-bold text-emerald-700 bg-emerald-50 p-2 rounded-lg border border-emerald-200';
+          fb.textContent = '⭕ 正解！h = 6 × (1/2) = 3、S = 1/2 × 10 × 3 = 15 です！';
+        } else {
+          fb.className = 'text-xs font-bold text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200';
+          fb.textContent = '❌ 惜しい！sin 30° = 1/2 を使って、まず高さ h = 6 × (1/2) を計算してみよう。';
+        }
+      });
+
+      document.querySelectorAll('.rev-q2-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ans = btn.getAttribute('data-ans');
+          const fb = document.getElementById('revQ2Feedback');
+          fb.classList.remove('hidden');
+          if (ans === 'same') {
+            fb.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 leading-relaxed';
+            fb.textContent = '⭕ 大正解！正弦（sin）は縦の割合であり、sin 150° = sin 30° = 1/2 なので高さは 3 のまま。面積も 15 で同じになります！';
+            document.getElementById('revGhostToggle').checked = true;
+            document.getElementById('revGhostGroup').classList.remove('hidden');
+            revSlider.value = 150;
+            updateReviewSim(150);
+          } else {
+            fb.className = 'text-xs font-bold text-rose-800 bg-rose-50 p-2.5 rounded-lg border border-rose-200 leading-relaxed';
+            fb.textContent = '❌ 実は変わらないんです！左のスライダーを 150° にして「30°と150°を重ねて比べる」をチェックしてみよう！';
+          }
+        });
+      });
+      updateReviewSim(30);
+
+      // 6. TAB 2 初期化
+      document.querySelectorAll('.elem-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-elem');
+          if (selectedElems.has(k)) {
+            selectedElems.delete(k);
+          } else {
+            if (selectedElems.size >= 3) {
+              // 一番古い要素を1つ外す
+              const first = selectedElems.values().next().value;
+              selectedElems.delete(first);
+            }
+            selectedElems.add(k);
+          }
+          updateCorrespChecker();
+        });
+      });
+      document.querySelectorAll('.corr-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedElems = new Set(btn.getAttribute('data-set').split(','));
+          updateCorrespChecker();
+        });
+      });
+      document.getElementById('toggle105Note').addEventListener('click', () => {
+        const body = document.getElementById('note105Body');
+        body.classList.toggle('hidden');
+        document.getElementById('toggle105Arrow').style.transform = body.classList.contains('hidden') ? '' : 'rotate(180deg)';
+      });
+      updateCorrespChecker();
+      buildInfoCards();
+
+      // 7. TAB 3 初期化
+      document.getElementById('slCxSlider').addEventListener('input', (e) => { slCx = Number(e.target.value); updateSineLab(); });
+      document.getElementById('slCySlider').addEventListener('input', (e) => { slCy = Number(e.target.value); updateSineLab(); });
+      document.querySelectorAll('.sine-view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          slViewMode = btn.getAttribute('data-view');
+          document.querySelectorAll('.sine-view-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'sine-view-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white'
+              : 'sine-view-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700';
+          });
+          updateSineLab();
+        });
+      });
+      initSineLabDrag();
+      updateSineLab();
+
+      // 主例題コントロール
+      const mainExSelect = document.getElementById('mainExSelect');
+      mainExSelect.addEventListener('change', (e) => updateMainExample(e.target.value));
+      document.querySelectorAll('.me-step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const step = btn.getAttribute('data-step');
+          const el = document.getElementById(`meStep${step}Ans`);
+          el.classList.toggle('hidden');
+          const a = Number(mainExSelect.value);
+          if (step === '1' && !el.classList.contains('hidden')) {
+            document.getElementById('meRightMark').classList.remove('hidden');
+            document.getElementById('meSvgC').textContent = 'C = 90°';
+          }
+          if (step === '2' && !el.classList.contains('hidden')) {
+            document.getElementById('meSvgB').textContent = `b = ${a}√3`;
+          }
+        });
+      });
+      document.getElementById('meResetBtn').addEventListener('click', () => updateMainExample(mainExSelect.value));
+      document.getElementById('meRevealAllBtn').addEventListener('click', () => {
+        const a = Number(mainExSelect.value);
+        [1, 2, 3].forEach((n) => document.getElementById(`meStep${n}Ans`).classList.remove('hidden'));
+        document.getElementById('meRightMark').classList.remove('hidden');
+        document.getElementById('meSvgC').textContent = 'C = 90°';
+        document.getElementById('meSvgB').textContent = `b = ${a}√3`;
+      });
+      updateMainExample(4);
+
+      // 8. TAB 4 初期化
+      const cosSlider = document.getElementById('cosAngleSlider');
+      cosSlider.addEventListener('input', (e) => updateCosLab(Number(e.target.value)));
+      document.querySelectorAll('.cos-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ang = Number(btn.getAttribute('data-ang'));
+          cosSlider.value = ang;
+          updateCosLab(ang);
+        });
+      });
+      document.querySelectorAll('.adv-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.adv-preset').forEach((b) => {
+            b.className = b === btn
+              ? 'adv-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white'
+              : 'adv-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+          });
+          renderAdvExample(btn.getAttribute('data-case'));
+        });
+      });
+      updateCosLab(60);
+      renderAdvExample('758');
+
+      // 9. TAB 5 初期化
+      document.querySelectorAll('.ex-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => renderExercise(btn.getAttribute('data-ex')));
+      });
+      renderExercise('exA');
+
+      // 10. TAB 6 出口課題・セルフチェック
+      document.getElementById('checkExitKeywordsBtn').addEventListener('click', () => {
+        const text = document.getElementById('exitAnswerInput').value.trim();
+        const fb = document.getElementById('exitKeywordFeedback');
+        fb.classList.remove('hidden');
+        if (!text) {
+          fb.innerHTML = '<div class="text-rose-700 font-bold">まずは自分の言葉で1〜2文書いてみよう！</div>';
+          return;
+        }
+        const checks = [
+          { label: '内角の和（180°）で残りの角を求める', ok: /内角|180|残り/.test(text) },
+          { label: '正弦定理で足りない辺を補う', ok: /正弦定理|もう1辺|もう一辺|辺を求|辺を補/.test(text) },
+          { label: '2辺とその間の角（高さ・面積公式）につなげる', ok: /2辺|二辺|間の角|面積|高さ/.test(text) }
+        ];
+        const hitCount = checks.filter((c) => c.ok).length;
+        fb.innerHTML = `
+          <div class="font-extrabold text-indigo-900 mb-1">チェック結果（${hitCount} / 3 ポイント達成！）</div>
+          <ul class="space-y-1">
+            ${checks.map((c) => `<li class="${c.ok ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${c.ok ? '✅' : '⬜'} ${c.label}</li>`).join('')}
+          </ul>
+          <p class="mt-2 text-xs text-slate-600">${hitCount === 3 ? '🎉 完璧な説明です！手順と根拠がしっかり言語化できています！' : '足りなかったポイントも意識して書き足したり、模範例と見比べてみよう！'}</p>
+        `;
+      });
+
+      document.getElementById('toggleModelAnswerBtn').addEventListener('click', () => {
+        document.getElementById('exitModelAnswer').classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('.self-check').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const cnt = document.querySelectorAll('.self-check:checked').length;
+          const sum = document.getElementById('selfCheckSummary');
+          if (cnt === 3) {
+            sum.textContent = '🏆 3項目すべて達成！今日のねらいを完璧にマスターしました！';
+          } else if (cnt >= 1) {
+            sum.textContent = `👍 ${cnt} / 3 項目チェック済み！気になるステップは上のタブからいつでも復習できます。`;
+          } else {
+            sum.textContent = '';
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python 第5回授業｜アルゴリズム入門（探索・集計・while・関数）（40分）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    /* プログラミング用フォントの合字（リガチャ）を無効化し、== や != や <= が1文字につながらないようにする */
+    code, pre, .font-mono {
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    .box-pop {
+      animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0.45; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .scan-ring {
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.85), 0 10px 20px -5px rgba(16, 185, 129, 0.3);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-mono font-bold text-base shadow-md">
+          Py5
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            Python 第5回 <span class="text-emerald-600">アルゴリズム入門＆関数</span>
+          </h1>
+          <p class="text-xs text-slate-500">情報Ⅰ・第5回 40分授業（リスト集計・線形探索・while文・関数 def）</p>
+        </div>
+      </div>
+
+      <!-- アクションボタン群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggle-teacher-btn" onclick="toggleTeacherMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5" title="教員向けの授業進行ヒントを表示します">
+          <span>👨‍🏫</span>
+          <span id="teacher-btn-label">先生用メモ: OFF</span>
+        </button>
+
+        <button onclick="openColabModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
+          <span>📖</span>
+          <span>Colabの使い方</span>
+        </button>
+
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-sm transition flex items-center gap-1.5">
+          <span>🚀</span>
+          <span>Google Colabを開く</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- ステップ・ナビゲーションバー -->
+    <nav class="bg-slate-100/80 border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 min-w-max" id="step-nav">
+        <button onclick="goToStep(0)" data-step="0" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+          <span>集計＆最大値発見 <span class="font-normal opacity-75">(0-5分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(1)" data-step="1" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+          <span>線形探索アルゴリズム <span class="font-normal opacity-75">(5-15分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(2)" data-step="2" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+          <span>条件反復 while文 <span class="font-normal opacity-75">(15-25分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(3)" data-step="3" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+          <span>関数 def＆バトル制作 <span class="font-normal opacity-75">(25-35分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(4)" data-step="4" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">5</span>
+          <span>まとめ＆クイズ <span class="font-normal opacity-75">(35-40分)</span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== STEP 0: リスト×for文の応用（集計＆最大値アルゴリズム） (0-5分) ==================== -->
+    <section id="step-0" class="step-panel space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 1：0〜5分）</p>
+            <p>前回学んだ「リスト」と「<code>for</code>文」を組み合わせると、データ分析の土台である<strong>「集計（合計・平均）」と「最大値・最小値の発見」</strong>ができることを導入します。Pythonには便利な <code>max()</code> 関数もありますが、情報Ⅰの試験では「暫定チャンピオン（<code>max_val</code>）を1つずつ書き換える仕組み」が問われるため、下のシミュレーターで1コマずつ動きを見せましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- タイトルバナー -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 1</span>
+          <span>0〜5分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-3">
+          リスト × <code class="font-mono text-emerald-600">for</code>文で「データの王様（最大値）」を見つけよう！
+        </h2>
+        <p class="text-slate-600 leading-relaxed">
+          前回学んだ <strong>リスト（データの箱の列）</strong> と <strong><code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">for</code>文（繰り返し）</strong> に、<strong><code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">if</code>文（条件分岐）</strong> を合体させると、コンピュータならではの<strong>「アルゴリズム（問題を解く手順）」</strong>が作れます！
+        </p>
+      </div>
+
+      <!-- インタラクティブ最大値ハンター・シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>👑</span> 最大値発見アルゴリズム実験室（1コマずつ観察しよう！）
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">暫定チャンピオン <code class="font-mono font-bold text-emerald-700">max_val</code> が、今見ている点数より小さければ王座交代します！</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="shuffleMaxScores()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              🎲 点数をシャッフル
+            </button>
+            <button onclick="copyCodeById('max-algo-code')" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+              📋 Colab用にコピー
+            </button>
+          </div>
+        </div>
+
+        <!-- リストの箱ビジュアル -->
+        <div id="max-boxes-container" class="grid grid-cols-5 gap-2.5 sm:gap-4 pt-2"></div>
+
+        <!-- ステータス＆操作ボタン -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between sm:justify-start gap-4">
+            <div class="bg-white px-4 py-3 rounded-xl border-2 border-amber-300 shadow-sm text-center min-w-[130px]">
+              <div class="text-xs font-bold text-amber-700">👑 暫定チャンピオン</div>
+              <div id="max-champion-val" class="font-mono font-black text-2xl text-amber-600 mt-0.5">68</div>
+              <div class="text-[11px] font-mono text-slate-400">変数 max_val</div>
+            </div>
+            <div id="max-step-desc" class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+              スタート：まずは先頭（0番目）の <strong class="font-mono">68</strong> を仮のチャンピオンにします。「次の1歩」を押してみよう！
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2">
+            <button onclick="resetMaxSim()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition">
+              🔄 最初から
+            </button>
+            <button id="max-next-btn" onclick="stepMaxSim()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition">
+              👣 次の1歩を進める →
+            </button>
+          </div>
+        </div>
+
+        <!-- コード＆組み込み関数メモ -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-emerald-300 overflow-x-auto leading-relaxed">
+            <div class="text-xs text-slate-400 border-b border-slate-800 pb-1.5 mb-2">アルゴリズムの書き方（for ＋ if）</div>
+            <pre id="max-algo-code">scores = [68, 92, 75, 98, 84]
+max_val = scores[0]  # まず先頭を仮の最大値にする
+
+for s in scores:
+    if s > max_val:
+        max_val = s  # 記録更新！
+
+print(f"最高点は {max_val} 点です！")</pre>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between gap-2 text-xs sm:text-sm text-emerald-950">
+            <div>
+              <p class="font-bold text-emerald-900 mb-1">💡 Pythonの便利グッズ（組み込み関数）も知っておこう！</p>
+              <p class="text-xs leading-relaxed">実際のプログラムでは、Pythonに最初から用意されている関数を使うと1行で計算できます。</p>
+            </div>
+            <div class="bg-white rounded-lg p-3 font-mono text-xs text-slate-800 border border-emerald-200 space-y-1">
+              <div><span class="text-emerald-700 font-bold">sum(scores)</span> → 合計（417）</div>
+              <div><span class="text-emerald-700 font-bold">len(scores)</span> → データの個数（5）</div>
+              <div><span class="text-emerald-700 font-bold">max(scores)</span> / <span class="text-emerald-700 font-bold">min(scores)</span> → 最大・最小</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 授業用ノートブック一括ダウンロード -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">📓</span>
+          <div>
+            <h3 class="font-bold text-amber-950 text-sm sm:text-base">Google Colab用 第5回授業ノートブック（.ipynb）</h3>
+            <p class="text-xs sm:text-sm text-amber-800">今日のアルゴリズム（最大値・線形探索）・while文・関数・モンスター討伐ゲームまで全部入ったColab用ファイルです。</p>
+          </div>
+        </div>
+        <button onclick="downloadColabNotebook()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+          <span>⬇️</span> 授業用 .ipynb をダウンロード
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 1: 線形探索アルゴリズム (5-15分) ==================== -->
+    <section id="step-1" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 2：5〜15分）</p>
+            <p><strong>線形探索（リニアサーチ）</strong>は情報Ⅰの教科書・共通テストの超定番アルゴリズムです。「リストの先頭（インデックス0）から順番に目的のデータと一致するか調べ、見つかったら <code>break</code> で繰り返しを打ち切る」流れを押さえます。最大比較回数が「要素数 <code>N</code> 回」になる点も確認しましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 2</span>
+          <span>5〜15分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          目的のデータを探し出せ！「線形探索（リニアサーチ）」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          バラバラに並んだデータの中から、目的の値（ターゲット）が<strong>「何番目にあるか（または存在しないか）」</strong>を先頭から1つずつ順番に調べる方法を<strong>線形探索（せんけいたんさく）</strong>といいます。
+        </p>
+      </div>
+
+      <!-- インタラクティブ線形探索シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🔍</span> 出席番号・宝箱サーチ実験室（何回目のチェックで見つかる？）
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">探したい番号（<code class="font-mono font-bold text-emerald-700">target</code>）を選んで、先頭から順番に探してみよう！</p>
+          </div>
+          <button onclick="copyLinearSearchCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <!-- ターゲット選択 -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs sm:text-sm font-bold text-slate-700">探す番号（<code class="font-mono text-emerald-700">target</code>）：</span>
+            <button onclick="setSearchTarget(24)" class="search-target-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition bg-emerald-600 text-white border-emerald-600">24（真ん中）</button>
+            <button onclick="setSearchTarget(12)" class="search-target-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50">12（先頭）</button>
+            <button onclick="setSearchTarget(55)" class="search-target-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50">55（末尾）</button>
+            <button onclick="setSearchTarget(99)" class="search-target-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-rose-50">99（存在しない！）</button>
+          </div>
+          <div class="text-xs font-bold text-slate-600">
+            調べた回数：<span id="search-compare-count" class="font-mono text-lg text-emerald-700">0</span> 回
+          </div>
+        </div>
+
+        <!-- 6個の箱 -->
+        <div id="search-boxes-container" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3"></div>
+
+        <!-- 結果＆操作バー -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 text-white p-4 rounded-xl">
+          <div id="search-status-msg" class="font-mono text-xs sm:text-sm text-emerald-300">
+            準備完了！「1つ調べる」ボタンを押して先頭（インデックス 0）から探そう！
+          </div>
+          <div class="flex gap-2">
+            <button onclick="resetLinearSearch()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">🔄 リセット</button>
+            <button id="search-step-btn" onclick="stepLinearSearch()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition shadow-sm">🔍 1つ調べる →</button>
+          </div>
+        </div>
+
+        <!-- コード解説 -->
+        <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-emerald-300 overflow-x-auto leading-relaxed">
+          <div class="text-xs text-slate-400 border-b border-slate-800 pb-1.5 mb-2">線形探索のPythonコード（range(len(...)) と break の活用！）</div>
+          <pre id="linear-search-code">data = [12, 41, 24, 8, 37, 55]
+target = 24
+found_index = -1  # 見つからなかったときの目印
+
+for i in range(len(data)):
+    if data[i] == target:
+        found_index = i
+        break  # 見つかったら無駄な探索をストップ！
+
+if found_index != -1:
+    print(f"{target} はインデックス {found_index} 番目に見つかりました！")
+else:
+    print(f"{target} は見つかりませんでした。")</pre>
+        </div>
+      </div>
+
+      <!-- ミニ演習1 -->
+      <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-5 border-2 border-emerald-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-black text-emerald-950 text-base flex items-center gap-2">
+            <span>✏️</span> ミニ演習1：テストの「80点以上の人数」をカウントしよう！
+          </h4>
+          <button onclick="toggleReveal('ex1-ans')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">
+            ✅ 解答例を見る
+          </button>
+        </div>
+        <p class="text-sm text-slate-700">
+          <code class="font-mono bg-white px-1.5 py-0.5 rounded border">scores = [65, 82, 90, 74, 88, 59]</code> の中から、<strong>80点以上の人が何人いるか</strong>を <code class="font-mono font-bold">count</code> 変数で数えて表示しよう！
+        </p>
+        <div id="ex1-ans" class="hidden bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+          <div class="flex justify-between items-center mb-2 text-xs text-slate-400">
+            <span>解答例（条件に合うたびに count += 1 する！）</span>
+            <button onclick="copyCodeById('ex1-ans-code')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded">📋 コピー</button>
+          </div>
+          <pre id="ex1-ans-code">scores = [65, 82, 90, 74, 88, 59]
+count = 0
+
+for s in scores:
+    if s >= 80:
+        count += 1
+
+print(f"80点以上の合格者は {count} 人です！")</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: 条件による繰り返し while文 (15-25分) ==================== -->
+    <section id="step-2" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 3：15〜25分）</p>
+            <p><code>for</code>文との使い分けを明確にします。<strong>「回数が決まっている・リストを全部見るときは <code>for</code>」「終わるタイミングが条件次第のときは <code>while</code>」</strong>です。また、<code>while</code>文で一番怖い「無限ループ（終了条件に近づく処理を書き忘れるミス）」を必ず注意喚起しましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 3</span>
+          <span>15〜25分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          条件を満たす間ずっと繰り返す！「<code class="font-mono text-emerald-600">while</code>文」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          「目標金額が貯まるまで」「正解するまで」「HPが0になるまで」のように、<strong>何回で終わるか事前にわからない繰り返し</strong>には <strong><code class="font-mono text-emerald-700 font-bold">while 条件式:</code></strong> を使います！
+        </p>
+      </div>
+
+      <!-- for vs while 比較カード -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 border-2 border-sky-200 shadow-sm space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-mono font-black text-sm">for</span>
+            <span class="font-bold text-slate-900">回数・リストが決まっているとき</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">例：「10回繰り返す」「リストの全員に挨拶する」→ 終わりが最初から見えている！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border-2 border-emerald-300 shadow-sm space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-mono font-black text-sm">while</span>
+            <span class="font-bold text-slate-900">条件が True の間ずっと続けるとき</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">例：「5000円貯まるまで」「正解が出るまで」→ 何回かかるかやってみないとわからない！</p>
+        </div>
+      </div>
+
+      <!-- インタラクティブ while 貯金目標シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>💰</span> while文シミュレーター：目標金額まで何ヶ月かかる？
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">「現在の貯金（<code>money</code>）が目標未満（<code>money &lt; goal</code>）の間」毎月コツコツ貯金します！</p>
+          </div>
+          <button onclick="copyWhileSavingCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>目標金額 <code class="font-mono text-emerald-700">goal</code>（ゲーム機など）</span>
+              <span id="while-goal-val" class="font-mono text-emerald-600 text-sm">10,000 円</span>
+            </div>
+            <input type="range" id="while-goal" min="3000" max="20000" step="1000" value="10000" oninput="updateWhileSim()" class="w-full accent-emerald-600 cursor-pointer">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>毎月の貯金額 <code class="font-mono text-emerald-700">save_per_month</code></span>
+              <span id="while-save-val" class="font-mono text-emerald-600 text-sm">1,500 円</span>
+            </div>
+            <input type="range" id="while-save" min="500" max="5000" step="500" value="1500" oninput="updateWhileSim()" class="w-full accent-emerald-600 cursor-pointer">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-emerald-300 overflow-x-auto leading-relaxed">
+            <div class="text-xs text-slate-400 border-b border-slate-800 pb-1.5 mb-2">Pythonコード</div>
+            <pre id="while-sim-code"></pre>
+          </div>
+          <div class="bg-slate-950 rounded-xl p-4 font-mono text-xs sm:text-sm border border-slate-800 flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-xs text-slate-400 border-b border-slate-800 pb-1.5 mb-2">🖥️ 実行ログ</div>
+              <pre id="while-sim-output" class="text-amber-300 leading-relaxed whitespace-pre-wrap max-h-44 overflow-y-auto"></pre>
+            </div>
+            <div class="bg-rose-950/70 border border-rose-800 rounded-lg p-3 text-xs font-sans text-rose-200">
+              ⚠️ <strong>無限ループに注意！</strong> <code>money += save_per_month</code> のように<strong>条件がいつか False になる変化</strong>を書き忘れると、永遠に止まらなくなります（Colabでは左の「■停止ボタン」で強制終了できます）。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: 関数（def）と総合ミニゲーム制作 (25-35分) ==================== -->
+    <section id="step-3" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 4：25〜35分）</p>
+            <p>情報Ⅰで重要視される「プログラムの構造化・部品化（関数 <code>def</code>）」です。<code>print()</code> や <code>len()</code> のように<strong>「自分で新しい命令を作れる仕組み」</strong>と伝えるとスムーズです。下の「ダメージ計算マシン」で引数と戻り値（<code>return</code>）の関係を体験させた後、総合バトルゲームをColabで動かして改造させましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 4</span>
+          <span>25〜35分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          処理を部品にして使い回す！「関数（<code class="font-mono text-emerald-600">def</code> と <code class="font-mono text-emerald-600">return</code>）」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          よく使う計算や処理に名前をつけて「自動販売機」のような部品にすることを<strong>関数（かんすう）の定義</strong>といいます。材料（<strong>引数</strong>）を入れると、結果（<strong>戻り値</strong>）が返ってきます！
+        </p>
+      </div>
+
+      <!-- インタラクティブ関数ブラックボックス実験室 -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🏭</span> 関数マシン実験室：<code class="font-mono text-emerald-700">calc_damage(atk, defense)</code>
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">「攻撃力」と「防御力」を入れると、ダメージを計算して返してくれる自作関数を体験しよう！</p>
+          </div>
+          <button onclick="copyCodeById('func-machine-code')" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <!-- 入力（引数）→ 関数マシン → 出力（戻り値） -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center bg-slate-50 p-5 rounded-2xl border border-slate-200">
+          <!-- 引数 -->
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+            <div class="text-xs font-bold text-sky-700">① 入力（引数：ひきすう）</div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>攻撃力 <code class="font-mono">atk</code></span>
+                <span id="fn-atk-val" class="font-mono text-sky-700">50</span>
+              </div>
+              <input type="range" id="fn-atk" min="10" max="100" step="5" value="50" oninput="updateFuncMachine()" class="w-full accent-sky-600 cursor-pointer">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>防御力 <code class="font-mono">defense</code></span>
+                <span id="fn-def-val" class="font-mono text-sky-700">30</span>
+              </div>
+              <input type="range" id="fn-def" min="0" max="120" step="5" value="30" oninput="updateFuncMachine()" class="w-full accent-sky-600 cursor-pointer">
+            </div>
+          </div>
+
+          <!-- マシン本体 -->
+          <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 rounded-2xl shadow-md text-center space-y-2">
+            <div class="text-xs font-bold bg-white/20 inline-block px-2.5 py-0.5 rounded-full">② 関数の中身（処理）</div>
+            <div class="font-mono text-xs sm:text-sm bg-slate-900/40 p-3 rounded-xl text-left leading-relaxed">
+              dmg = atk - defense // 2<br>
+              if dmg &lt; 1:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;dmg = 1<br>
+              <span class="text-amber-300 font-bold">return dmg</span>
+            </div>
+            <div class="text-[11px] opacity-90">※最低でも 1 ダメージは与える仕様！</div>
+          </div>
+
+          <!-- 戻り値 -->
+          <div class="bg-white p-4 rounded-xl border-2 border-amber-300 text-center space-y-2 shadow-sm">
+            <div class="text-xs font-bold text-amber-700">③ 出力（戻り値：<code class="font-mono">return</code>）</div>
+            <div id="fn-return-val" class="font-mono font-black text-4xl text-amber-600 box-pop">35</div>
+            <div id="fn-call-preview" class="font-mono text-xs text-slate-500 bg-slate-100 py-1 px-2 rounded">calc_damage(50, 30) → 35</div>
+          </div>
+        </div>
+
+        <pre id="func-machine-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed"># 1. 関数を定義する（def = define の略）
+def calc_damage(atk, defense):
+    dmg = atk - defense // 2
+    if dmg < 1:
+        dmg = 1
+    return dmg  # 計算結果を呼び出し元に返す！
+
+# 2. 作った関数を何度でも呼び出して使える！
+print("スライムへのダメージ:", calc_damage(50, 30))
+print("メタル敵へのダメージ:", calc_damage(50, 120))</pre>
+      </div>
+
+      <!-- 総合実習ミニゲーム：モンスター討伐バトル（総集編） -->
+      <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border-2 border-emerald-300 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+              <span>🐉</span> 総合チャレンジ：第1〜5回の知識ぜんぶ入り「モンスター討伐バトル」！
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-700">
+              <strong>リスト・関数（<code class="font-mono">def</code>）・<code class="font-mono">while</code>文・<code class="font-mono">if</code>文</strong> をすべて使った本格ミニゲームです！Colabにコピーして、自分の攻撃力やモンスター名を改造してみよう！
+            </p>
+          </div>
+          <button onclick="copyCodeById('boss-battle-code')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            📋 Colabにコピーして戦う
+          </button>
+        </div>
+
+        <pre id="boss-battle-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed">import random
+
+# ダメージ計算関数（第5回）
+def calc_damage(atk, defense):
+    dmg = atk - defense // 2 + random.randint(-3, 5)
+    if dmg < 1:
+        dmg = 1
+    return dmg
+
+# 登場モンスターのリスト（第4回）
+monsters = ["スライム", "ゴブリン", "ドラゴン"]
+enemy = random.choice(monsters)
+enemy_hp = 60
+turn = 1
+
+print(f"🔥 野生の {enemy}（HP:{enemy_hp}）が現れた！")
+
+# 倒すまで繰り返す while文（第5回）
+while enemy_hp > 0:
+    cmd = input(f"\n[ターン{turn}] 1:こうげき / 2:必殺技(一か八か) ＞ ")
+    if cmd == "2":
+        if random.randint(1, 2) == 1:
+            dmg = calc_damage(70, 20)
+            print(f"💥 必殺技が命中！ {dmg} の大ダメージ！")
+        else:
+            dmg = 0
+            print("💦 必殺技は外れてしまった…")
+    else:
+        dmg = calc_damage(30, 20)
+        print(f"⚔️ 通常攻撃！ {dmg} のダメージ！")
+
+    enemy_hp -= dmg
+    turn += 1
+
+print(f"\n🎉 {enemy} を倒した！（かかったターン数：{turn - 1}）")</pre>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: まとめ＆理解度チェッククイズ (35-40分) ==================== -->
+    <section id="step-4" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 5：35〜40分）</p>
+            <p>全4問のクイズで「最大値アルゴリズム」「線形探索の探索回数」「<code>while</code>文の無限ループ対策」「<code>def</code>と<code>return</code>」を確認します。これで情報Ⅰのプログラミング文法（順次・分岐・反復・リスト・関数）が一通り揃いました。次回はこれらを使って「確率・シミュレーション（モンテカルロ法や待ち行列など）」へ進めることを伝えましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
+          <span>STEP 5</span>
+          <span>35〜40分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          今日のまとめ＆理解度チェッククイズ
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          アルゴリズムと関数を身につけたことで、プログラミングの表現力が一気に広がりました！4問のクイズで総仕上げをしよう。
+        </p>
+      </div>
+
+      <!-- 今日の4大ポイント -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">1️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">集計＆最大値発見</h3>
+          <p class="text-xs text-slate-600">仮のチャンピオン（<code class="font-mono">max_val</code>）を用意し、超えたら書き換える！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">2️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">線形探索</h3>
+          <p class="text-xs text-slate-600">先頭（0番目）から1つずつ順番に探し、見つかったら <code class="font-mono">break</code>！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">3️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">条件反復 <code class="font-mono text-emerald-600">while</code>文</h3>
+          <p class="text-xs text-slate-600">条件が <code class="font-mono">True</code> の間繰り返す。無限ループにならないよう変数を更新！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">4️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">関数 <code class="font-mono text-emerald-600">def / return</code></h3>
+          <p class="text-xs text-slate-600">処理を部品化して名前をつける。引数を受け取り <code class="font-mono">return</code> で結果を返す！</p>
+        </div>
+      </div>
+
+      <!-- インタラクティブ確認クイズ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <span>🏆</span> 理解度チェッククイズ（全4問）
+          </h3>
+          <span id="quiz-score-badge" class="text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">スコア: 0 / 4</span>
+        </div>
+        <div id="quiz-container" class="space-y-5"></div>
+        <div id="quiz-complete-banner" class="hidden bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-2xl p-5 text-center space-y-1 shadow-md box-pop">
+          <div class="text-2xl">🎊 パーフェクト達成！おめでとう！ 🎊</div>
+          <p class="text-sm font-bold">情報Ⅰのプログラミング基礎（アルゴリズム・探索・while・関数）を完全マスターしました！</p>
+        </div>
+      </div>
+
+      <!-- 次回（第6回：モデル化とシミュレーション）へのプレビュー -->
+      <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border-2 border-emerald-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+            <span>🔮</span> 次回（第6回）予告：乱数とループで「シミュレーション（確率実験）」に挑戦！
+          </h3>
+          <button onclick="copyCodeById('next-preview-code')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shadow-sm">📋 Colabで先取り体験</button>
+        </div>
+        <p class="text-sm text-slate-700">
+          情報Ⅰのもう1つの柱「モデル化とシミュレーション」！人間が手作業でサイコロを10,000回振るのは大変ですが、Pythonの <strong><code class="font-mono">for</code>文 ＋ <code class="font-mono">if</code>文 ＋ 乱数</strong> なら一瞬で実験できます。
+        </p>
+        <pre id="next-preview-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">import random
+
+trials = 10000  # 1万回実験する！
+six_count = 0
+
+for _ in range(trials):
+    if random.randint(1, 6) == 6:
+        six_count += 1
+
+print(f"1の目や6の目が出る確率の実験結果：{six_count / trials * 100:.2f} %（理論値：16.67%）")</pre>
+      </div>
+    </section>
+
+    <!-- ==================== ページ下部ナビゲーション ==================== -->
+    <div class="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
+      <button id="prev-step-btn" onclick="changeStep(-1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        ← 前のステップへ
+      </button>
+      <span id="step-indicator-text" class="text-xs sm:text-sm font-bold text-slate-500">1 / 5</span>
+      <button id="next-step-btn" onclick="changeStep(1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+        次のステップへ →
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== Google Colab 使い方モーダル ==================== -->
+  <div id="colab-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+          <span>🚀</span> Google Colab で実行する3ステップ
+        </h3>
+        <button onclick="closeColabModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+      <ol class="space-y-3 text-sm text-slate-700">
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">1</span>
+          <div>
+            <strong>このアプリで「📋 コピー」ボタンを押す</strong><br>
+            <span class="text-xs text-slate-500">実行したいPythonコードがクリップボードにコピーされます。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
+          <div>
+            <strong>右上の「🚀 Google Colabを開く」をクリック</strong><br>
+            <span class="text-xs text-slate-500">新しいタブでGoogle Colabが開きます。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
+          <div>
+            <strong>貼り付け（Ctrl+V / Cmd+V）して実行！</strong><br>
+            <span class="text-xs text-slate-500">左側の再生ボタン（▶）または <code class="font-mono bg-white px-1 rounded border">Shift + Enter</code> で実行できます。</span>
+          </div>
+        </li>
+      </ol>
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">閉じる</button>
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">Colabを開く →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg">コピーしました！</span>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 共通状態・ナビゲーション・UIユーティリティ
+    // =========================================================================
+    let currentStep = 0;
+    const totalSteps = 5;
+    let teacherMode = false;
+    let toastTimer = null;
+
+    function goToStep(stepIdx) {
+      if (stepIdx < 0 || stepIdx >= totalSteps) return;
+      currentStep = stepIdx;
+
+      document.querySelectorAll('.step-panel').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== currentStep);
+      });
+
+      document.querySelectorAll('.step-tab').forEach((tab) => {
+        const idx = Number(tab.dataset.step);
+        const badge = tab.querySelector('.step-badge');
+        if (idx === currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-sm';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-white/20 text-white';
+        } else if (idx < currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-emerald-200 text-emerald-800';
+        } else {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:bg-slate-200/70';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600';
+        }
+      });
+
+      document.getElementById('prev-step-btn').disabled = currentStep === 0;
+      document.getElementById('next-step-btn').disabled = currentStep === totalSteps - 1;
+      document.getElementById('step-indicator-text').textContent = `${currentStep + 1} / ${totalSteps}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function toggleTeacherMode() {
+      teacherMode = !teacherMode;
+      const btn = document.getElementById('toggle-teacher-btn');
+      const label = document.getElementById('teacher-btn-label');
+
+      document.querySelectorAll('.teacher-note').forEach((note) => {
+        note.classList.toggle('hidden', !teacherMode);
+      });
+
+      if (teacherMode) {
+        label.textContent = '先生用メモ: ON';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを表示しました', '👨‍🏫');
+      } else {
+        label.textContent = '先生用メモ: OFF';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを非表示にしました', '👨‍🏫');
+      }
+    }
+
+    function openColabModal() {
+      document.getElementById('colab-modal').classList.remove('hidden');
+    }
+
+    function closeColabModal() {
+      document.getElementById('colab-modal').classList.add('hidden');
+    }
+
+    function toggleReveal(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Colab用にコードをコピーしました！', '📋');
+      } catch (err) {
+        console.error('Copy failed:', err);
+        showToast('コピーに失敗しました', '⚠️');
+      }
+    }
+
+    function copyCodeById(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      copyTextToClipboard(el.textContent.trim());
+    }
+
+    // =========================================================================
+    // 2. STEP 0: 最大値発見アルゴリズム・シミュレーター
+    // =========================================================================
+    let maxScores = [68, 92, 75, 98, 84];
+    let maxIdx = 0; // 現在チェック済みのインデックス（0〜4）
+    let currentMaxVal = maxScores[0];
+    let championIdx = 0;
+
+    function shuffleMaxScores() {
+      maxScores = Array.from({ length: 5 }, () => Math.floor(Math.random() * 55) + 45);
+      document.getElementById('max-algo-code').textContent =
+        `scores = [${maxScores.join(', ')}]\nmax_val = scores[0]  # まず先頭を仮の最大値にする\n\nfor s in scores:\n    if s > max_val:\n        max_val = s  # 記録更新！\n\nprint(f"最高点は {max_val} 点です！")`;
+      resetMaxSim();
+    }
+
+    function resetMaxSim() {
+      maxIdx = 0;
+      currentMaxVal = maxScores[0];
+      championIdx = 0;
+      document.getElementById('max-champion-val').textContent = currentMaxVal;
+      document.getElementById('max-step-desc').innerHTML =
+        `スタート：まず先頭（0番目）の <strong class="font-mono">${currentMaxVal}</strong> を仮のチャンピオン（<code>max_val</code>）にします。「次の1歩」を押してみよう！`;
+      const btn = document.getElementById('max-next-btn');
+      btn.disabled = false;
+      btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      renderMaxBoxes();
+    }
+
+    function stepMaxSim() {
+      if (maxIdx >= maxScores.length - 1) return;
+      maxIdx++;
+      const val = maxScores[maxIdx];
+      const descEl = document.getElementById('max-step-desc');
+      const champEl = document.getElementById('max-champion-val');
+
+      if (val > currentMaxVal) {
+        const oldVal = currentMaxVal;
+        currentMaxVal = val;
+        championIdx = maxIdx;
+        champEl.textContent = currentMaxVal;
+        champEl.classList.remove('box-pop');
+        void champEl.offsetWidth;
+        champEl.classList.add('box-pop');
+        descEl.innerHTML = `🎉 <strong class="font-mono text-emerald-700">${val} &gt; ${oldVal}（True！）</strong> 記録更新！新しいチャンピオンは <strong class="font-mono text-amber-600">${currentMaxVal}</strong>！`;
+      } else {
+        descEl.innerHTML = `➡️ <strong class="font-mono text-slate-700">${val} &gt; ${currentMaxVal}（False）</strong> 記録は超えず。チャンピオンは <strong class="font-mono text-amber-600">${currentMaxVal}</strong> のまま！`;
+      }
+
+      if (maxIdx === maxScores.length - 1) {
+        descEl.innerHTML += `<br><span class="text-emerald-700 font-bold">🏁 全員チェック完了！最終的な最高点は ${currentMaxVal} 点！</span>`;
+        const btn = document.getElementById('max-next-btn');
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+      renderMaxBoxes();
+    }
+
+    function renderMaxBoxes() {
+      const container = document.getElementById('max-boxes-container');
+      container.innerHTML = '';
+      maxScores.forEach((score, i) => {
+        const isCurrent = i === maxIdx;
+        const isChamp = i === championIdx;
+        const isDone = i < maxIdx;
+
+        let cardClass = 'rounded-2xl p-3 sm:p-4 border-2 text-center transition relative ';
+        if (isCurrent) {
+          cardClass += 'border-emerald-500 bg-emerald-50 scan-ring';
+        } else if (isChamp) {
+          cardClass += 'border-amber-400 bg-amber-50/70';
+        } else if (isDone) {
+          cardClass += 'border-slate-200 bg-slate-100 text-slate-400';
+        } else {
+          cardClass += 'border-slate-200 bg-white';
+        }
+
+        const badge = isChamp
+          ? '<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">👑 暫定1位</span>'
+          : (isCurrent ? '<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">👀 比較中</span>' : '');
+
+        const div = document.createElement('div');
+        div.className = cardClass;
+        div.innerHTML = `
+          ${badge}
+          <div class="text-[11px] font-mono text-slate-400 mt-1">scores[${i}]</div>
+          <div class="font-mono font-black text-xl sm:text-2xl mt-1">${score}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // =========================================================================
+    // 3. STEP 1: 線形探索（リニアサーチ）シミュレーター
+    // =========================================================================
+    const searchData = [12, 41, 24, 8, 37, 55];
+    let searchTarget = 24;
+    let searchPtr = -1; // 現在調べているインデックス
+    let searchFinished = false;
+    let searchFoundIdx = -1;
+
+    function setSearchTarget(val) {
+      searchTarget = val;
+      document.querySelectorAll('.search-target-btn').forEach(btn => {
+        const num = parseInt(btn.textContent, 10);
+        if (num === val) {
+          btn.className = 'search-target-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition bg-emerald-600 text-white border-emerald-600';
+        } else {
+          btn.className = 'search-target-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-emerald-50';
+        }
+      });
+      document.getElementById('linear-search-code').textContent =
+        `data = [12, 41, 24, 8, 37, 55]\ntarget = ${searchTarget}\nfound_index = -1  # 見つからなかったときの目印\n\nfor i in range(len(data)):\n    if data[i] == target:\n        found_index = i\n        break  # 見つかったら無駄な探索をストップ！\n\nif found_index != -1:\n    print(f"{target} はインデックス {found_index} 番目に見つかりました！")\nelse:\n    print(f"{target} は見つかりませんでした。")`;
+      resetLinearSearch();
+    }
+
+    function resetLinearSearch() {
+      searchPtr = -1;
+      searchFinished = false;
+      searchFoundIdx = -1;
+      document.getElementById('search-compare-count').textContent = '0';
+      document.getElementById('search-status-msg').textContent =
+        `準備完了！「1つ調べる」を押して先頭（インデックス 0）から target = ${searchTarget} を探そう！`;
+      const btn = document.getElementById('search-step-btn');
+      btn.disabled = false;
+      btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      renderSearchBoxes();
+    }
+
+    function stepLinearSearch() {
+      if (searchFinished) return;
+      searchPtr++;
+      document.getElementById('search-compare-count').textContent = String(searchPtr + 1);
+      const val = searchData[searchPtr];
+      const msgEl = document.getElementById('search-status-msg');
+
+      if (val === searchTarget) {
+        searchFoundIdx = searchPtr;
+        searchFinished = true;
+        msgEl.textContent = `🎉 発見！data[${searchPtr}] == ${searchTarget} が True！break で探索を終了します（計 ${searchPtr + 1} 回比較）。`;
+      } else if (searchPtr === searchData.length - 1) {
+        searchFinished = true;
+        msgEl.textContent = `💦 data[${searchPtr}] (${val}) != ${searchTarget}。最後まで探しましたが ${searchTarget} は見つかりませんでした（計 ${searchData.length} 回比較）。`;
+      } else {
+        msgEl.textContent = `🔍 data[${searchPtr}] は ${val}（${searchTarget} ではない）→ 次のインデックスへ進みます！`;
+      }
+
+      if (searchFinished) {
+        const btn = document.getElementById('search-step-btn');
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+      renderSearchBoxes();
+    }
+
+    function renderSearchBoxes() {
+      const container = document.getElementById('search-boxes-container');
+      container.innerHTML = '';
+      searchData.forEach((num, idx) => {
+        let cardClass = 'rounded-2xl p-3.5 border-2 text-center transition ';
+        let statusText = '未確認';
+        if (idx === searchFoundIdx) {
+          cardClass += 'border-emerald-500 bg-emerald-100 text-emerald-950 scan-ring box-pop';
+          statusText = '🎯 一致！';
+        } else if (idx === searchPtr) {
+          cardClass += 'border-amber-400 bg-amber-50 text-amber-950 scan-ring';
+          statusText = '❌ 不一致';
+        } else if (idx < searchPtr) {
+          cardClass += 'border-slate-200 bg-slate-100 text-slate-400';
+          statusText = '済（×）';
+        } else {
+          cardClass += 'border-slate-200 bg-white text-slate-800';
+        }
+
+        const div = document.createElement('div');
+        div.className = cardClass;
+        div.innerHTML = `
+          <div class="text-[11px] font-mono opacity-70">data[${idx}]</div>
+          <div class="font-mono font-black text-xl sm:text-2xl my-1">${num}</div>
+          <div class="text-[11px] font-bold">${statusText}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function copyLinearSearchCode() {
+      copyCodeById('linear-search-code');
+    }
+
+    // =========================================================================
+    // 4. STEP 2: while文 貯金目標シミュレーター
+    // =========================================================================
+    function updateWhileSim() {
+      const goal = Number(document.getElementById('while-goal').value);
+      const save = Number(document.getElementById('while-save').value);
+
+      document.getElementById('while-goal-val').textContent = `${goal.toLocaleString()} 円`;
+      document.getElementById('while-save-val').textContent = `${save.toLocaleString()} 円`;
+
+      const code = `goal = ${goal}          # 目標金額\nsave_per_month = ${save}  # 毎月の貯金額\nmoney = 0\nmonth = 0\n\nwhile money < goal:\n    month += 1\n    money += save_per_month\n    print(f"{month}ヶ月目：合計 {money} 円")\n\nprint(f"🎉 {month}ヶ月で目標達成！")`;
+      document.getElementById('while-sim-code').textContent = code;
+
+      let money = 0;
+      let month = 0;
+      const lines = [];
+      while (money < goal && month < 50) {
+        month++;
+        money += save;
+        lines.push(`${month}ヶ月目：合計 ${money.toLocaleString()} 円`);
+      }
+      lines.push(`🎉 ${month}ヶ月で目標達成！（最終貯金額：${money.toLocaleString()} 円）`);
+      document.getElementById('while-sim-output').textContent = lines.join('\n');
+    }
+
+    function copyWhileSavingCode() {
+      copyCodeById('while-sim-code');
+    }
+
+    // =========================================================================
+    // 5. STEP 3: 関数ブラックボックス実験室
+    // =========================================================================
+    function updateFuncMachine() {
+      const atk = Number(document.getElementById('fn-atk').value);
+      const def = Number(document.getElementById('fn-def').value);
+
+      document.getElementById('fn-atk-val').textContent = atk;
+      document.getElementById('fn-def-val').textContent = def;
+
+      let dmg = atk - Math.floor(def / 2);
+      if (dmg < 1) dmg = 1;
+
+      const retEl = document.getElementById('fn-return-val');
+      retEl.textContent = dmg;
+      retEl.classList.remove('box-pop');
+      void retEl.offsetWidth;
+      retEl.classList.add('box-pop');
+
+      document.getElementById('fn-call-preview').textContent = `calc_damage(${atk}, ${def}) → ${dmg}`;
+    }
+
+    // =========================================================================
+    // 6. STEP 4: 理解度チェッククイズ
+    // =========================================================================
+    const quizzes = [
+      {
+        q: 'Q1. リスト scores = [70, 95, 80, 60] から最大値を求めるプログラムで、最初に max_val に代入する値として適切なのはどれ？',
+        code: 'scores = [70, 95, 80, 60]\nmax_val = ???\nfor s in scores:\n    if s > max_val:\n        max_val = s',
+        options: ['scores[0]（先頭の値）', '9999（とても大きい数）', 'len(scores)（要素の個数）'],
+        answer: 0,
+        explain: 'まずリストの先頭要素 scores[0] を仮の最大値（暫定チャンピオン）にして、残りの要素と順番に比較していくのが基本です！'
+      },
+      {
+        q: 'Q2. 6個のデータが入ったリストから「線形探索」でデータを探すとき、一番運が悪い場合（末尾にある・存在しない場合）の比較回数は何回？',
+        code: 'data = [10, 20, 30, 40, 50, 60]',
+        options: ['1回', '3回', '6回（データの個数と同じ）'],
+        answer: 2,
+        explain: '線形探索は先頭から1つずつ順番に調べるため、要素が N 個あるとき最大で N 回（この場合は6回）の比較が必要になります。'
+      },
+      {
+        q: 'Q3. 次の while 文を実行すると何が起きるでしょう？',
+        code: 'x = 1\nwhile x < 5:\n    print(x)',
+        options: [
+          '1, 2, 3, 4 と表示されて止まる',
+          '「1」が永遠に表示され続ける（無限ループ）',
+          '何も表示されない'
+        ],
+        answer: 1,
+        explain: 'ループの中で x += 1 のように x の値を増やす処理がないため、x < 5 がずっと True のままになり無限ループになります！'
+      },
+      {
+        q: 'Q4. 自作関数の中で計算した結果を、呼び出し元に返すために使うキーワードはどれ？',
+        code: 'def add(a, b):\n    ??? a + b',
+        options: ['print', 'break', 'return'],
+        answer: 2,
+        explain: '関数の結果を呼び出し元に返す（戻り値にする）ときは「return」を使います！'
+      }
+    ];
+    const quizAnswered = [false, false, false, false];
+    let quizScore = 0;
+
+    function renderQuizzes() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      quizzes.forEach((quiz, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3';
+        card.innerHTML = `
+          <p class="font-bold text-slate-900 text-sm sm:text-base">${quiz.q}</p>
+          <pre class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto">${quiz.code}</pre>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="quiz-opts-${qIdx}"></div>
+          <div id="quiz-fb-${qIdx}" class="hidden text-sm p-3 rounded-xl font-medium"></div>
+        `;
+        container.appendChild(card);
+
+        const optsDiv = card.querySelector(`#quiz-opts-${qIdx}`);
+        quiz.options.forEach((opt, oIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'py-2.5 px-4 rounded-xl bg-white border border-slate-300 hover:bg-emerald-50 hover:border-emerald-300 text-slate-800 font-mono font-bold text-xs sm:text-sm transition text-left whitespace-pre-wrap';
+          btn.textContent = opt;
+          btn.onclick = () => checkQuiz(qIdx, oIdx);
+          optsDiv.appendChild(btn);
+        });
+      });
+    }
+
+    function checkQuiz(qIdx, oIdx) {
+      if (quizAnswered[qIdx]) return;
+      quizAnswered[qIdx] = true;
+      const quiz = quizzes[qIdx];
+      const fb = document.getElementById(`quiz-fb-${qIdx}`);
+      const opts = document.getElementById(`quiz-opts-${qIdx}`).querySelectorAll('button');
+
+      opts.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === quiz.answer) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-mono font-bold text-xs sm:text-sm border border-emerald-600 text-left whitespace-pre-wrap';
+        } else if (idx === oIdx) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-rose-500 text-white font-mono font-bold text-xs sm:text-sm border border-rose-500 text-left whitespace-pre-wrap';
+        } else {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 font-mono font-bold text-xs sm:text-sm border border-slate-200 text-left whitespace-pre-wrap';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (oIdx === quiz.answer) {
+        quizScore++;
+        document.getElementById('quiz-score-badge').textContent = `スコア: ${quizScore} / ${quizzes.length}`;
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `🎉 <strong>正解！</strong> ${quiz.explain}`;
+        if (quizScore === quizzes.length) {
+          document.getElementById('quiz-complete-banner').classList.remove('hidden');
+        }
+      } else {
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `💡 <strong>おしい！</strong> ${quiz.explain}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. Google Colab用 .ipynb ファイルの動的生成＆ダウンロード
+    // =========================================================================
+    function downloadColabNotebook() {
+      try {
+        const notebook = {
+          nbformat: 4,
+          nbformat_minor: 0,
+          metadata: {
+            colab: { name: "Python_第5回授業_アルゴリズム入門と関数.ipynb", provenance: [] },
+            kernelspec: { name: "python3", display_name: "Python 3" },
+            language_info: { name: "python" }
+          },
+          cells: [
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: [
+                "# Python 第5回 40分授業ノートブック（情報Ⅰ）\n",
+                "リスト×for文のアルゴリズム（最大値発見・線形探索）、条件反復 `while`文、関数 `def` を動かしながらマスターしよう！"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 1：最大値発見アルゴリズムと組み込み関数"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "scores = [68, 92, 75, 98, 84]\n",
+                "max_val = scores[0]  # まず先頭を仮の最大値にする\n",
+                "\n",
+                "for s in scores:\n",
+                "    if s > max_val:\n",
+                "        max_val = s  # 記録更新！\n",
+                "\n",
+                "print(f\"最高点は {max_val} 点です！\")\n",
+                "print(f\"合計:{sum(scores)} / 平均:{sum(scores)/len(scores)} / 最小:{min(scores)}\")"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 2：線形探索（リニアサーチ）とミニ演習1"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "data = [12, 41, 24, 8, 37, 55]\n",
+                "target = 24\n",
+                "found_index = -1\n",
+                "\n",
+                "for i in range(len(data)):\n",
+                "    if data[i] == target:\n",
+                "        found_index = i\n",
+                "        break\n",
+                "\n",
+                "if found_index != -1:\n",
+                "    print(f\"{target} はインデックス {found_index} 番目に見つかりました！\")\n",
+                "else:\n",
+                "    print(f\"{target} は見つかりませんでした。\")"
+              ]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 【ミニ演習1】80点以上の合格者が何人いるか count 変数で数えてみよう！\n",
+                "scores = [65, 82, 90, 74, 88, 59]\n",
+                "count = 0\n",
+                "# ここに for s in scores: を書いてみよう\n"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 3：条件が続く限り繰り返す `while`文"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "goal = 10000\n",
+                "save_per_month = 1500\n",
+                "money = 0\n",
+                "month = 0\n",
+                "\n",
+                "while money < goal:\n",
+                "    month += 1\n",
+                "    money += save_per_month\n",
+                "    print(f\"{month}ヶ月目：合計 {money} 円\")\n",
+                "\n",
+                "print(f\"🎉 {month}ヶ月で目標達成！\")"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 4：関数（`def` と `return`）とモンスター討伐バトル"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "import random\n",
+                "\n",
+                "def calc_damage(atk, defense):\n",
+                "    dmg = atk - defense // 2 + random.randint(-3, 5)\n",
+                "    if dmg < 1:\n",
+                "        dmg = 1\n",
+                "    return dmg\n",
+                "\n",
+                "monsters = [\"スライム\", \"ゴブリン\", \"ドラゴン\"]\n",
+                "enemy = random.choice(monsters)\n",
+                "enemy_hp = 60\n",
+                "turn = 1\n",
+                "\n",
+                "print(f\"🔥 野生の {enemy}（HP:{enemy_hp}）が現れた！\")\n",
+                "\n",
+                "while enemy_hp > 0:\n",
+                "    cmd = input(f\"\\n[ターン{turn}] 1:こうげき / 2:必殺技(一か八か) ＞ \")\n",
+                "    if cmd == \"2\":\n",
+                "        if random.randint(1, 2) == 1:\n",
+                "            dmg = calc_damage(70, 20)\n",
+                "            print(f\"💥 必殺技が命中！ {dmg} の大ダメージ！\")\n",
+                "        else:\n",
+                "            dmg = 0\n",
+                "            print(\"💦 必殺技は外れてしまった…\")\n",
+                "    else:\n",
+                "        dmg = calc_damage(30, 20)\n",
+                "        print(f\"⚔️ 通常攻撃！ {dmg} のダメージ！\")\n",
+                "\n",
+                "    enemy_hp -= dmg\n",
+                "    turn += 1\n",
+                "\n",
+                "print(f\"\\n🎉 {enemy} を倒した！（かかったターン数：{turn - 1}）\")"
+              ]
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Python_第5回授業_アルゴリズム入門と関数.ipynb';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('第5回授業用 .ipynb ファイルをダウンロードしました！', '📓');
+      } catch (err) {
+        console.error('Download error:', err);
+        showToast('ダウンロードに失敗しました', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // 8. 初期化処理
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      goToStep(0);
+      resetMaxSim();
+      resetLinearSearch();
+      updateWhileSim();
+      updateFuncMachine();
+      renderQuizzes();
+    });
+  </script>
+</body>
+</html>

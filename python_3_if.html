@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python 第3回授業｜条件分岐（if・elif・else）と実践ロジック（40分）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    /* プログラミング用フォントの合字（リガチャ）を無効化し、== や != や <= が1文字につながらないようにする */
+    code, pre, .font-mono {
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    .box-pop {
+      animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0.5; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .active-branch {
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.85), 0 8px 20px -4px rgba(16, 185, 129, 0.25);
+    }
+    .skipped-branch {
+      opacity: 0.45;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-mono font-bold text-base shadow-md">
+          Py3
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            Python 第3回 <span class="text-indigo-600">条件分岐（if文）マスター</span>
+          </h1>
+          <p class="text-xs text-slate-500">情報Ⅰ・第3回 40分授業（論理の応用・if / elif / else・ゲーム開発）</p>
+        </div>
+      </div>
+
+      <!-- アクションボタン群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggle-teacher-btn" onclick="toggleTeacherMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5" title="教員向けの授業進行ヒントを表示します">
+          <span>👨‍🏫</span>
+          <span id="teacher-btn-label">先生用メモ: OFF</span>
+        </button>
+
+        <button onclick="openColabModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
+          <span>📖</span>
+          <span>Colabの使い方</span>
+        </button>
+
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-sm transition flex items-center gap-1.5">
+          <span>🚀</span>
+          <span>Google Colabを開く</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- ステップ・ナビゲーションバー -->
+    <nav class="bg-slate-100/80 border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 min-w-max" id="step-nav">
+        <button onclick="goToStep(0)" data-step="0" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+          <span>論理復習＆ifの掟 <span class="font-normal opacity-75">(0-5分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(1)" data-step="1" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+          <span>二択分岐 if / else <span class="font-normal opacity-75">(5-15分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(2)" data-step="2" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+          <span>多段階分岐 elif <span class="font-normal opacity-75">(15-25分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(3)" data-step="3" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+          <span>ミニゲーム制作 <span class="font-normal opacity-75">(25-35分)</span></span>
+        </button>
+        <span class="text-slate-300">›</span>
+        <button onclick="goToStep(4)" data-step="4" class="step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs">5</span>
+          <span>まとめ＆クイズ <span class="font-normal opacity-75">(35-40分)</span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== STEP 0: 論理演算の復習＆if文のキホン (0-5分) ==================== -->
+    <section id="step-0" class="step-panel space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 1：0〜5分）</p>
+            <p>「前回作った <code>True / False</code> の式を、いよいよプログラムの『判断スイッチ』として使います！」と導入します。Pythonの <code>if</code> 文で生徒が一番つまずくのは<strong>①末尾のコロン（<code>:</code>）忘れ</strong>と<strong>②インデント（字下げ）のズレ</strong>です。下の構造図で「字下げされた行だけが <code>if</code> の中身になる」ことを視覚的に押さえましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- タイトルバナー -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 1</span>
+          <span>0〜5分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-3">
+          条件によって動きを変える！「<code class="font-mono text-indigo-600">if</code>文」のデビュー
+        </h2>
+        <p class="text-slate-600 leading-relaxed">
+          前回学んだ <strong>比較演算子（<code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">&gt;=</code> や <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">==</code>）</strong> と <strong>論理演算子（<code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">and</code> / <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">or</code> / <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">not</code>）</strong> は、実はすべてこの <code class="font-mono text-indigo-700 font-bold">if</code> 文の「条件式」に入れるためにありました！
+        </p>
+      </div>
+
+      <!-- ミニミッション：論理演算ウォームアップ＆if文体験 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🗝️</span> ウォームアップ：ダンジョンの扉を開けろ！
+            </h3>
+            <span id="door-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">🔒 扉は閉じている</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">
+            扉が開く条件：<strong>「カギを持っている（<code class="font-mono">has_key</code>）」かつ「レベルが 10 以上（<code class="font-mono">level &gt;= 10</code>）」</strong>
+          </p>
+
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold text-slate-700">① カギ（<code class="font-mono text-indigo-700">has_key</code>）</span>
+              <button id="warmup-key-btn" onclick="toggleWarmupKey()" class="px-3.5 py-1.5 rounded-xl font-mono text-xs sm:text-sm font-bold bg-slate-200 text-slate-700 transition">
+                False（持っていない）
+              </button>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                <span>② 勇者のレベル（<code class="font-mono text-indigo-700">level</code>）</span>
+                <span id="warmup-lvl-val" class="font-mono text-indigo-600 text-base">8</span>
+              </div>
+              <input type="range" id="warmup-lvl" min="1" max="20" value="8" oninput="updateWarmupDoor()" class="w-full accent-indigo-600 cursor-pointer">
+            </div>
+          </div>
+
+          <div id="warmup-result-box" class="rounded-xl p-4 border-2 border-slate-200 bg-slate-50 text-center transition">
+            <div id="warmup-emoji" class="text-3xl mb-1">🚪</div>
+            <div id="warmup-msg" class="font-bold text-sm text-slate-700">条件式が False のため、if の中身はスキップされます</div>
+          </div>
+        </div>
+
+        <!-- if文の2大鉄則（コロンとインデント） -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span>📐</span> <code class="font-mono text-indigo-600">if</code>文の絶対ルール 2つ！
+              </h3>
+              <button onclick="copyCodeById('if-basic-code')" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">📋 コピー</button>
+            </div>
+
+            <div class="bg-slate-900 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-200 leading-relaxed relative overflow-x-auto">
+              <pre id="if-basic-code"><span class="text-sky-400">has_key</span> = <span class="text-amber-300">True</span>
+<span class="text-sky-400">level</span> = <span class="text-amber-300">12</span>
+
+<span class="text-pink-400 font-bold">if</span> has_key <span class="text-pink-400">and</span> level >= 10<span class="bg-amber-500/30 text-amber-300 px-1 rounded font-bold">:</span>
+<span class="bg-indigo-500/30 text-indigo-200 rounded">    </span><span class="text-emerald-300">print("伝説の扉が開いた！")</span>
+<span class="bg-indigo-500/30 text-indigo-200 rounded">    </span><span class="text-emerald-300">print("宝物を手に入れた！")</span>
+<span class="text-slate-400">print("冒険はつづく…")  # 字下げなし＝いつでも実行</span></pre>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <span class="font-black text-amber-800 block mb-0.5">鉄則① 末尾にコロン（ <code class="font-mono text-sm">:</code> ）</span>
+                <span class="text-amber-950">「ここから条件の中身が始まるよ！」という合図。セミコロン <code>;</code> と間違えないで！</span>
+              </div>
+              <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                <span class="font-black text-indigo-800 block mb-0.5">鉄則② インデント（半角スペース4つ）</span>
+                <span class="text-indigo-950">右に1段ズレている行だけが <code>if</code> のグループ！Colabは <code>:</code> の後にEnterを押すと自動で字下げしてくれます。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 授業用ノートブック一括ダウンロード -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">📓</span>
+          <div>
+            <h3 class="font-bold text-amber-950 text-sm sm:text-base">Google Colab用 第3回授業ノートブック（.ipynb）</h3>
+            <p class="text-xs sm:text-sm text-amber-800">今日のサンプル・演習・じゃんけんゲームまで全部入ったColab用ファイルです。授業開始時にダウンロードして開けます。</p>
+          </div>
+        </div>
+        <button onclick="downloadColabNotebook()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+          <span>⬇️</span> 授業用 .ipynb をダウンロード
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 1: 二択分岐 if 〜 else (5-15分) ==================== -->
+    <section id="step-1" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 2：5〜15分）</p>
+            <p>「もし〜なら A、<strong>そうでなければ</strong> B」という二択分岐です。よくあるミスは <code>else score &lt; 60:</code> のように <code>else</code> の後ろに条件式を書いてしまうこと！<strong>「<code>else:</code> は『それ以外すべて』という意味なので条件式は書かない」</strong>と強調しましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 2</span>
+          <span>5〜15分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          「もし〜ならA、そうでなければB」（<code class="font-mono text-indigo-600">if 〜 else</code>）
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          条件が <code class="font-mono text-emerald-700 font-bold">True</code> のときと <code class="font-mono text-rose-600 font-bold">False</code> のときで、別々の処理をさせたいときは <strong><code class="font-mono text-indigo-700 font-bold">else:</code></strong> を使います。どちらか一方だけが必ず実行されます！
+        </p>
+      </div>
+
+      <!-- インタラクティブ if-else シミュレーター -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchIfElseTheme('coaster')" id="ie-tab-coaster" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition">
+              🎢 テーマ① ジェットコースター乗車判定
+            </button>
+            <button onclick="switchIfElseTheme('battle')" id="ie-tab-battle" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              ⚔️ テーマ② ボス戦・会心の一撃判定
+            </button>
+          </div>
+          <button onclick="copyIfElseCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <!-- コントロール部 -->
+        <div id="ie-controls" class="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+        <!-- コード実行経路のライブ可視化 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+          <div class="bg-slate-900 rounded-2xl p-5 font-mono text-xs sm:text-sm text-slate-200 space-y-2 flex flex-col justify-center">
+            <div class="text-xs text-slate-400 border-b border-slate-800 pb-1.5 mb-1">リアルタイムコード追跡（光っている方が実行！）</div>
+            <div id="ie-code-vars" class="text-sky-300"></div>
+            <div id="ie-branch-true" class="p-3 rounded-xl border border-slate-700 transition-all"></div>
+            <div id="ie-branch-false" class="p-3 rounded-xl border border-slate-700 transition-all"></div>
+          </div>
+
+          <div class="bg-slate-950 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between gap-4">
+            <div>
+              <div class="text-xs font-mono text-slate-400 border-b border-slate-800 pb-1.5 mb-3">🖥️ 画面の出力結果</div>
+              <div id="ie-output-screen" class="font-mono text-base sm:text-lg font-bold text-amber-300 min-h-[3.5rem] flex items-center"></div>
+            </div>
+            <div class="bg-rose-950/60 border border-rose-800/70 rounded-xl p-3.5 text-xs text-rose-200">
+              ⚠️ <strong>よくあるミス注意：</strong> <code class="font-mono text-white bg-rose-900 px-1 rounded">else:</code> の後ろに条件式は書きません！（× <code class="font-mono line-through">else height &lt; 120:</code> → ○ <code class="font-mono text-emerald-300 font-bold">else:</code>）
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ミニ演習1 -->
+      <div class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl p-5 border-2 border-indigo-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-black text-indigo-950 text-base flex items-center gap-2">
+            <span>✏️</span> ミニ演習1：入力した数が「偶数」か「奇数」か判定しよう！
+          </h4>
+          <button onclick="toggleReveal('ex1-ans')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">
+            ✅ 解答例を見る
+          </button>
+        </div>
+        <p class="text-sm text-slate-700">
+          ヒント：第1回で学んだ「あまりを求める演算子 <code class="font-mono bg-white px-1.5 py-0.5 rounded border font-bold">%</code>」を使います！2で割ったあまりが 0 なら偶数（<code class="font-mono bg-white px-1.5 py-0.5 rounded border">num % 2 == 0</code>）、そうでなければ奇数です。
+        </p>
+        <div id="ex1-ans" class="hidden bg-slate-900 rounded-xl p-4 font-mono text-sm text-emerald-300">
+          <div class="flex justify-between items-center mb-2 text-xs text-slate-400">
+            <span>解答例（Colabに貼り付けて動かしてみよう！）</span>
+            <button onclick="copyCodeById('ex1-ans-code')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded">📋 コピー</button>
+          </div>
+          <pre id="ex1-ans-code">num = int(input("整数を入力してね："))
+
+if num % 2 == 0:
+    print(f"{num} は【偶数】です！")
+else:
+    print(f"{num} は【奇数】です！")</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: 多段階分岐 if 〜 elif 〜 else (15-25分) ==================== -->
+    <section id="step-2" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 3：15〜25分）</p>
+            <p><code>elif</code>（エルイフ＝else if の略）はいくつでも増やせます。最大のポイントは<strong>「上から順番に判定され、最初に True になったブロック1つだけが実行されて残りは無視される」</strong>ことです。下のシミュレーターにある「⚠️ 順番を逆にしたバグ体験」スイッチを押させると、なぜ厳しい条件（90点以上）から先に書くべきか一発で理解できます。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 3</span>
+          <span>15〜25分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          3つ以上に枝分かれする！「<code class="font-mono text-indigo-600">if 〜 elif 〜 else</code>」
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          信号機（青・黄・赤）やテストのランク評価（S・A・B・C）のように、選択肢が3つ以上あるときは <strong><code class="font-mono text-indigo-700 font-bold">elif 条件式:</code></strong>（else if の略）を間にはさみます！
+        </p>
+      </div>
+
+      <!-- インタラクティブ elif 上から順判定ラボ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🚦</span> 上から順番チェック実験室（テストのランク判定）
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">点数を動かして、どの行でストップするか観察しよう！</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleElifBugMode()" id="elif-bug-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 transition">
+              ⚠️ 順番ミス（バグ体験）: OFF
+            </button>
+            <button onclick="copyElifCode()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+              📋 Colab用にコピー
+            </button>
+          </div>
+        </div>
+
+        <!-- 点数スライダー＆プリセット -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-bold text-slate-700">テストの点数（<code class="font-mono text-indigo-700">score</code>）：<span id="elif-score-display" class="font-mono text-2xl font-black text-indigo-600 ml-1">85</span> 点</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setElifScore(95)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-indigo-50">95点</button>
+              <button onclick="setElifScore(85)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-indigo-50">85点</button>
+              <button onclick="setElifScore(70)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-indigo-50">70点</button>
+              <button onclick="setElifScore(45)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-indigo-50">45点</button>
+            </div>
+          </div>
+          <input type="range" id="elif-score-slider" min="0" max="100" value="85" oninput="updateElifLab()" class="w-full accent-indigo-600 cursor-pointer">
+        </div>
+
+        <!-- バグ解説アラート（バグモードON時のみ表示） -->
+        <div id="elif-bug-alert" class="hidden bg-rose-50 border-2 border-rose-300 rounded-xl p-4 text-xs sm:text-sm text-rose-950">
+          🚨 <strong>なぜバグが起きた？</strong> 「<code class="font-mono font-bold">score &gt;= 60</code>」を一番上に書くと、<strong>95点でも最初の条件が True になってしまい</strong>、そこで処理が終了してしまいます！範囲を絞るときは<strong>「厳しい条件（大きい数）から順番に書く」</strong>のが鉄則です。
+        </div>
+
+        <!-- ブロック一覧 -->
+        <div id="elif-blocks-container" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 豆知識：if を並べる場合 vs elif を使う場合 -->
+      <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 flex items-start gap-3">
+        <span class="text-2xl">💡</span>
+        <div class="text-xs sm:text-sm text-indigo-950 space-y-1">
+          <p class="font-bold">ワンポイント：<code>elif</code> は「どれか1つだけ選ぶ」ときに使う！</p>
+          <p><code>if</code> 〜 <code>elif</code> 〜 <code>else</code> は<strong>「1つのグループ」</strong>なので、どれか1つが実行されたら残りはすべてスキップされます。もし <code>if</code> をバラバラに2つ書くと、両方とも独立してチェックされます。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: 実践！楽しくミニゲームを作ろう (25-35分) ==================== -->
+    <section id="step-3" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 4：25〜35分）</p>
+            <p>授業で一番盛り上がる実習パートです！まずは画面上で「じゃんけんバトル」と「ラッキー占い」を体験させ、その後「📋 Colab用にコピー」で自分のColabに貼り付けて動かしてもらいます。余裕がある生徒には「セリフやラッキーアイテムを自分オリジナルに改造してみよう！」と促すと夢中になります。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 4</span>
+          <span>25〜35分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          実践ミッション！<code class="font-mono text-indigo-600">if</code>文でミニゲームを作ろう
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          今日学んだ <code class="font-mono">if / elif / else</code> と論理演算子（<code class="font-mono">and / or</code>）を使えば、本物のゲームが作れます！まずはここで遊んでから、コードをColabにコピーして改造してみよう！
+        </p>
+      </div>
+
+      <!-- アプリ①：コンピュータとじゃんけんバトル -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>✊✌️🖐️</span> ミニゲーム①：コンピュータとじゃんけんバトル！
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">「あいこ」「勝ち（3パターンを <code class="font-mono">or</code> で合体）」「それ以外（負け）」の3分岐で作られています！</p>
+          </div>
+          <button onclick="copyCodeById('janken-python-code')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            📋 Colabにコピーして遊ぶ
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- ブラウザお試しプレイ -->
+          <div class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-5 border border-indigo-200 flex flex-col justify-between gap-4">
+            <div class="text-center space-y-2">
+              <div class="text-xs font-bold text-indigo-700">👇 出す手をクリックして勝負！</div>
+              <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <button onclick="playJanken(0)" class="py-3 px-2 rounded-2xl bg-white hover:bg-indigo-600 hover:text-white border-2 border-indigo-200 font-bold text-sm transition shadow-sm flex flex-col items-center gap-1">
+                  <span class="text-2xl">✊</span>
+                  <span>0: グー</span>
+                </button>
+                <button onclick="playJanken(1)" class="py-3 px-2 rounded-2xl bg-white hover:bg-indigo-600 hover:text-white border-2 border-indigo-200 font-bold text-sm transition shadow-sm flex flex-col items-center gap-1">
+                  <span class="text-2xl">✌️</span>
+                  <span>1: チョキ</span>
+                </button>
+                <button onclick="playJanken(2)" class="py-3 px-2 rounded-2xl bg-white hover:bg-indigo-600 hover:text-white border-2 border-indigo-200 font-bold text-sm transition shadow-sm flex flex-col items-center gap-1">
+                  <span class="text-2xl">🖐️</span>
+                  <span>2: パー</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="janken-result-panel" class="bg-white rounded-xl p-4 border border-indigo-100 text-center space-y-1.5">
+              <div class="text-xs text-slate-400">ここに勝負の結果と実行された分岐が表示されます</div>
+              <div class="font-bold text-base text-slate-700">手を選んでスタート！</div>
+            </div>
+
+            <div class="flex justify-between items-center text-xs font-bold text-slate-600 bg-white/80 px-3.5 py-2 rounded-xl">
+              <span>戦績：</span>
+              <span id="janken-stats" class="font-mono text-indigo-700">0勝 0敗 0あいこ</span>
+            </div>
+          </div>
+
+          <!-- Pythonソースコード -->
+          <div class="bg-slate-900 rounded-2xl p-4 font-mono text-xs text-emerald-300 overflow-x-auto leading-relaxed">
+            <div class="text-slate-400 border-b border-slate-800 pb-1.5 mb-2">Pythonコード（randomモジュール＋if/elif/else）</div>
+            <pre id="janken-python-code">import random
+
+hands = ["グー", "チョキ", "パー"]
+you = int(input("0:グー, 1:チョキ, 2:パー を選んでね："))
+cpu = random.randint(0, 2)  # 0〜2の乱数
+
+print(f"あなた：{hands[you]} vs コンピュータ：{hands[cpu]}")
+
+if you == cpu:
+    print("引き分け（あいこ）！")
+elif (you == 0 and cpu == 1) or (you == 1 and cpu == 2) or (you == 2 and cpu == 0):
+    print("🎉 あなたの勝ち！！")
+else:
+    print("💦 コンピュータの勝ち…")</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- アプリ②：ラッキーおみくじメーカー（改造チャレンジ用） -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🔮</span> 改造チャレンジ：今日の運勢＆ラッキーアイテム占い
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">Colabにコピーしたら、セリフや「超大吉（例：<code>num == 7</code>）」の分岐を自由に追加して遊ぼう！</p>
+          </div>
+          <button onclick="copyCodeById('omikuji-python-code')" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition">
+            📋 Colab用にコピー
+          </button>
+        </div>
+
+        <pre id="omikuji-python-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">import random
+
+name = input("あなたの名前は？ ")
+luck = random.randint(1, 100)  # 1〜100の運勢スコア
+
+print(f"--- {name}さんの今日の運勢（スコア: {luck}） ---")
+
+if luck >= 90:
+    print("🌟 大吉！最高の一日になりそう！ラッキーアイテム：青いペン")
+elif luck >= 60:
+    print("😊 中吉！コツコツ努力が実る日！ラッキーアイテム：ハンカチ")
+elif luck >= 30:
+    print("🍀 小吉！焦らずマイペースでいこう！ラッキーアイテム：温かいお茶")
+else:
+    print("🔥 伸びしろ吉！早寝早起きで運気アップ！ラッキーアイテム：音楽")</pre>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: まとめ＆理解度チェッククイズ (35-40分) ==================== -->
+    <section id="step-4" class="step-panel hidden space-y-6">
+      <!-- 先生用メモ -->
+      <div class="teacher-note hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm">
+        <div class="flex items-start gap-2">
+          <span class="text-xl">👨‍🏫</span>
+          <div class="text-sm text-emerald-900">
+            <p class="font-bold mb-1">先生用メモ（STEP 5：35〜40分）</p>
+            <p>最後に4問のクイズで「コロン <code>:</code>」「インデント」「<code>elif</code> の順番」「論理演算の組み合わせ」を確認します。次回（第4回）は同じインデント構造を使う「繰り返し（<code>for</code>文・<code>while</code>文）」に進むことを予告して締めくくりましょう。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+          <span>STEP 5</span>
+          <span>35〜40分</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          今日のまとめ＆理解度チェッククイズ
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          条件分岐をマスターすると、プログラムが「自分で考えて動く」ようになります！4問のクイズで今日の総仕上げをしよう。
+        </p>
+      </div>
+
+      <!-- 今日の4大ポイント -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">1️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">コロンとインデント</h3>
+          <p class="text-xs text-slate-600">条件の後ろに <code class="font-mono font-bold">:</code> をつけ、中身は半角スペース4つ字下げする！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">2️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1"><code class="font-mono text-indigo-600">else:</code> はそれ以外</h3>
+          <p class="text-xs text-slate-600">二択のもう片方。<code class="font-mono">else:</code> の後ろには条件式を書かない！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">3️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1"><code class="font-mono text-indigo-600">elif</code> は上から順</h3>
+          <p class="text-xs text-slate-600">最初に <code class="font-mono">True</code> になった1つだけ実行。厳しい条件から上に書こう！</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-2xl mb-1.5">4️⃣</div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">論理演算子と合体</h3>
+          <p class="text-xs text-slate-600"><code class="font-mono">and / or / not</code> を組み合わせれば複雑なゲームルールも自由自在！</p>
+        </div>
+      </div>
+
+      <!-- インタラクティブ確認クイズ -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <span>🏆</span> 理解度チェッククイズ（全4問）
+          </h3>
+          <span id="quiz-score-badge" class="text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">スコア: 0 / 4</span>
+        </div>
+        <div id="quiz-container" class="space-y-5"></div>
+        <div id="quiz-complete-banner" class="hidden bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-2xl p-5 text-center space-y-1 shadow-md box-pop">
+          <div class="text-2xl">🎊 パーフェクト達成！おめでとう！ 🎊</div>
+          <p class="text-sm font-bold">条件分岐（if / elif / else）の基本は完璧です！次回は「繰り返し（for文）」に挑戦しよう！</p>
+        </div>
+      </div>
+
+      <!-- 次回（第4回：繰り返し for文）へのプレビュー -->
+      <div class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-6 border-2 border-indigo-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+            <span>🔮</span> 次回（第4回）予告：今日覚えた「コロン＋インデント」で「繰り返し（<code class="font-mono text-indigo-600">for</code>文）」へ！
+          </h3>
+          <button onclick="copyCodeById('next-preview-code')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shadow-sm">📋 Colabで先取り体験</button>
+        </div>
+        <p class="text-sm text-slate-700">
+          次回は同じ「コロン <code>:</code> ＋ インデント」の書き方で、何百回でも自動で繰り返す <strong><code class="font-mono">for</code>文</strong> を学びます！<code>if</code>文と組み合わせると、1〜30の「3の倍数だけ特別なメッセージを出す（FizzBuzz）」もあっという間に作れます。
+        </p>
+        <pre id="next-preview-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">for i in range(1, 16):
+    if i % 3 == 0:
+        print(f"{i}：サン！の倍数！")
+    else:
+        print(i)</pre>
+      </div>
+    </section>
+
+    <!-- ==================== ページ下部ナビゲーション ==================== -->
+    <div class="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
+      <button id="prev-step-btn" onclick="changeStep(-1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        ← 前のステップへ
+      </button>
+      <span id="step-indicator-text" class="text-xs sm:text-sm font-bold text-slate-500">1 / 5</span>
+      <button id="next-step-btn" onclick="changeStep(1)" class="px-5 py-3 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+        次のステップへ →
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== Google Colab 使い方モーダル ==================== -->
+  <div id="colab-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+          <span>🚀</span> Google Colab で実行する3ステップ
+        </h3>
+        <button onclick="closeColabModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+      <ol class="space-y-3 text-sm text-slate-700">
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">1</span>
+          <div>
+            <strong>このアプリで「📋 コピー」ボタンを押す</strong><br>
+            <span class="text-xs text-slate-500">実行したいPythonコードがクリップボードにコピーされます。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
+          <div>
+            <strong>右上の「🚀 Google Colabを開く」をクリック</strong><br>
+            <span class="text-xs text-slate-500">新しいタブでGoogle Colabが開きます。</span>
+          </div>
+        </li>
+        <li class="flex gap-3 items-start bg-slate-50 p-3 rounded-xl">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
+          <div>
+            <strong>貼り付け（Ctrl+V / Cmd+V）して実行！</strong><br>
+            <span class="text-xs text-slate-500">左側の再生ボタン（▶）または <code class="font-mono bg-white px-1 rounded border">Shift + Enter</code> で実行できます。</span>
+          </div>
+        </li>
+      </ol>
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">閉じる</button>
+        <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener noreferrer" onclick="closeColabModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">Colabを開く →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg">コピーしました！</span>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 共通状態・ナビゲーション・UIユーティリティ
+    // =========================================================================
+    let currentStep = 0;
+    const totalSteps = 5;
+    let teacherMode = false;
+    let toastTimer = null;
+
+    function goToStep(stepIdx) {
+      if (stepIdx < 0 || stepIdx >= totalSteps) return;
+      currentStep = stepIdx;
+
+      document.querySelectorAll('.step-panel').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== currentStep);
+      });
+
+      document.querySelectorAll('.step-tab').forEach((tab) => {
+        const idx = Number(tab.dataset.step);
+        const badge = tab.querySelector('.step-badge');
+        if (idx === currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-white/20 text-white';
+        } else if (idx < currentStep) {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-indigo-200 text-indigo-800';
+        } else {
+          tab.className = 'step-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:bg-slate-200/70';
+          if (badge) badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600';
+        }
+      });
+
+      document.getElementById('prev-step-btn').disabled = currentStep === 0;
+      document.getElementById('next-step-btn').disabled = currentStep === totalSteps - 1;
+      document.getElementById('step-indicator-text').textContent = `${currentStep + 1} / ${totalSteps}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function toggleTeacherMode() {
+      teacherMode = !teacherMode;
+      const btn = document.getElementById('toggle-teacher-btn');
+      const label = document.getElementById('teacher-btn-label');
+
+      document.querySelectorAll('.teacher-note').forEach((note) => {
+        note.classList.toggle('hidden', !teacherMode);
+      });
+
+      if (teacherMode) {
+        label.textContent = '先生用メモ: ON';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを表示しました', '👨‍🏫');
+      } else {
+        label.textContent = '先生用メモ: OFF';
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5';
+        showToast('先生用メモを非表示にしました', '👨‍🏫');
+      }
+    }
+
+    function openColabModal() {
+      document.getElementById('colab-modal').classList.remove('hidden');
+    }
+
+    function closeColabModal() {
+      document.getElementById('colab-modal').classList.add('hidden');
+    }
+
+    function toggleReveal(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Colab用にコードをコピーしました！', '📋');
+      } catch (err) {
+        console.error('Copy failed:', err);
+        showToast('コピーに失敗しました', '⚠️');
+      }
+    }
+
+    function copyCodeById(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      copyTextToClipboard(el.textContent.trim());
+    }
+
+    // =========================================================================
+    // 2. STEP 0: 論理復習＆ダンジョン扉ウォームアップ
+    // =========================================================================
+    let warmupHasKey = false;
+
+    function toggleWarmupKey() {
+      warmupHasKey = !warmupHasKey;
+      updateWarmupDoor();
+    }
+
+    function updateWarmupDoor() {
+      const level = Number(document.getElementById('warmup-lvl').value) || 1;
+      document.getElementById('warmup-lvl-val').textContent = level;
+
+      const keyBtn = document.getElementById('warmup-key-btn');
+      if (warmupHasKey) {
+        keyBtn.textContent = 'True（持っている！）';
+        keyBtn.className = 'px-3.5 py-1.5 rounded-xl font-mono text-xs sm:text-sm font-bold bg-emerald-600 text-white transition shadow-sm';
+      } else {
+        keyBtn.textContent = 'False（持っていない）';
+        keyBtn.className = 'px-3.5 py-1.5 rounded-xl font-mono text-xs sm:text-sm font-bold bg-slate-200 text-slate-700 transition';
+      }
+
+      const isOpen = warmupHasKey && level >= 10;
+      const badge = document.getElementById('door-status-badge');
+      const box = document.getElementById('warmup-result-box');
+      const emoji = document.getElementById('warmup-emoji');
+      const msg = document.getElementById('warmup-msg');
+
+      if (isOpen) {
+        badge.textContent = '🔓 条件クリア（True）';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        box.className = 'rounded-xl p-4 border-2 border-emerald-400 bg-emerald-50 text-center transition box-pop';
+        emoji.textContent = '✨🚪✨';
+        msg.textContent = 'True！if の中身が実行され、伝説の扉が開いた！';
+        msg.className = 'font-bold text-sm text-emerald-900';
+      } else {
+        badge.textContent = '🔒 扉は閉じている（False）';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+        box.className = 'rounded-xl p-4 border-2 border-slate-200 bg-slate-50 text-center transition';
+        emoji.textContent = '🚪';
+        msg.textContent = `False（has_key=${warmupHasKey ? 'True' : 'False'}, level>=10は${level >= 10 ? 'True' : 'False'}）のためスキップ！`;
+        msg.className = 'font-bold text-sm text-slate-600';
+      }
+    }
+
+    // =========================================================================
+    // 3. STEP 1: 二択分岐（if 〜 else）シミュレーター
+    // =========================================================================
+    let currentIeTheme = 'coaster';
+    const ieState = {
+      height: 125,
+      age: 10,
+      critChance: 35,
+      dice: 20
+    };
+
+    function switchIfElseTheme(theme) {
+      currentIeTheme = theme;
+      const tabCoaster = document.getElementById('ie-tab-coaster');
+      const tabBattle = document.getElementById('ie-tab-battle');
+
+      if (theme === 'coaster') {
+        tabCoaster.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition';
+        tabBattle.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      } else {
+        tabBattle.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition';
+        tabCoaster.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      }
+      renderIfElseControls();
+      updateIfElseLab();
+    }
+
+    function renderIfElseControls() {
+      const container = document.getElementById('ie-controls');
+      if (currentIeTheme === 'coaster') {
+        container.innerHTML = `
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>身長 <code class="font-mono text-indigo-700">height</code>（120cm以上が条件）</span>
+              <span id="ie-val-1" class="font-mono text-indigo-600 text-sm">${ieState.height} cm</span>
+            </div>
+            <input type="range" min="100" max="150" value="${ieState.height}" oninput="ieState.height = Number(this.value); updateIfElseLab();" class="w-full accent-indigo-600 cursor-pointer">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>年齢 <code class="font-mono text-indigo-700">age</code>（6歳以上が条件）</span>
+              <span id="ie-val-2" class="font-mono text-indigo-600 text-sm">${ieState.age} 歳</span>
+            </div>
+            <input type="range" min="3" max="15" value="${ieState.age}" oninput="ieState.age = Number(this.value); updateIfElseLab();" class="w-full accent-indigo-600 cursor-pointer">
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>運の数値 <code class="font-mono text-indigo-700">dice</code>（1〜100の乱数）</span>
+              <span id="ie-val-1" class="font-mono text-indigo-600 text-sm">${ieState.dice}</span>
+            </div>
+            <input type="range" min="1" max="100" value="${ieState.dice}" oninput="ieState.dice = Number(this.value); updateIfElseLab();" class="w-full accent-indigo-600 cursor-pointer">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>会心ライン <code class="font-mono text-indigo-700">crit_line</code>（この値以下なら会心！）</span>
+              <span id="ie-val-2" class="font-mono text-indigo-600 text-sm">${ieState.critChance}</span>
+            </div>
+            <input type="range" min="10" max="80" value="${ieState.critChance}" oninput="ieState.critChance = Number(this.value); updateIfElseLab();" class="w-full accent-indigo-600 cursor-pointer">
+          </div>
+        `;
+      }
+    }
+
+    function updateIfElseLab() {
+      const varsEl = document.getElementById('ie-code-vars');
+      const trueBranchEl = document.getElementById('ie-branch-true');
+      const falseBranchEl = document.getElementById('ie-branch-false');
+      const outEl = document.getElementById('ie-output-screen');
+
+      let isTrue = false;
+      let trueOutput = '';
+      let falseOutput = '';
+
+      if (currentIeTheme === 'coaster') {
+        document.getElementById('ie-val-1').textContent = `${ieState.height} cm`;
+        document.getElementById('ie-val-2').textContent = `${ieState.age} 歳`;
+        isTrue = ieState.height >= 120 && ieState.age >= 6;
+        trueOutput = '🎢 乗車OK！シートベルトを締めて出発！';
+        falseOutput = '🚫 安全のため、今回は乗車できません。';
+
+        varsEl.innerHTML = `height = ${ieState.height}<br>age = ${ieState.age}`;
+        trueBranchEl.innerHTML = `<div class="text-pink-400 font-bold">if height &gt;= 120 and age &gt;= 6:</div><div class="pl-4 text-emerald-300">print("${trueOutput}")</div>`;
+        falseBranchEl.innerHTML = `<div class="text-pink-400 font-bold">else:</div><div class="pl-4 text-amber-300">print("${falseOutput}")</div>`;
+      } else {
+        document.getElementById('ie-val-1').textContent = `${ieState.dice}`;
+        document.getElementById('ie-val-2').textContent = `${ieState.critChance}`;
+        isTrue = ieState.dice <= ieState.critChance;
+        trueOutput = '💥 会心の一撃！！ドラゴンに 999 ダメージ！';
+        falseOutput = '⚔️ 通常攻撃！ドラゴンに 120 ダメージ！';
+
+        varsEl.innerHTML = `dice = ${ieState.dice}<br>crit_line = ${ieState.critChance}`;
+        trueBranchEl.innerHTML = `<div class="text-pink-400 font-bold">if dice &lt;= crit_line:</div><div class="pl-4 text-emerald-300">print("${trueOutput}")</div>`;
+        falseBranchEl.innerHTML = `<div class="text-pink-400 font-bold">else:</div><div class="pl-4 text-amber-300">print("${falseOutput}")</div>`;
+      }
+
+      if (isTrue) {
+        trueBranchEl.className = 'p-3 rounded-xl border border-emerald-400 bg-emerald-950/50 transition-all active-branch';
+        falseBranchEl.className = 'p-3 rounded-xl border border-slate-800 bg-slate-950/40 transition-all skipped-branch';
+        outEl.textContent = trueOutput;
+      } else {
+        trueBranchEl.className = 'p-3 rounded-xl border border-slate-800 bg-slate-950/40 transition-all skipped-branch';
+        falseBranchEl.className = 'p-3 rounded-xl border border-emerald-400 bg-emerald-950/50 transition-all active-branch';
+        outEl.textContent = falseOutput;
+      }
+    }
+
+    function copyIfElseCode() {
+      let code = '';
+      if (currentIeTheme === 'coaster') {
+        code = `height = ${ieState.height}\nage = ${ieState.age}\n\nif height >= 120 and age >= 6:\n    print("🎢 乗車OK！シートベルトを締めて出発！")\nelse:\n    print("🚫 安全のため、今回は乗車できません。")`;
+      } else {
+        code = `import random\ndice = random.randint(1, 100)\ncrit_line = ${ieState.critChance}\nprint("出た目:", dice)\n\nif dice <= crit_line:\n    print("💥 会心の一撃！！ドラゴンに 999 ダメージ！")\nelse:\n    print("⚔️ 通常攻撃！ドラゴンに 120 ダメージ！")`;
+      }
+      copyTextToClipboard(code);
+    }
+
+    // =========================================================================
+    // 4. STEP 2: 多段階分岐（if 〜 elif 〜 else）ラボ
+    // =========================================================================
+    let elifBugMode = false;
+
+    function toggleElifBugMode() {
+      elifBugMode = !elifBugMode;
+      const btn = document.getElementById('elif-bug-btn');
+      const alertBox = document.getElementById('elif-bug-alert');
+
+      if (elifBugMode) {
+        btn.textContent = '⚠️ 順番ミス（バグ体験）: ON';
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-600 bg-rose-600 text-white shadow-sm transition';
+        alertBox.classList.remove('hidden');
+        setElifScore(95);
+      } else {
+        btn.textContent = '⚠️ 順番ミス（バグ体験）: OFF';
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 transition';
+        alertBox.classList.add('hidden');
+        updateElifLab();
+      }
+    }
+
+    function setElifScore(val) {
+      document.getElementById('elif-score-slider').value = val;
+      updateElifLab();
+    }
+
+    function updateElifLab() {
+      const score = Number(document.getElementById('elif-score-slider').value);
+      document.getElementById('elif-score-display').textContent = score;
+
+      const rules = elifBugMode
+        ? [
+            { kw: 'if',   cond: 'score >= 60:', check: score >= 60, msg: 'Bランク（合格！）' },
+            { kw: 'elif', cond: 'score >= 80:', check: score >= 80, msg: 'Aランク（優秀！）' },
+            { kw: 'elif', cond: 'score >= 90:', check: score >= 90, msg: 'Sランク（天才！）' },
+            { kw: 'else:', cond: '',            check: true,         msg: 'Cランク（再テスト！）' }
+          ]
+        : [
+            { kw: 'if',   cond: 'score >= 90:', check: score >= 90, msg: 'Sランク（天才！）' },
+            { kw: 'elif', cond: 'score >= 80:', check: score >= 80, msg: 'Aランク（優秀！）' },
+            { kw: 'elif', cond: 'score >= 60:', check: score >= 60, msg: 'Bランク（合格！）' },
+            { kw: 'else:', cond: '',            check: true,         msg: 'Cランク（再テスト！）' }
+          ];
+
+      const container = document.getElementById('elif-blocks-container');
+      container.innerHTML = '';
+      let matchedAlready = false;
+
+      rules.forEach((rule) => {
+        const isHit = !matchedAlready && rule.check;
+        if (isHit) matchedAlready = true;
+
+        let statusBadge = '';
+        let cardClass = '';
+        if (isHit) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white">✅ ここで決定＆実行！</span>';
+          cardClass = 'rounded-xl p-4 border-2 border-emerald-400 bg-emerald-50 shadow-sm transition';
+        } else if (!matchedAlready && !rule.check) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 font-mono">False → 次へ</span>';
+          cardClass = 'rounded-xl p-4 border border-slate-200 bg-slate-50 opacity-70 transition';
+        } else {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-500">⏭️ スキップ（見ない）</span>';
+          cardClass = 'rounded-xl p-4 border border-slate-200 bg-slate-100/60 opacity-45 transition';
+        }
+
+        const div = document.createElement('div');
+        div.className = cardClass;
+        div.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-mono text-sm sm:text-base font-bold text-slate-900">
+              <span class="text-pink-600">${rule.kw}</span> ${rule.cond}
+              <span class="block sm:inline sm:ml-4 text-indigo-700 font-normal">→ print("${rule.msg}")</span>
+            </div>
+            ${statusBadge}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function copyElifCode() {
+      const score = Number(document.getElementById('elif-score-slider').value);
+      const code = `score = ${score}\n\nif score >= 90:\n    print("Sランク（天才！）")\nelif score >= 80:\n    print("Aランク（優秀！）")\nelif score >= 60:\n    print("Bランク（合格！）")\nelse:\n    print("Cランク（再テスト！）")`;
+      copyTextToClipboard(code);
+    }
+
+    // =========================================================================
+    // 5. STEP 3: じゃんけんバトル・シミュレーター
+    // =========================================================================
+    const jankenStats = { win: 0, lose: 0, draw: 0 };
+    const jankenHands = [
+      { name: 'グー', emoji: '✊' },
+      { name: 'チョキ', emoji: '✌️' },
+      { name: 'パー', emoji: '🖐️' }
+    ];
+
+    function playJanken(you) {
+      const cpu = Math.floor(Math.random() * 3);
+      let resultTitle = '';
+      let branchInfo = '';
+      let panelClass = '';
+
+      if (you === cpu) {
+        jankenStats.draw++;
+        resultTitle = '🤝 引き分け（あいこ）！';
+        branchInfo = '実行された分岐：if you == cpu:';
+        panelClass = 'bg-amber-50 rounded-xl p-4 border-2 border-amber-300 text-center space-y-1.5 box-pop';
+      } else if ((you === 0 && cpu === 1) || (you === 1 && cpu === 2) || (you === 2 && cpu === 0)) {
+        jankenStats.win++;
+        resultTitle = '🎉 あなたの勝ち！！';
+        branchInfo = '実行された分岐：elif (勝ちの3条件を or でつないだ式):';
+        panelClass = 'bg-emerald-50 rounded-xl p-4 border-2 border-emerald-400 text-center space-y-1.5 box-pop';
+      } else {
+        jankenStats.lose++;
+        resultTitle = '💦 コンピュータの勝ち…';
+        branchInfo = '実行された分岐：else:（あいこでも勝ちでもない残り全部）';
+        panelClass = 'bg-rose-50 rounded-xl p-4 border-2 border-rose-300 text-center space-y-1.5 box-pop';
+      }
+
+      const panel = document.getElementById('janken-result-panel');
+      panel.className = panelClass;
+      panel.innerHTML = `
+        <div class="text-sm font-bold text-slate-700">
+          あなた：${jankenHands[you].emoji} ${jankenHands[you].name}　vs　CPU：${jankenHands[cpu].emoji} ${jankenHands[cpu].name}
+        </div>
+        <div class="font-black text-lg text-slate-900">${resultTitle}</div>
+        <div class="font-mono text-xs text-indigo-700 bg-white/80 inline-block px-2.5 py-0.5 rounded-full">${branchInfo}</div>
+      `;
+
+      document.getElementById('janken-stats').textContent =
+        `${jankenStats.win}勝 ${jankenStats.lose}敗 ${jankenStats.draw}あいこ`;
+    }
+
+    // =========================================================================
+    // 6. STEP 4: 理解度チェッククイズ
+    // =========================================================================
+    const quizzes = [
+      {
+        q: 'Q1. Pythonの if 文の書き方として、文法エラー（SyntaxError）にならない正しいものはどれ？',
+        code: 'score = 85',
+        options: [
+          'if score >= 80\n    print("合格")',
+          'if score >= 80:\n    print("合格")',
+          'if score >= 80:\nprint("合格")'
+        ],
+        answer: 1,
+        explain: '条件式の末尾にコロン「:」をつけ、次の行を半角スペース4つで字下げ（インデント）したものが正解です！'
+      },
+      {
+        q: 'Q2. 「そうでなければ（それ以外すべて）」を表す else の正しい書き方はどれ？',
+        code: 'if age >= 18:\n    print("大人")\n???\n    print("未成年")',
+        options: ['else:', 'else age < 18:', 'elif:'],
+        answer: 0,
+        explain: 'else: は「それ以外すべて」を表すため、後ろに条件式は書きません！（条件を書きたいときは elif を使います）'
+      },
+      {
+        q: 'Q3. 次のコードを実行したとき、画面に表示される文字はどれ？',
+        code: 'temp = 32\nif temp >= 35:\n    print("猛暑日")\nelif temp >= 30:\n    print("真夏日")\nelif temp >= 25:\n    print("夏日")',
+        options: ['猛暑日', '真夏日', '真夏日 と 夏日 の両方'],
+        answer: 1,
+        explain: '上から順にチェックし、最初に True になった「elif temp >= 30:」の「真夏日」だけが実行されて終了します！'
+      },
+      {
+        q: 'Q4. 「チケットを持っている（has_ticket）」または「VIP会員である（is_vip）」とき入場OKとする条件式はどれ？',
+        code: 'if ??? :\n    print("入場OK！")',
+        options: [
+          'has_ticket and is_vip',
+          'has_ticket or is_vip',
+          'not has_ticket'
+        ],
+        answer: 1,
+        explain: '「どちらか一方でも True ならOK（または）」は論理演算子の「or」を使います！'
+      }
+    ];
+    const quizAnswered = [false, false, false, false];
+    let quizScore = 0;
+
+    function renderQuizzes() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      quizzes.forEach((quiz, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3';
+        card.innerHTML = `
+          <p class="font-bold text-slate-900 text-sm sm:text-base">${quiz.q}</p>
+          <pre class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto">${quiz.code}</pre>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="quiz-opts-${qIdx}"></div>
+          <div id="quiz-fb-${qIdx}" class="hidden text-sm p-3 rounded-xl font-medium"></div>
+        `;
+        container.appendChild(card);
+
+        const optsDiv = card.querySelector(`#quiz-opts-${qIdx}`);
+        quiz.options.forEach((opt, oIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'py-2.5 px-4 rounded-xl bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 text-slate-800 font-mono font-bold text-xs sm:text-sm transition text-left whitespace-pre-wrap';
+          btn.textContent = opt;
+          btn.onclick = () => checkQuiz(qIdx, oIdx);
+          optsDiv.appendChild(btn);
+        });
+      });
+    }
+
+    function checkQuiz(qIdx, oIdx) {
+      if (quizAnswered[qIdx]) return;
+      quizAnswered[qIdx] = true;
+      const quiz = quizzes[qIdx];
+      const fb = document.getElementById(`quiz-fb-${qIdx}`);
+      const opts = document.getElementById(`quiz-opts-${qIdx}`).querySelectorAll('button');
+
+      opts.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === quiz.answer) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-mono font-bold text-xs sm:text-sm border border-emerald-600 text-left whitespace-pre-wrap';
+        } else if (idx === oIdx) {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-rose-500 text-white font-mono font-bold text-xs sm:text-sm border border-rose-500 text-left whitespace-pre-wrap';
+        } else {
+          btn.className = 'py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 font-mono font-bold text-xs sm:text-sm border border-slate-200 text-left whitespace-pre-wrap';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (oIdx === quiz.answer) {
+        quizScore++;
+        document.getElementById('quiz-score-badge').textContent = `スコア: ${quizScore} / ${quizzes.length}`;
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `🎉 <strong>正解！</strong> ${quiz.explain}`;
+        if (quizScore === quizzes.length) {
+          document.getElementById('quiz-complete-banner').classList.remove('hidden');
+        }
+      } else {
+        fb.className = 'text-sm p-3.5 rounded-xl font-medium bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `💡 <strong>おしい！</strong> ${quiz.explain}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. Google Colab用 .ipynb ファイルの動的生成＆ダウンロード
+    // =========================================================================
+    function downloadColabNotebook() {
+      try {
+        const notebook = {
+          nbformat: 4,
+          nbformat_minor: 0,
+          metadata: {
+            colab: { name: "Python_第3回授業_条件分岐if文とゲーム制作.ipynb", provenance: [] },
+            kernelspec: { name: "python3", display_name: "Python 3" },
+            language_info: { name: "python" }
+          },
+          cells: [
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: [
+                "# Python 第3回 40分授業ノートブック\n",
+                "論理演算の応用から `if` / `elif` / `else` の書き方、ミニゲーム制作まで楽しくマスターしよう！"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 1：`if`文の基本（コロン `:` とインデント）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "has_key = True\n",
+                "level = 12\n",
+                "\n",
+                "if has_key and level >= 10:\n",
+                "    print(\"伝説の扉が開いた！\")\n",
+                "    print(\"宝物を手に入れた！\")\n",
+                "print(\"冒険はつづく…\")"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 2：二択分岐（`if` 〜 `else`）とミニ演習1"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "height = 125\n",
+                "age = 10\n",
+                "\n",
+                "if height >= 120 and age >= 6:\n",
+                "    print(\"🎢 乗車OK！シートベルトを締めて出発！\")\n",
+                "else:\n",
+                "    print(\"🚫 安全のため、今回は乗車できません。\")"
+              ]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "# 【ミニ演習1】入力した数が「偶数」か「奇数」か判定しよう！\n",
+                "num = int(input(\"整数を入力してね：\"))\n",
+                "# ここに if num % 2 == 0: を使って書いてみよう！\n"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 3：多段階分岐（`if` 〜 `elif` 〜 `else`）"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "score = int(input(\"テストの点数は？ \"))\n",
+                "\n",
+                "if score >= 90:\n",
+                "    print(\"Sランク（天才！）\")\n",
+                "elif score >= 80:\n",
+                "    print(\"Aランク（優秀！）\")\n",
+                "elif score >= 60:\n",
+                "    print(\"Bランク（合格！）\")\n",
+                "else:\n",
+                "    print(\"Cランク（再テスト！）\")"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 4：ミニゲーム① コンピュータとじゃんけんバトル"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "import random\n",
+                "\n",
+                "hands = [\"グー\", \"チョキ\", \"パー\"]\n",
+                "you = int(input(\"0:グー, 1:チョキ, 2:パー を選んでね：\"))\n",
+                "cpu = random.randint(0, 2)\n",
+                "\n",
+                "print(f\"あなた：{hands[you]} vs コンピュータ：{hands[cpu]}\")\n",
+                "\n",
+                "if you == cpu:\n",
+                "    print(\"引き分け（あいこ）！\")\n",
+                "elif (you == 0 and cpu == 1) or (you == 1 and cpu == 2) or (you == 2 and cpu == 0):\n",
+                "    print(\"🎉 あなたの勝ち！！\")\n",
+                "else:\n",
+                "    print(\"💦 コンピュータの勝ち…\")"
+              ]
+            },
+            {
+              cell_type: "markdown",
+              metadata: {},
+              source: ["## STEP 5：改造チャレンジ！今日の運勢＆ラッキーアイテム占い"]
+            },
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: {},
+              outputs: [],
+              source: [
+                "import random\n",
+                "\n",
+                "name = input(\"あなたの名前は？ \")\n",
+                "luck = random.randint(1, 100)\n",
+                "\n",
+                "print(f\"--- {name}さんの今日の運勢（スコア: {luck}） ---\")\n",
+                "\n",
+                "if luck >= 90:\n",
+                "    print(\"🌟 大吉！最高の一日になりそう！ラッキーアイテム：青いペン\")\n",
+                "elif luck >= 60:\n",
+                "    print(\"😊 中吉！コツコツ努力が実る日！ラッキーアイテム：ハンカチ\")\n",
+                "elif luck >= 30:\n",
+                "    print(\"🍀 小吉！焦らずマイペースでいこう！ラッキーアイテム：温かいお茶\")\n",
+                "else:\n",
+                "    print(\"🔥 伸びしろ吉！早寝早起きで運気アップ！ラッキーアイテム：音楽\")"
+              ]
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Python_第3回授業_条件分岐if文とゲーム制作.ipynb';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('第3回授業用 .ipynb ファイルをダウンロードしました！', '📓');
+      } catch (err) {
+        console.error('Download error:', err);
+        showToast('ダウンロードに失敗しました', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // 8. 初期化処理
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      goToStep(0);
+      updateWarmupDoor();
+      renderIfElseControls();
+      updateIfElseLab();
+      updateElifLab();
+      renderQuizzes();
+    });
+  </script>
+</body>
+</html>

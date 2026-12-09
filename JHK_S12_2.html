@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ひみつの暗号ラボ（Crypto Lab）｜中学生からの暗号体験アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     テーマ変数（ライトモード：理科室・実験ノート風）
+  ========================================================= */
+  :root,
+  [data-theme="light"] {
+    --bg-main: #f1f5f9;
+    --bg-grid: rgba(148, 163, 184, 0.22);
+    --bg-glow-1: rgba(14, 165, 233, 0.12);
+    --bg-glow-2: rgba(16, 185, 129, 0.12);
+    --bg-header: rgba(255, 255, 255, 0.92);
+    --bg-card: #ffffff;
+    --bg-card-inner: #f8fafc;
+    --bg-input: #ffffff;
+    --bg-channel: #eff6ff;
+    --bg-code: #1e293b;
+    --text-code: #fbbf24;
+    --border-color: #cbd5e1;
+    --border-subtle: #e2e8f0;
+    --text-main: #0f172a;
+    --text-sub: #334155;
+    --text-muted: #64748b;
+    --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.07);
+    --shadow-header: 0 4px 16px rgba(15, 23, 42, 0.06);
+
+    /* キャラクター＆鍵カラー（ライトモード最適化） */
+    --haruka: #0284c7;
+    --haruka-bg: #e0f2fe;
+    --haruka-border: #7dd3fc;
+
+    --sora: #16a34a;
+    --sora-bg: #dcfce7;
+    --sora-border: #86efac;
+
+    --kenta: #e11d48;
+    --kenta-bg: #ffe4e6;
+    --kenta-border: #fda4af;
+
+    --sym-key: #059669;
+    --pub-key: #d97706;
+    --priv-key: #dc2626;
+    --accent: #4f46e5;
+    --accent-bg: #eef2ff;
+  }
+
+  /* =========================================================
+     テーマ変数（ダークモード：サイバーセキュリティラボ風）
+  ========================================================= */
+  [data-theme="dark"] {
+    --bg-main: #0b1120;
+    --bg-grid: rgba(51, 65, 85, 0.35);
+    --bg-glow-1: rgba(56, 189, 248, 0.1);
+    --bg-glow-2: rgba(74, 222, 128, 0.1);
+    --bg-header: rgba(15, 23, 42, 0.92);
+    --bg-card: #1e293b;
+    --bg-card-inner: #0f172a;
+    --bg-input: #0f172a;
+    --bg-channel: #090e1a;
+    --bg-code: #090d16;
+    --text-code: #fbbf24;
+    --border-color: #334155;
+    --border-subtle: #1e293b;
+    --text-main: #f8fafc;
+    --text-sub: #e2e8f0;
+    --text-muted: #94a3b8;
+    --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+    --shadow-header: 0 4px 20px rgba(0, 0, 0, 0.45);
+
+    /* キャラクター＆鍵カラー（ダークモード最適化） */
+    --haruka: #38bdf8;
+    --haruka-bg: rgba(56, 189, 248, 0.13);
+    --haruka-border: rgba(56, 189, 248, 0.45);
+
+    --sora: #4ade80;
+    --sora-bg: rgba(74, 222, 128, 0.13);
+    --sora-border: rgba(74, 222, 128, 0.45);
+
+    --kenta: #fb7185;
+    --kenta-bg: rgba(244, 63, 94, 0.14);
+    --kenta-border: rgba(244, 63, 94, 0.5);
+
+    --sym-key: #34d399;
+    --pub-key: #fbbf24;
+    --priv-key: #f87171;
+    --accent: #818cf8;
+    --accent-bg: rgba(129, 140, 248, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(circle at 12% 15%, var(--bg-glow-1) 0%, transparent 42%),
+      radial-gradient(circle at 88% 82%, var(--bg-glow-2) 0%, transparent 42%),
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+    color: var(--text-main);
+    line-height: 1.65;
+    min-height: 100vh;
+    padding-bottom: 56px;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* =========================================================
+     ヘッダー＆テーマ切り替えトグル
+  ========================================================= */
+  header {
+    background: var(--bg-header);
+    backdrop-filter: blur(10px);
+    border-bottom: 2px solid var(--border-color);
+    padding: 14px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    box-shadow: var(--shadow-header);
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .header-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-badge {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #ffffff;
+    font-size: 1.45rem;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    flex-shrink: 0;
+  }
+
+  .logo-title h1 {
+    font-size: 1.24rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: var(--text-main);
+  }
+
+  .logo-title p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 登場人物紹介ミニバッジ */
+  .cast-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cast-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    border: 1.5px solid;
+    transition: all 0.3s ease;
+  }
+
+  .cast-pill.haruka { background: var(--haruka-bg); border-color: var(--haruka-border); color: var(--haruka); }
+  .cast-pill.sora { background: var(--sora-bg); border-color: var(--sora-border); color: var(--sora); }
+  .cast-pill.kenta { background: var(--kenta-bg); border-color: var(--kenta-border); color: var(--kenta); }
+
+  /* テーマ切替ボタン */
+  .theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--border-color);
+    background: var(--bg-card-inner);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.25s ease;
+  }
+
+  .theme-toggle-btn:hover {
+    border-color: var(--haruka);
+    transform: translateY(-1px);
+  }
+
+  /* =========================================================
+     メインコンテナ＆ナビゲーションタブ
+  ========================================================= */
+  main {
+    max-width: 1140px;
+    margin: 22px auto 0;
+    padding: 0 16px;
+  }
+
+  .stage-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  @media (max-width: 920px) {
+    .stage-nav {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* STAGE 0：鍵の正体ラボ用スタイル */
+  .math-lab-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  @media (max-width: 860px) {
+    .math-lab-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .math-box {
+    background: var(--bg-card-inner);
+    border: 2px solid var(--border-color);
+    border-radius: 18px;
+    padding: 18px;
+  }
+
+  .formula-board {
+    background: var(--bg-code);
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 12px;
+    font-family: "JetBrains Mono", "M PLUS Rounded 1c", monospace;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  .code-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .code-chip {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: 12px;
+    padding: 8px 10px;
+    min-width: 86px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  @media (max-width: 820px) {
+    .stage-nav {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .tab-btn {
+    background: var(--bg-card);
+    border: 2px solid var(--border-color);
+    color: var(--text-muted);
+    border-radius: 16px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    box-shadow: var(--shadow-card);
+    font-family: inherit;
+  }
+
+  .tab-btn:hover {
+    border-color: var(--haruka);
+    transform: translateY(-2px);
+    color: var(--text-main);
+  }
+
+  .tab-btn.active {
+    background: var(--haruka-bg);
+    border-color: var(--haruka);
+    color: var(--text-main);
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.22);
+  }
+
+  .tab-step {
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: var(--haruka);
+  }
+
+  .tab-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+  }
+
+  .stage-panel {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .stage-panel.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =========================================================
+     共通カード・フォーム・ボタン
+  ========================================================= */
+  .card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: 22px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid var(--border-subtle);
+  }
+
+  .card-title {
+    font-size: 1.18rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+  }
+
+  .intro-box {
+    background: var(--accent-bg);
+    border-left: 5px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 0 14px 14px 0;
+    font-size: 0.92rem;
+    margin-bottom: 18px;
+    color: var(--text-sub);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--bg-input);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--text-main);
+    font-size: 0.98rem;
+    font-weight: 700;
+    font-family: inherit;
+    transition: border-color 0.2s, background-color 0.3s;
+  }
+
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--haruka);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--haruka);
+    cursor: pointer;
+    height: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: inherit;
+    user-select: none;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .btn-haruka {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+  }
+  .btn-haruka:hover:not(:disabled) { filter: brightness(1.07); }
+
+  .btn-sora {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+  }
+  .btn-sora:hover:not(:disabled) { filter: brightness(1.07); }
+
+  .btn-gold {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+  }
+  .btn-gold:hover:not(:disabled) { filter: brightness(1.07); }
+
+  .btn-kenta {
+    background: linear-gradient(135deg, #e11d48, #f43f5e);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+  }
+  .btn-kenta:hover:not(:disabled) { filter: brightness(1.07); }
+
+  .btn-outline {
+    background: var(--bg-card-inner);
+    border: 2px solid var(--border-color);
+    color: var(--text-main);
+  }
+  .btn-outline:hover:not(:disabled) {
+    border-color: var(--haruka);
+    background: var(--haruka-bg);
+  }
+
+  .btn-sm {
+    padding: 7px 12px;
+    font-size: 0.81rem;
+    border-radius: 10px;
+  }
+
+  .btn-xs {
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    border-radius: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 800;
+  }
+
+  .badge-sym { background: var(--sora-bg); color: var(--sora); border: 1.5px solid var(--sora-border); }
+  .badge-pub { background: rgba(245, 158, 11, 0.16); color: var(--pub-key); border: 1.5px solid rgba(245, 158, 11, 0.45); }
+  .badge-priv { background: var(--kenta-bg); color: var(--priv-key); border: 1.5px solid var(--kenta-border); }
+
+  /* =========================================================
+     ステージ1：シーザー暗号ラボ
+  ========================================================= */
+  .caesar-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 820px) {
+    .caesar-grid { grid-template-columns: 1fr; }
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .shift-control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .char-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+    min-height: 78px;
+    padding: 12px;
+    background: var(--bg-card-inner);
+    border-radius: 14px;
+    border: 1.5px dashed var(--border-color);
+  }
+
+  .char-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    padding: 5px 9px;
+    min-width: 42px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+
+  .char-pair .orig {
+    font-size: 0.85rem;
+    color: var(--haruka);
+    font-weight: 800;
+  }
+
+  .char-pair .arrow {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    line-height: 1.1;
+  }
+
+  .char-pair .enc {
+    font-size: 1.05rem;
+    color: var(--pub-key);
+    font-weight: 900;
+  }
+
+  .shift-table-wrap {
+    overflow-x: auto;
+    margin-top: 10px;
+    padding-bottom: 6px;
+  }
+
+  .shift-table {
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    text-align: center;
+    min-width: 100%;
+  }
+
+  .shift-table th, .shift-table td {
+    border: 1px solid var(--border-color);
+    padding: 5px 7px;
+    min-width: 28px;
+  }
+
+  .shift-table th {
+    background: var(--bg-card-inner);
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-weight: 800;
+  }
+
+  .shift-table tr.row-orig td {
+    background: var(--haruka-bg);
+    color: var(--haruka);
+    font-weight: 800;
+  }
+
+  .shift-table tr.row-enc td {
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--pub-key);
+    font-weight: 900;
+  }
+
+  .shift-table td.highlight-cell {
+    outline: 2.5px solid var(--kenta);
+    outline-offset: -2px;
+    transform: scale(1.06);
+  }
+
+  /* ケンタの総当たり攻撃パネル */
+  .kenta-box {
+    background: var(--kenta-bg);
+    border: 2px solid var(--kenta-border);
+    border-radius: 18px;
+    padding: 18px;
+    transition: all 0.3s ease;
+  }
+
+  .hack-result-box {
+    background: var(--bg-code);
+    border: 1.5px solid var(--kenta-border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+    font-family: "JetBrains Mono", "M PLUS Rounded 1c", monospace;
+    font-size: 1.02rem;
+    color: #f8fafc;
+  }
+
+  /* =========================================================
+     ステージ2 & 3：ネットワーク通信アリーナ（ハルカ・ケンタ・ソラ）
+  ========================================================= */
+  .network-arena {
+    display: grid;
+    grid-template-columns: 1fr 1.18fr 1fr;
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 920px) {
+    .network-arena {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .actor-card {
+    border-radius: 18px;
+    padding: 16px;
+    border: 2px solid;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+
+  .actor-card.haruka {
+    background: linear-gradient(180deg, var(--haruka-bg) 0%, var(--bg-card) 45%);
+    border-color: var(--haruka-border);
+  }
+
+  .actor-card.sora {
+    background: linear-gradient(180deg, var(--sora-bg) 0%, var(--bg-card) 45%);
+    border-color: var(--sora-border);
+  }
+
+  .actor-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    flex-shrink: 0;
+    background: var(--bg-card);
+    border: 2px solid;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .avatar.haruka { border-color: var(--haruka); }
+  .avatar.sora { border-color: var(--sora); }
+  .avatar.kenta { border-color: var(--kenta); }
+
+  .actor-name {
+    font-weight: 900;
+    font-size: 1.02rem;
+  }
+
+  .actor-role {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  /* キャラクター吹き出し */
+  .speech-bubble {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: 12px;
+    padding: 8px 11px;
+    font-size: 0.81rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 10px;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+
+  .inventory-box {
+    background: var(--bg-card-inner);
+    border: 1.5px solid var(--border-color);
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 10px;
+    font-size: 0.84rem;
+  }
+
+  .inventory-title {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .item-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 0.79rem;
+    font-weight: 800;
+    margin: 2px;
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* 中央のインターネット回線＆ケンタエリア */
+  .internet-channel {
+    background: var(--bg-channel);
+    border: 2px dashed var(--border-color);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    transition: background-color 0.3s ease;
+  }
+
+  .channel-label {
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .wire-track {
+    position: relative;
+    height: 62px;
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .wire-line {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--haruka) 0, var(--haruka) 10px, transparent 10px, transparent 18px);
+    opacity: 0.55;
+  }
+
+  .wire-line.offline-mode {
+    background: repeating-linear-gradient(90deg, var(--sora) 0, var(--sora) 12px, transparent 12px, transparent 18px);
+    opacity: 0.9;
+  }
+
+  .packet-flyer {
+    position: absolute;
+    z-index: 10;
+    background: var(--bg-code);
+    border: 2.5px solid #fbbf24;
+    color: #ffffff;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @keyframes flyLeftToRight {
+    0% { left: 4%; opacity: 1; transform: scale(0.92); }
+    50% { left: 44%; opacity: 1; transform: scale(1.1); }
+    100% { left: 82%; opacity: 0; transform: scale(0.95); }
+  }
+
+  @keyframes flyRightToLeft {
+    0% { right: 4%; opacity: 1; transform: scale(0.92); }
+    50% { right: 44%; opacity: 1; transform: scale(1.1); }
+    100% { right: 82%; opacity: 0; transform: scale(0.95); }
+  }
+
+  .anim-ltr { animation: flyLeftToRight 1.3s ease-in-out forwards; }
+  .anim-rtl { animation: flyRightToLeft 1.3s ease-in-out forwards; }
+
+  .kenta-interceptor {
+    background: var(--kenta-bg);
+    border: 1.5px solid var(--kenta-border);
+    border-radius: 14px;
+    padding: 12px;
+    transition: all 0.3s ease;
+  }
+
+  .kenta-interceptor.offline-safe {
+    background: var(--sora-bg);
+    border-color: var(--sora-border);
+  }
+
+  /* ステップガイドバー */
+  .stepper-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .step-pill {
+    flex: 1;
+    min-width: 115px;
+    background: var(--bg-card-inner);
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    transition: all 0.25s;
+  }
+
+  .step-pill.current {
+    border-color: var(--pub-key);
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--pub-key);
+    font-weight: 900;
+  }
+
+  .step-pill.done {
+    border-color: var(--sora);
+    color: var(--sora);
+    font-weight: 800;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .shake-anim { animation: shake 0.38s ease; }
+
+  /* =========================================================
+     データ表示枠・比較メーター・クイズ
+  ========================================================= */
+  .cipher-text-display {
+    font-family: "JetBrains Mono", monospace;
+    background: var(--bg-code);
+    border: 1.5px solid var(--border-color);
+    color: var(--text-code);
+    padding: 8px 12px;
+    border-radius: 10px;
+    word-break: break-all;
+    font-weight: 800;
+    font-size: 0.9rem;
+    margin-top: 6px;
+  }
+
+  .plain-text-display {
+    background: var(--sora-bg);
+    border: 1.5px solid var(--sora-border);
+    color: var(--sora);
+    padding: 8px 12px;
+    border-radius: 10px;
+    word-break: break-all;
+    font-weight: 900;
+    font-size: 0.94rem;
+    margin-top: 6px;
+  }
+
+  .toggle-detail-box {
+    background: var(--bg-card-inner);
+    border: 1.5px solid var(--border-color);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 0.86rem;
+    display: none;
+  }
+
+  .toggle-detail-box.open {
+    display: block;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .hybrid-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 720px) {
+    .hybrid-compare { grid-template-columns: 1fr; }
+  }
+
+  .meter-track {
+    height: 12px;
+    background: var(--bg-card);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+    border: 1px solid var(--border-color);
+  }
+
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .quiz-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--bg-card-inner);
+    border: 2px solid var(--border-color);
+    color: var(--text-main);
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    font-size: 0.94rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .quiz-option:hover:not(:disabled) {
+    border-color: var(--haruka);
+    background: var(--haruka-bg);
+  }
+
+  .quiz-option.correct {
+    border-color: var(--sora);
+    background: var(--sora-bg);
+    color: var(--sora);
+  }
+
+  .quiz-option.wrong {
+    border-color: var(--kenta);
+    background: var(--kenta-bg);
+    color: var(--kenta);
+  }
+
+  /* トースト通知 */
+  #toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 340px;
+  }
+
+  .toast {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-left: 5px solid var(--haruka);
+    color: var(--text-main);
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    font-size: 0.86rem;
+    font-weight: 800;
+    animation: slideInRight 0.25s ease;
+  }
+
+  @keyframes slideInRight {
+    from { transform: translateX(40px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-area">
+      <div class="logo-badge">🔐</div>
+      <div class="logo-title">
+        <h1>ひみつの暗号ラボ（Crypto Lab）</h1>
+        <p>さわって実験！インターネットを守る「鍵のマジック」を解き明かそう</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="cast-pills">
+        <span class="cast-pill haruka">👧 ハルカ（送信者）</span>
+        <span class="cast-pill sora">👦 ソラ（受信者）</span>
+        <span class="cast-pill kenta">🕵️‍♂️ ケンタ（盗聴クラスメイト）</span>
+      </div>
+      <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="テーマ切り替え">
+        🌙 ダークモード
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 5ステージ切り替えタブ -->
+  <nav class="stage-nav" aria-label="実験ステージ選択">
+    <button class="tab-btn active" onclick="switchStage(0)" id="tab-0">
+      <span class="tab-step">STAGE 0｜まずここ！</span>
+      <span class="tab-title">💡 なぜ暗号化できる？</span>
+    </button>
+    <button class="tab-btn" onclick="switchStage(1)" id="tab-1">
+      <span class="tab-step">STAGE 1｜基本の暗号</span>
+      <span class="tab-title">🔄 シーザー暗号ラボ</span>
+    </button>
+    <button class="tab-btn" onclick="switchStage(2)" id="tab-2">
+      <span class="tab-step">STAGE 2｜同じ鍵を使う</span>
+      <span class="tab-title">🗝️ 共通鍵暗号と弱点</span>
+    </button>
+    <button class="tab-btn" onclick="switchStage(3)" id="tab-3">
+      <span class="tab-step">STAGE 3｜南京錠のマジック</span>
+      <span class="tab-title">🔒 公開鍵暗号ラボ</span>
+    </button>
+    <button class="tab-btn" onclick="switchStage(4)" id="tab-4">
+      <span class="tab-step">STAGE 4｜実践＆検定</span>
+      <span class="tab-title">🚀 ハイブリッド＆検定</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       STAGE 0: なぜ鍵で暗号化できる？（鍵の正体ラボ）
+  ========================================================= -->
+  <section id="stage-0" class="stage-panel active">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">💡 ステージ0：なぜ「鍵」で文字を暗号化＆元に戻せるの？</div>
+        <span class="badge badge-pub">暗号の正体＝「文字の数字化」＋「計算」</span>
+      </div>
+
+      <div class="intro-box">
+        <strong>ギモン解決！</strong> コンピュータの中では、すべての文字に<strong>「番号（文字コード）」</strong>がついているよ！<br>
+        だから、<strong>「文字の番号」と「鍵の数字」で計算する</strong>だけで別の文字にへんしん（暗号化）し、逆の計算をすれば元の文字にピタッと戻るんだ！2つの実験で確かめよう！
+      </div>
+
+      <div class="math-lab-grid">
+        <!-- 実験①：共通鍵の計算原理（足し算と引き算） -->
+        <div class="math-box">
+          <div style="font-weight:900; font-size:1.05rem; color:var(--haruka); margin-bottom:6px;">
+            実験① 共通鍵の正体：「＋鍵の数字」と「−鍵の数字」
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-sub); margin-bottom:12px;">
+            文字の番号に<strong>「鍵の数字」を足す</strong>と暗号になり、<strong>同じ数字を引く</strong>と元に戻るよ！
+          </p>
+
+          <label for="math-word-input">👧 ハルカの文字（最大4文字）</label>
+          <input type="text" id="math-word-input" value="ネコ好き" maxlength="4" oninput="updateMathCommonLab()">
+
+          <div style="margin-top:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="math-key-slider" style="margin:0;">🗝️ 鍵の数字（足す数）</label>
+              <span id="math-key-label" style="font-weight:900; color:var(--sym-key);">+5</span>
+            </div>
+            <input type="range" id="math-key-slider" min="1" max="30" value="5" oninput="updateMathCommonLab()">
+          </div>
+
+          <div class="code-chip-row" id="math-common-chips"></div>
+
+          <div style="margin-top:14px;">
+            <label>👦 ソラ（または🕵️‍♂️ ケンタ）が元に戻すときの鍵を選ぼう：</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">
+              <button class="btn btn-sora btn-sm" id="btn-dec-correct" onclick="setMathDecryptMode('correct')">✅ ハルカと同じ鍵で引く</button>
+              <button class="btn btn-kenta btn-sm" id="btn-dec-wrong" onclick="setMathDecryptMode('wrong')">❌ ケンタの適当な鍵（−13）で引く</button>
+            </div>
+          </div>
+
+          <div class="formula-board" id="math-common-result"></div>
+        </div>
+
+        <!-- 実験②：公開鍵の計算原理（時計の掛け算マジック） -->
+        <div class="math-box">
+          <div style="font-weight:900; font-size:1.05rem; color:var(--pub-key); margin-bottom:6px;">
+            実験② 公開鍵の正体：「3乗」と「7乗」の時計マジック
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-sub); margin-bottom:12px;">
+            <strong>「33時間の時計（33で割った余り）」</strong>を使うと、<strong>閉める鍵（3）</strong>と<strong>開ける鍵（7）</strong>が違う数字なのに元に戻る不思議なマジックが起きるよ！
+          </p>
+
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="rsa-num-slider" style="margin:0;">👧 ハルカが送るひみつの数字（1〜31）</label>
+            <span id="rsa-num-label" style="font-weight:900; font-size:1.1rem; color:var(--haruka);">4</span>
+          </div>
+          <input type="range" id="rsa-num-slider" min="2" max="31" value="4" oninput="updateMathRsaLab()">
+
+          <div class="formula-board" id="math-rsa-board"></div>
+
+          <div style="margin-top:12px;">
+            <label>🕵️‍♂️ ケンタが盗んだ暗号数字を別の鍵（何乗）で開けられるか実験：</label>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+              <button class="btn btn-sora btn-sm" onclick="setRsaTestExp(7)">🗝️ ソラの秘密鍵（7乗）</button>
+              <button class="btn btn-kenta btn-sm" onclick="setRsaTestExp(3)">🔓 公開鍵と同じ（3乗）</button>
+              <button class="btn btn-kenta btn-sm" onclick="setRsaTestExp(5)">🕵️‍♂️ ケンタの予想（5乗）</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px; text-align:right;">
+        <button class="btn btn-haruka" onclick="switchStage(1)">しくみが分かった！STAGE 1（シーザー暗号ラボ）へ進む ➡️</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       STAGE 1: シーザー暗号ラボ
+  ========================================================= -->
+  <section id="stage-1" class="stage-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔄 ステージ1：シーザー暗号ラボ（文字ずらし暗号）</div>
+        <span class="badge badge-sym">古代ローマから使われる基本の暗号！</span>
+      </div>
+
+      <div class="intro-box">
+        <strong>シーザー暗号</strong>は、文字を決められた数だけ<strong>「後ろにずらす」</strong>シンプルな暗号だよ！<br>
+        ひらがな・カタカナ・アルファベット・数字を好きに入力して、<strong>「ずらす数（＝カギ）」</strong>を変えながら実験しよう！
+      </div>
+
+      <div class="caesar-grid">
+        <!-- 左側：ハルカの暗号化マシン -->
+        <div style="background:var(--bg-card-inner); border:2px solid var(--border-color); border-radius:18px; padding:18px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+            <span style="font-size:1.4rem;">👧</span>
+            <div style="font-weight:900; color:var(--haruka); font-size:1.02rem;">ハルカの暗号化マシン</div>
+          </div>
+
+          <label for="caesar-input">送りたいひみつのメッセージ（平文）</label>
+          <input type="text" id="caesar-input" value="キャンプのカレー最高！ABC123" maxlength="28" oninput="updateCaesar()">
+
+          <div class="preset-row">
+            <span style="font-size:0.76rem; color:var(--text-muted); font-weight:800; align-self:center;">例文：</span>
+            <button class="btn btn-xs btn-outline" onclick="setCaesarPreset('キャンプのカレー最高！')">🍛 カタカナ混じり</button>
+            <button class="btn btn-xs btn-outline" onclick="setCaesarPreset('あしたのほうかごこうえんで')">🌳 ひらがな</button>
+            <button class="btn btn-xs btn-outline" onclick="setCaesarPreset('SECRET777')">🔑 英数字</button>
+          </div>
+
+          <div style="margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="caesar-shift" style="margin:0;">🗝️ カギ（何文字ずらす？）</label>
+              <span id="caesar-shift-val" style="font-weight:900; color:var(--haruka); font-size:0.98rem;">+3 文字ずらす</span>
+            </div>
+            <div class="shift-control-row">
+              <button class="btn btn-outline btn-xs" onclick="changeCaesarShift(-1)">◀ 1戻す</button>
+              <input type="range" id="caesar-shift" min="1" max="45" value="3" oninput="updateCaesar()">
+              <button class="btn btn-outline btn-xs" onclick="changeCaesarShift(1)">1進める ▶</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label>🔍 1文字ずつのへんしんの様子：</label>
+            <div class="char-tiles" id="caesar-tiles"></div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label>📦 完成した暗号文（ネットに流すデータ）：</label>
+            <div class="cipher-text-display" id="caesar-cipher-output" style="font-size:1.05rem;"></div>
+          </div>
+        </div>
+
+        <!-- 右側：対応表＆ケンタの総当たり攻撃実験 -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div style="background:var(--bg-card-inner); border:2px solid var(--border-color); border-radius:18px; padding:16px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+              <div style="font-weight:900; font-size:0.95rem; color:var(--text-main);">📋 文字ずらし対応表</div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-xs btn-haruka" id="table-mode-katakana" onclick="setCaesarTableMode('katakana')">カタカナ表</button>
+                <button class="btn btn-xs btn-outline" id="table-mode-hiragana" onclick="setCaesarTableMode('hiragana')">ひらがな表</button>
+              </div>
+            </div>
+            <div class="shift-table-wrap">
+              <table class="shift-table" id="caesar-table"></table>
+            </div>
+          </div>
+
+          <!-- ケンタの総当たり解読（ブルートフォース）実験 -->
+          <div class="kenta-box">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="avatar kenta" style="width:38px; height:38px; font-size:1.25rem;">🕵️‍♂️</div>
+              <div>
+                <div style="font-weight:900; font-size:0.96rem; color:var(--kenta);">弱点実験：ケンタの「総当たり攻撃」</div>
+                <div style="font-size:0.78rem; color:var(--text-sub);">カギを知らなくても、1つずつ全部試せば解読できちゃう？</div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+              <button class="btn btn-kenta btn-sm" onclick="stepKentaCaesar()">🔍 1パターンずつ試す</button>
+              <button class="btn btn-gold btn-sm" id="btn-auto-scan" onclick="autoScanCaesar()">⚡ 全パターン自動スキャン</button>
+              <button class="btn btn-outline btn-sm" onclick="resetKentaCaesar()">🔄 リセット</button>
+            </div>
+
+            <div class="hack-result-box">
+              <div style="font-size:0.78rem; color:#94a3b8;">ケンタの実験： <strong id="kenta-try-num" style="color:#fbbf24;">0</strong></div>
+              <div id="kenta-decoded-text" style="margin-top:4px; color:#f8fafc; word-break:break-all;">（ボタンを押して解読スタート！）</div>
+              <div id="kenta-hack-status" style="margin-top:8px; font-size:0.82rem; font-family:'M PLUS Rounded 1c', sans-serif;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       STAGE 2: 共通鍵暗号＆鍵配送問題ラボ
+  ========================================================= -->
+  <section id="stage-2" class="stage-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🗝️ ステージ2：共通鍵暗号方式＆「鍵の受け渡し問題」ラボ</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-kenta" id="mode-online-btn" onclick="setSymMode('online')">🌐 ネットでカギを送る（危険）</button>
+          <button class="btn btn-sm btn-outline" id="mode-offline-btn" onclick="setSymMode('offline')">🤝 放課後に直接手渡し（安全）</button>
+        </div>
+      </div>
+
+      <div class="intro-box">
+        <strong>共通鍵暗号（きょうつうかぎあんごう）</strong>は、ロックする時も開ける時も<strong>「まったく同じ1本のカギ」</strong>を使う方式！<br>
+        処理はすごく速いけれど、<strong>「どうやって遠くのソラにカギを安全に渡すか？」</strong>という弱点（<strong>鍵配送問題</strong>）があるよ。2つのパターンを比べてみよう！
+      </div>
+
+      <!-- 操作コントロールパネル -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--bg-card-inner); padding:14px; border-radius:14px; margin-bottom:16px; border:1.5px solid var(--border-color);">
+        <button class="btn btn-haruka btn-sm" id="sym-btn-1" onclick="symStep1Encrypt()">① ハルカが共通鍵で暗号化</button>
+        <button class="btn btn-gold btn-sm" id="sym-btn-2" onclick="symStep2SendKey()" disabled>② ネットでソラに共通鍵を送る</button>
+        <button class="btn btn-sora btn-sm" id="sym-btn-3" onclick="symStep3SendMsg()" disabled>③ 暗号メッセージを送信</button>
+        <button class="btn btn-outline btn-sm" onclick="resetSymLab()" style="margin-left:auto;">🔄 最初からやり直す</button>
+      </div>
+
+      <!-- 通信アリーナ -->
+      <div class="network-arena">
+        <!-- ハルカ -->
+        <div class="actor-card haruka">
+          <div>
+            <div class="actor-header">
+              <div class="avatar haruka">👧</div>
+              <div>
+                <div class="actor-name" style="color:var(--haruka);">ハルカ（送信者）</div>
+                <div class="actor-role">ひみつのメッセージを暗号化して送る</div>
+              </div>
+            </div>
+
+            <div class="speech-bubble" id="sym-haruka-speech">
+              「ソラにだけ読めるように、同じカギでロックしよう！」
+            </div>
+
+            <label for="sym-msg-input">送りたいメッセージ</label>
+            <input type="text" id="sym-msg-input" value="日曜の文化祭準備、10時に集合ね！" maxlength="25">
+
+            <label for="sym-key-input" style="margin-top:10px;">共通鍵（2人の合言葉パスワード）</label>
+            <input type="text" id="sym-key-input" value="HANABI2026" maxlength="12">
+
+            <div style="margin-top:10px;">
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">ハルカの暗号化結果：</span>
+              <div class="cipher-text-display" id="sym-haruka-cipher">（まだ暗号化していません）</div>
+            </div>
+          </div>
+
+          <div class="inventory-box">
+            <div class="inventory-title">🎒 ハルカの持ち物</div>
+            <div id="sym-haruka-inv">
+              <span class="item-chip badge-sym">🗝️ 共通鍵</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中央回線＆ケンタ -->
+        <div class="internet-channel">
+          <div class="channel-label" id="sym-channel-label">🌐 インターネット回線（だれでも盗み見可能）</div>
+
+          <div class="wire-track">
+            <div class="wire-line" id="sym-wire"></div>
+            <div class="packet-flyer" id="sym-packet">📦 データ</div>
+          </div>
+
+          <div class="kenta-interceptor" id="sym-kenta-box">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="avatar kenta" style="width:38px; height:38px; font-size:1.25rem;">🕵️‍♂️</div>
+              <div>
+                <div style="font-weight:900; font-size:0.9rem; color:var(--kenta);" id="sym-kenta-title">ケンタの盗聴モニター</div>
+                <div style="font-size:0.75rem; color:var(--text-sub);" id="sym-kenta-sub">自作アプリで回線のデータをのぞき見中…</div>
+              </div>
+            </div>
+
+            <div class="inventory-box" style="margin-top:6px;">
+              <div class="inventory-title">🕵️‍♂️ ケンタがコピーしたデータ</div>
+              <div id="sym-kenta-inv"><span style="color:var(--text-muted); font-size:0.78rem;">まだ何も流れていません</span></div>
+            </div>
+
+            <div style="margin-top:8px;">
+              <div style="font-size:0.75rem; color:var(--kenta); font-weight:800;">ケンタの解読画面：</div>
+              <div id="sym-kenta-decoded" style="font-size:0.85rem; color:var(--text-muted); margin-top:2px; font-weight:700;">待機中…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ソラ -->
+        <div class="actor-card sora">
+          <div>
+            <div class="actor-header">
+              <div class="avatar sora">👦</div>
+              <div>
+                <div class="actor-name" style="color:var(--sora);">ソラ（受信者）</div>
+                <div class="actor-role">共通鍵を使って元の文に戻す</div>
+              </div>
+            </div>
+
+            <div class="speech-bubble" id="sym-sora-speech">
+              「ハルカと同じカギがないと、暗号は開けられないぞ！」
+            </div>
+
+            <div>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">届いた暗号文：</span>
+              <div class="cipher-text-display" id="sym-sora-cipher">（未受信）</div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">復号（元に戻した）メッセージ：</span>
+              <div class="plain-text-display" id="sym-sora-plain" style="opacity:0.45;">（カギと暗号文が揃うと読めます）</div>
+            </div>
+          </div>
+
+          <div class="inventory-box">
+            <div class="inventory-title">🎒 ソラの持ち物</div>
+            <div id="sym-sora-inv"><span style="color:var(--text-muted); font-size:0.78rem;">まだカギを持っていません</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- まとめ解説バナー -->
+      <div id="sym-conclusion" style="display:none; border:2px solid; border-radius:14px; padding:14px; font-size:0.9rem; font-weight:700;"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       STAGE 3: 公開鍵暗号ラボ（南京錠のマジック！）
+  ========================================================= -->
+  <section id="stage-3" class="stage-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔒 ステージ3：公開鍵暗号方式ラボ（南京錠のマジック！）</div>
+        <button class="btn btn-outline btn-sm" onclick="toggleMathDetails()">🧮 数のマジック（ミニRSA）を見る</button>
+      </div>
+
+      <div class="intro-box">
+        <strong>大発明！</strong> カギを<strong>「閉める専用の公開鍵（開いた南京錠 🔓）」</strong>と<strong>「開ける専用の秘密鍵（カギ 🗝️）」</strong>の2つに分けるよ！<br>
+        <strong>公開鍵はネットにバラまいてもOK！</strong> なぜケンタに盗まれても絶対安全なのか、全6ステップ＋特別実験で確かめよう！
+      </div>
+
+      <!-- ミニRSA数学の仕組み（トグル表示） -->
+      <div class="toggle-detail-box" id="rsa-math-box">
+        <div style="font-weight:900; color:var(--pub-key); margin-bottom:6px;">🧮 なんで「閉める公開鍵」から「開ける秘密鍵」がバレないの？</div>
+        <p style="color:var(--text-sub); margin-bottom:8px;">
+          公開鍵暗号（RSA暗号など）は、<strong>「かけ算は一瞬だけど、元の素数に分解（素因数分解）するのは超むずかしい」</strong>という数学の性質を使っているよ！
+        </p>
+        <div style="background:var(--bg-code); padding:10px 12px; border-radius:10px; font-family:'JetBrains Mono', monospace; color:#bae6fd; font-size:0.84rem;">
+          ・ソラの秘密の素数： <strong>p = 17</strong> と <strong>q = 23</strong><br>
+          ・公開する数（N = p × q）： <strong>17 × 23 = 391</strong>（これなら一瞬！）<br>
+          ・でも「<strong>391</strong> は何と何のかけ算？」と逆算するのは大変！<br>
+          ※実際のネットでは <strong>600ケタ以上</strong> の巨大な数を使うから、スパコンでも何億年もかかるんだ！
+        </div>
+      </div>
+
+      <!-- 6ステップ進行インジケーター -->
+      <div class="stepper-bar">
+        <div class="step-pill current" id="pub-step-pill-1">Step 1: 鍵ペア作成</div>
+        <div class="step-pill" id="pub-step-pill-2">Step 2: 公開鍵を配布</div>
+        <div class="step-pill" id="pub-step-pill-3">Step 3: 南京錠でロック</div>
+        <div class="step-pill" id="pub-step-pill-4">Step 4: 暗号箱を送信</div>
+        <div class="step-pill" id="pub-step-pill-5">Step 5: ケンタの攻撃！</div>
+        <div class="step-pill" id="pub-step-pill-6">Step 6: 秘密鍵で解錠</div>
+      </div>
+
+      <!-- メインアクションコントロール -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--bg-card-inner); padding:14px; border-radius:14px; margin-bottom:16px; border:1.5px solid var(--border-color);">
+        <button class="btn btn-sora btn-sm" id="pub-btn-1" onclick="pubStep1()">① ソラが鍵ペアを生成</button>
+        <button class="btn btn-gold btn-sm" id="pub-btn-2" onclick="pubStep2()" disabled>② 公開鍵(南京錠)をネット公開</button>
+        <button class="btn btn-haruka btn-sm" id="pub-btn-3" onclick="pubStep3()" disabled>③ ハルカが公開鍵でロック</button>
+        <button class="btn btn-haruka btn-sm" id="pub-btn-4" onclick="pubStep4()" disabled>④ ロックした箱を送信</button>
+        <button class="btn btn-sora btn-sm" id="pub-btn-6" onclick="pubStep6()" disabled>⑥ ソラが秘密鍵で解錠！</button>
+        <button class="btn btn-outline btn-sm" id="pub-next-guide-btn" onclick="runNextPubStep()" style="border-color:var(--pub-key); color:var(--pub-key);">⏭️ 次へ進む</button>
+        <button class="btn btn-outline btn-sm" onclick="resetPubLab()" style="margin-left:auto;">🔄 リセット</button>
+      </div>
+
+      <!-- 通信アリーナ -->
+      <div class="network-arena">
+        <!-- ハルカ -->
+        <div class="actor-card haruka">
+          <div>
+            <div class="actor-header">
+              <div class="avatar haruka">👧</div>
+              <div>
+                <div class="actor-name" style="color:var(--haruka);">ハルカ（送信者）</div>
+                <div class="actor-role">ソラの南京錠でメッセージを閉じる</div>
+              </div>
+            </div>
+
+            <div class="speech-bubble" id="pub-haruka-speech">
+              「ソラが配った『開いた南京錠（公開鍵）』を待っているよ！」
+            </div>
+
+            <label for="pub-msg-input">ハルカが送るひみつの言葉</label>
+            <input type="text" id="pub-msg-input" value="放課後図書室で待ってるよ！" maxlength="24">
+
+            <div style="margin-top:10px;">
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">ロックされた暗号ボックス：</span>
+              <div class="cipher-text-display" id="pub-haruka-box">（まだロックされていません）</div>
+            </div>
+
+            <!-- 特別実験ボタン：ハルカ自身が公開鍵で開けようとする -->
+            <div id="haruka-test-open-wrap" style="display:none; margin-top:10px;">
+              <button class="btn btn-outline btn-sm" style="width:100%; border-color:var(--pub-key); color:var(--pub-key);" onclick="harukaTryOpenWithPub()">
+                🔑 特別実験：ハルカ自身が開けてみる
+              </button>
+              <div id="haruka-test-msg" style="font-size:0.79rem; color:var(--kenta); font-weight:800; margin-top:6px;"></div>
+            </div>
+          </div>
+
+          <div class="inventory-box">
+            <div class="inventory-title">🎒 ハルカの持ち物</div>
+            <div id="pub-haruka-inv"><span style="color:var(--text-muted); font-size:0.78rem;">ソラの公開鍵を待っています</span></div>
+          </div>
+        </div>
+
+        <!-- 中央回線＆ケンタのハッキング挑戦エリア -->
+        <div class="internet-channel">
+          <div class="channel-label">🌐 インターネット回線（ケンタがすべて監視中）</div>
+
+          <div class="wire-track">
+            <div class="wire-line"></div>
+            <div class="packet-flyer" id="pub-packet">🔓 公開鍵</div>
+          </div>
+
+          <div class="kenta-interceptor" id="pub-kenta-box">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="avatar kenta" style="width:38px; height:38px; font-size:1.25rem;">🕵️‍♂️</div>
+              <div>
+                <div style="font-weight:900; font-size:0.9rem; color:var(--kenta);">Step 5：ケンタの盗聴モニター＆攻撃実験</div>
+                <div style="font-size:0.75rem; color:var(--text-sub);">ケンタになって暗号箱をこじ開けられるか試そう！</div>
+              </div>
+            </div>
+
+            <div class="inventory-box" style="margin-top:6px;">
+              <div class="inventory-title">🕵️‍♂️ ケンタが今持っているデータ一覧</div>
+              <div id="pub-kenta-inv"><span style="color:var(--text-muted); font-size:0.78rem;">まだデータはありません</span></div>
+            </div>
+
+            <!-- 特別実験：ケンタの総当たり攻撃ボタン -->
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
+              <button class="btn btn-kenta btn-sm" id="kenta-hack-pub-btn" onclick="kentaTryPubKey()" disabled>🔓 盗んだ公開鍵で開ける</button>
+              <button class="btn btn-kenta btn-sm" id="kenta-hack-brute-btn" onclick="kentaTryBruteForce()" disabled>💥 ケンタの総当たり攻撃</button>
+            </div>
+            <div id="pub-kenta-log" style="font-size:0.8rem; color:var(--kenta); margin-top:8px; min-height:38px; font-weight:800;"></div>
+          </div>
+        </div>
+
+        <!-- ソラ -->
+        <div class="actor-card sora">
+          <div>
+            <div class="actor-header">
+              <div class="avatar sora">👦</div>
+              <div>
+                <div class="actor-name" style="color:var(--sora);">ソラ（受信者）</div>
+                <div class="actor-role">秘密鍵（カギ）の唯一の持ち主</div>
+              </div>
+            </div>
+
+            <div class="speech-bubble" id="pub-sora-speech">
+              「まずはボクの『公開鍵（南京錠）』と『秘密鍵』を作ろう！」
+            </div>
+
+            <div>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">届いた暗号ボックス：</span>
+              <div class="cipher-text-display" id="pub-sora-box">（未受信）</div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">秘密鍵で解錠した結果：</span>
+              <div class="plain-text-display" id="pub-sora-plain" style="opacity:0.45;">（Step 6で秘密鍵を使うと開きます）</div>
+            </div>
+          </div>
+
+          <div class="inventory-box">
+            <div class="inventory-title">🎒 ソラの持ち物</div>
+            <div id="pub-sora-inv"><span style="color:var(--text-muted); font-size:0.78rem;">Step 1で鍵ペアを作ろう</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       STAGE 4: ハイブリッド暗号＆暗号マスター検定
+  ========================================================= -->
+  <section id="stage-4" class="stage-panel">
+    <!-- ハイブリッド暗号デモ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🚀 ステージ4：実際のネット通信「ハイブリッド暗号」体験</div>
+        <span class="badge badge-pub">ブラウザの鍵マーク（HTTPS）の正体！</span>
+      </div>
+
+      <div class="intro-box">
+        実際のインターネット（メッセージアプリや動画サイト、ネット通販など）では、<strong>「共通鍵暗号」と「公開鍵暗号」のいいとこ取り（ハイブリッド暗号）</strong>を使っているよ！
+      </div>
+
+      <!-- 2つの弱点と長所の比較 -->
+      <div class="hybrid-compare">
+        <div style="background:var(--bg-card-inner); padding:14px; border-radius:14px; border:1.5px solid var(--border-color);">
+          <div style="font-weight:900; color:var(--pub-key); margin-bottom:4px;">🔒 公開鍵暗号の弱点：計算が重くて遅い</div>
+          <p style="font-size:0.83rem; color:var(--text-sub);">安全性はバッチリだけど、大きな桁数の計算をするため、写真や動画を全部これで送ると時間がかかりすぎる！</p>
+          <div style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; font-weight:700;">処理スピード：ゆっくり（複雑な計算）</div>
+          <div class="meter-track"><div class="meter-fill" style="width:24%; background:#f59e0b;"></div></div>
+        </div>
+
+        <div style="background:var(--bg-card-inner); padding:14px; border-radius:14px; border:1.5px solid var(--border-color);">
+          <div style="font-weight:900; color:var(--sora); margin-bottom:4px;">🗝️ 共通鍵暗号の長所：計算が超高速！</div>
+          <p style="font-size:0.83rem; color:var(--text-sub);">最初にカギを安全に渡すことさえできれば、巨大な写真や高画質動画も一瞬で暗号化して送れる！</p>
+          <div style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; font-weight:700;">処理スピード：超爆速！（公開鍵の約1000倍）</div>
+          <div class="meter-track"><div class="meter-fill" style="width:98%; background:#16a34a;"></div></div>
+        </div>
+      </div>
+
+      <!-- ハイブリッド通信シミュレーション -->
+      <div style="background:var(--bg-channel); border:2px solid var(--border-color); border-radius:16px; padding:16px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+          <div style="font-weight:900; color:var(--haruka);">⚡ ハルカとソラの「ハイブリッド暗号」自動シミュレーション</div>
+          <button class="btn btn-haruka btn-sm" id="hybrid-start-btn" onclick="runHybridDemo()">▶️ 通信スタート！</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+          <div id="hybrid-phase-1" style="background:var(--bg-card); border:2px solid var(--border-color); border-radius:14px; padding:14px; opacity:0.55; transition:all 0.3s;">
+            <div style="font-weight:900; color:var(--pub-key); font-size:0.92rem;">フェーズ1：公開鍵暗号の出番！</div>
+            <p style="font-size:0.83rem; color:var(--text-sub); margin-top:4px;">
+              最初は小さなデータである<strong>「共通鍵（セッション鍵）」だけ</strong>を、ソラの<strong>公開鍵（南京錠）</strong>に入れて安全に送る！
+            </p>
+            <div id="hybrid-p1-status" style="margin-top:8px; font-size:0.81rem; font-weight:800; color:var(--text-muted);">待機中…</div>
+          </div>
+
+          <div id="hybrid-phase-2" style="background:var(--bg-card); border:2px solid var(--border-color); border-radius:14px; padding:14px; opacity:0.55; transition:all 0.3s;">
+            <div style="font-weight:900; color:var(--sora); font-size:0.92rem;">フェーズ2：共通鍵暗号の出番！</div>
+            <p style="font-size:0.83rem; color:var(--text-sub); margin-top:4px;">
+              2人だけが安全に共有できた<strong>共通鍵</strong>を使って、<strong>修学旅行の写真・動画・チャット</strong>を一瞬で爆速送信！
+            </p>
+            <div id="hybrid-p2-status" style="margin-top:8px; font-size:0.81rem; font-weight:800; color:var(--text-muted);">待機中…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 暗号マスター検定（全5問） -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🏆 暗号マスター検定（全5問）</div>
+        <span id="quiz-progress-badge" class="badge badge-sym">第 1 問 / 全 5 問</span>
+      </div>
+
+      <div id="quiz-area">
+        <div id="quiz-question" style="font-size:1.05rem; font-weight:900; margin-bottom:14px; color:var(--text-main);"></div>
+        <div id="quiz-options"></div>
+        <div id="quiz-feedback" style="display:none; padding:12px 14px; border-radius:12px; margin-top:10px; font-size:0.9rem; font-weight:700;"></div>
+        <div style="margin-top:14px; text-align:right;">
+          <button class="btn btn-haruka" id="quiz-next-btn" onclick="nextQuiz()" style="display:none;">次の問題へ ➡️</button>
+        </div>
+      </div>
+
+      <!-- 認定証エリア -->
+      <div id="quiz-result-area" style="display:none; text-align:center; padding:22px 16px; background:var(--bg-card-inner); border:2.5px dashed var(--pub-key); border-radius:18px;">
+        <div style="font-size:0.78rem; font-weight:900; letter-spacing:0.12em; color:var(--pub-key); margin-bottom:4px;">CRYPTO LAB CERTIFICATE</div>
+        <div id="quiz-rank-icon" style="font-size:3.4rem; margin-bottom:6px;">🏅</div>
+        <div id="quiz-rank-title" style="font-size:1.4rem; font-weight:900; color:var(--pub-key); margin-bottom:6px;"></div>
+        <div id="quiz-score-text" style="font-size:1.06rem; font-weight:900; margin-bottom:10px; color:var(--text-main);"></div>
+        <p id="quiz-rank-desc" style="font-size:0.92rem; color:var(--text-sub); max-width:560px; margin:0 auto 18px;"></p>
+        <button class="btn btn-gold" onclick="restartQuiz()">🔄 もう一度検定にチャレンジ！</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- トースト通知エリア -->
+<div id="toast-container"></div>
+
+<script>
+  /* =========================================================
+     テーマ切り替え（ライトモード／ダークモード）
+  ========================================================= */
+  const THEME_STORAGE_KEY = "crypto-lab-theme";
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    const btn = document.getElementById("theme-toggle-btn");
+    if (btn) {
+      btn.textContent = theme === "dark" ? "☀️ ライトモード" : "🌙 ダークモード";
+    }
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch (e) {
+      saved = null;
+    }
+
+    if (saved === "dark" || saved === "light") {
+      applyTheme(saved);
+    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      applyTheme("dark");
+    } else {
+      applyTheme("light");
+    }
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch (e) {
+      // ストレージ制限環境でも動作継続
+    }
+    showToast(
+      next === "dark"
+        ? "🌙 ダークモード（サイバーラボ風）に切り替えました"
+        : "☀️ ライトモード（理科室ノート風）に切り替えました"
+    );
+  }
+
+  /* =========================================================
+     共通ユーティリティ・トースト通知・タブ切り替え
+  ========================================================= */
+  function showToast(msg, borderColor = "var(--haruka)") {
+    const container = document.getElementById("toast-container");
+    const toast = document.createElement("div");
+    toast.className = "toast";
+    toast.style.borderLeftColor = borderColor;
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = "0";
+      toast.style.transform = "translateX(30px)";
+      toast.style.transition = "all 0.25s ease";
+      setTimeout(() => toast.remove(), 260);
+    }, 2800);
+  }
+
+  function switchStage(stageNum) {
+    document.querySelectorAll(".stage-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`stage-${stageNum}`).classList.add("active");
+    document.getElementById(`tab-${stageNum}`).classList.add("active");
+  }
+
+  function triggerPacket(elementId, text, direction = "ltr", borderColor = "#fbbf24") {
+    const pkt = document.getElementById(elementId);
+    pkt.textContent = text;
+    pkt.style.borderColor = borderColor;
+    pkt.style.boxShadow = `0 0 18px ${borderColor}`;
+    pkt.classList.remove("anim-ltr", "anim-rtl");
+    void pkt.offsetWidth;
+    pkt.classList.add(direction === "ltr" ? "anim-ltr" : "anim-rtl");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* =========================================================
+     STAGE 1: シーザー暗号ロジック（ひらがな・カタカナ・英数字完全対応）
+  ========================================================= */
+  // 清音・濁音・半濁音・小書き文字・長音記号を含めた循環テーブル（各84文字）
+  const HIRAGANA_CHARS =
+    "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん" +
+    "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっー";
+  const KATAKANA_CHARS =
+    "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン" +
+    "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッー";
+  const ALPHA_LOW = "abcdefghijklmnopqrstuvwxyz";
+  const ALPHA_UP = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const DIGITS = "0123456789";
+  const MAX_CAESAR_SHIFT = 45;
+
+  let caesarTableMode = "katakana";
+  let kentaTryCount = 0;
+  let autoScanTimer = null;
+
+  function caesarShiftChar(ch, shift) {
+    let idx = HIRAGANA_CHARS.indexOf(ch);
+    if (idx !== -1) {
+      const len = HIRAGANA_CHARS.length;
+      const next = ((idx + shift) % len + len) % len;
+      return HIRAGANA_CHARS[next];
+    }
+    idx = KATAKANA_CHARS.indexOf(ch);
+    if (idx !== -1) {
+      const len = KATAKANA_CHARS.length;
+      const next = ((idx + shift) % len + len) % len;
+      return KATAKANA_CHARS[next];
+    }
+    idx = ALPHA_LOW.indexOf(ch);
+    if (idx !== -1) {
+      const next = ((idx + shift) % 26 + 26) % 26;
+      return ALPHA_LOW[next];
+    }
+    idx = ALPHA_UP.indexOf(ch);
+    if (idx !== -1) {
+      const next = ((idx + shift) % 26 + 26) % 26;
+      return ALPHA_UP[next];
+    }
+    idx = DIGITS.indexOf(ch);
+    if (idx !== -1) {
+      const next = ((idx + shift) % 10 + 10) % 10;
+      return DIGITS[next];
+    }
+    return ch;
+  }
+
+  function caesarTransform(str, shift) {
+    return Array.from(str).map(c => caesarShiftChar(c, shift)).join("");
+  }
+
+  function setCaesarPreset(text) {
+    const inputEl = document.getElementById("caesar-input");
+    if (!inputEl) return;
+    inputEl.value = text;
+    updateCaesar();
+  }
+
+  function changeCaesarShift(delta) {
+    const slider = document.getElementById("caesar-shift");
+    if (!slider) return;
+    let val = parseInt(slider.value, 10) + delta;
+    if (val < 1) val = MAX_CAESAR_SHIFT;
+    if (val > MAX_CAESAR_SHIFT) val = 1;
+    slider.value = val;
+    updateCaesar();
+  }
+
+  function setCaesarTableMode(mode) {
+    caesarTableMode = mode;
+    const kataBtn = document.getElementById("table-mode-katakana");
+    const hiraBtn = document.getElementById("table-mode-hiragana");
+    if (kataBtn) {
+      kataBtn.className = mode === "katakana" ? "btn btn-xs btn-haruka" : "btn btn-xs btn-outline";
+    }
+    if (hiraBtn) {
+      hiraBtn.className = mode === "hiragana" ? "btn btn-xs btn-haruka" : "btn btn-xs btn-outline";
+    }
+    updateCaesar();
+  }
+
+  function updateCaesar() {
+    const inputEl = document.getElementById("caesar-input");
+    const shiftEl = document.getElementById("caesar-shift");
+    const shiftValEl = document.getElementById("caesar-shift-val");
+    const tilesEl = document.getElementById("caesar-tiles");
+    const cipherOutputEl = document.getElementById("caesar-cipher-output");
+
+    // DOM要素がまだ準備できていない場合は安全に終了
+    if (!inputEl || !shiftEl || !tilesEl || !cipherOutputEl) return;
+
+    const input = inputEl.value ?? "";
+    const shift = parseInt(shiftEl.value, 10) || 3;
+    if (shiftValEl) {
+      shiftValEl.textContent = `+${shift} 文字ずらす`;
+    }
+
+    tilesEl.innerHTML = "";
+
+    const chars = Array.from(input);
+    const usedChars = new Set();
+
+    if (chars.length === 0) {
+      tilesEl.innerHTML = '<span style="color:var(--text-muted); font-size:0.85rem;">上のボックスに文字を入力してみよう！</span>';
+    } else {
+      chars.forEach(ch => {
+        usedChars.add(ch);
+        const enc = caesarShiftChar(ch, shift);
+        const pair = document.createElement("div");
+        pair.className = "char-pair";
+        pair.innerHTML = `<span class="orig">${escapeHtml(ch)}</span><span class="arrow">↓</span><span class="enc">${escapeHtml(enc)}</span>`;
+        tilesEl.appendChild(pair);
+      });
+    }
+
+    const cipherText = caesarTransform(input, shift);
+    cipherOutputEl.textContent = cipherText || "（なし）";
+
+    renderCaesarTable(shift, usedChars);
+    resetKentaCaesar();
+  }
+
+  function renderCaesarTable(shift, usedChars) {
+    const table = document.getElementById("caesar-table");
+    if (!table) return;
+
+    const baseChars = Array.from(
+      caesarTableMode === "katakana" ? KATAKANA_CHARS.slice(0, 46) : HIRAGANA_CHARS.slice(0, 46)
+    );
+
+    let rowOrig = '<tr class="row-orig"><th>もとの文字</th>';
+    let rowEnc = '<tr class="row-enc"><th>暗号の文字</th>';
+
+    baseChars.forEach(ch => {
+      const enc = caesarShiftChar(ch, shift);
+      const hl = usedChars && usedChars.has(ch) ? ' class="highlight-cell"' : "";
+      rowOrig += `<td${hl}>${escapeHtml(ch)}</td>`;
+      rowEnc += `<td${hl}>${escapeHtml(enc)}</td>`;
+    });
+
+    rowOrig += "</tr>";
+    rowEnc += "</tr>";
+    table.innerHTML = rowOrig + rowEnc;
+  }
+
+  function resetKentaCaesar() {
+    if (autoScanTimer) {
+      clearInterval(autoScanTimer);
+      autoScanTimer = null;
+    }
+    const autoBtn = document.getElementById("btn-auto-scan");
+    if (autoBtn) {
+      autoBtn.disabled = false;
+      autoBtn.textContent = "⚡ 全パターン自動スキャン";
+    }
+    kentaTryCount = 0;
+    const tryNumEl = document.getElementById("kenta-try-num");
+    const decodedEl = document.getElementById("kenta-decoded-text");
+    const statusEl = document.getElementById("kenta-hack-status");
+    if (tryNumEl) tryNumEl.textContent = "0 回目";
+    if (decodedEl) decodedEl.textContent = "（ボタンを押して解読スタート！）";
+    if (statusEl) statusEl.innerHTML = "";
+  }
+
+  function stepKentaCaesar() {
+    const cipherOutputEl = document.getElementById("caesar-cipher-output");
+    const shiftEl = document.getElementById("caesar-shift");
+    const tryNumEl = document.getElementById("kenta-try-num");
+    const decodedEl = document.getElementById("kenta-decoded-text");
+    const statusEl = document.getElementById("kenta-hack-status");
+    if (!cipherOutputEl || !shiftEl || !tryNumEl || !decodedEl || !statusEl) return;
+
+    const cipherText = cipherOutputEl.textContent;
+    const actualShift = parseInt(shiftEl.value, 10) || 3;
+    if (!cipherText || cipherText === "（なし）") return;
+
+    kentaTryCount++;
+    if (kentaTryCount > MAX_CAESAR_SHIFT) {
+      kentaTryCount = 1;
+    }
+
+    const candidate = caesarTransform(cipherText, -kentaTryCount);
+    tryNumEl.textContent = `${kentaTryCount} 回目（-${kentaTryCount} 戻し）`;
+    decodedEl.textContent = candidate;
+
+    if (kentaTryCount === actualShift) {
+      statusEl.innerHTML = `<span style="color:#4ade80;">💥 解読成功！わずか ${kentaTryCount} 回試しただけでケンタに元の文がバレてしまった！（弱点：パターンが少なすぎる！）</span>`;
+      if (autoScanTimer) {
+        clearInterval(autoScanTimer);
+        autoScanTimer = null;
+      }
+      const autoBtn = document.getElementById("btn-auto-scan");
+      if (autoBtn) {
+        autoBtn.disabled = false;
+        autoBtn.textContent = "⚡ 全パターン自動スキャン";
+      }
+    } else {
+      statusEl.innerHTML = `<span style="color:#fbbf24;">🤔 意味が通じない文字の並び… 次のずらし数を試そう！</span>`;
+    }
+  }
+
+  function autoScanCaesar() {
+    const shiftEl = document.getElementById("caesar-shift");
+    const autoBtn = document.getElementById("btn-auto-scan");
+    if (!shiftEl) return;
+
+    const actualShift = parseInt(shiftEl.value, 10) || 3;
+    if (kentaTryCount >= actualShift) {
+      resetKentaCaesar();
+    }
+    if (autoBtn) {
+      autoBtn.disabled = true;
+      autoBtn.textContent = "⏳ スキャン実行中…";
+    }
+    if (autoScanTimer) clearInterval(autoScanTimer);
+    autoScanTimer = setInterval(() => {
+      stepKentaCaesar();
+      if (kentaTryCount === actualShift) {
+        clearInterval(autoScanTimer);
+        autoScanTimer = null;
+      }
+    }, 140);
+  }
+
+  /* =========================================================
+     STAGE 0: なぜ鍵で暗号化できる？（鍵の正体ラボ）
+  ========================================================= */
+  let mathDecryptMode = "correct";
+  let rsaTestExp = 7;
+
+  function setMathDecryptMode(mode) {
+    mathDecryptMode = mode;
+    updateMathCommonLab();
+  }
+
+  function updateMathCommonLab() {
+    const wordEl = document.getElementById("math-word-input");
+    const sliderEl = document.getElementById("math-key-slider");
+    const keyLabelEl = document.getElementById("math-key-label");
+    const chipsEl = document.getElementById("math-common-chips");
+    const resEl = document.getElementById("math-common-result");
+    if (!wordEl || !sliderEl || !chipsEl || !resEl) return;
+
+    const word = wordEl.value || "ネコ";
+    const keyNum = parseInt(sliderEl.value, 10) || 5;
+    if (keyLabelEl) keyLabelEl.textContent = `+${keyNum}`;
+
+    chipsEl.innerHTML = "";
+    const chars = Array.from(word);
+    const encCodes = [];
+    const encChars = [];
+
+    chars.forEach(ch => {
+      const code = ch.codePointAt(0);
+      const encCode = code + keyNum;
+      const encCh = String.fromCodePoint(encCode);
+      encCodes.push(encCode);
+      encChars.push(encCh);
+
+      const chip = document.createElement("div");
+      chip.className = "code-chip";
+      chip.innerHTML = `
+        <div style="font-weight:900; color:var(--haruka); font-size:1.05rem;">${escapeHtml(ch)}</div>
+        <div style="font-size:0.72rem; color:var(--text-muted);">番号: ${code}</div>
+        <div style="font-size:0.74rem; color:var(--sym-key); font-weight:800;">+${keyNum} → ${encCode}</div>
+        <div style="font-weight:900; color:var(--pub-key); font-size:1.05rem;">${escapeHtml(encCh)}</div>
+      `;
+      chipsEl.appendChild(chip);
+    });
+
+    const decKey = mathDecryptMode === "correct" ? keyNum : 13;
+    const decChars = encCodes.map(c => {
+      const restored = Math.max(32, c - decKey);
+      return String.fromCodePoint(restored);
+    });
+
+    const encStr = encChars.join("");
+    const decStr = decChars.join("");
+
+    if (mathDecryptMode === "correct") {
+      resEl.innerHTML = `
+        <div style="color:#38bdf8;">① ハルカの暗号化：「${escapeHtml(word)}」の各番号に <strong>+${keyNum}</strong> → 「<strong style="color:#fbbf24;">${escapeHtml(encStr)}</strong>」</div>
+        <div style="color:#4ade80; margin-top:6px;">② ソラの復号：暗号の番号から同じ <strong>-${keyNum}</strong> を引く → 「<strong style="color:#4ade80;">${escapeHtml(decStr)}</strong>」</div>
+        <div style="font-size:0.78rem; color:#cbd5e1; margin-top:6px;">✨ 足した数とまったく同じ数で引き算したから、元の文字にピタッと戻ったよ！</div>
+      `;
+    } else {
+      resEl.innerHTML = `
+        <div style="color:#38bdf8;">① ハルカの暗号化：「${escapeHtml(word)}」の各番号に <strong>+${keyNum}</strong> → 「<strong style="color:#fbbf24;">${escapeHtml(encStr)}</strong>」</div>
+        <div style="color:#fb7185; margin-top:6px;">② ケンタの失敗：間違った鍵 <strong>-${decKey}</strong> で引く → 「<strong style="color:#fb7185;">${escapeHtml(decStr)}</strong>」</div>
+        <div style="font-size:0.78rem; color:#fda4af; margin-top:6px;">💥 違う数字で引いてしまったため、意味不明な文字になってしまった！</div>
+      `;
+    }
+  }
+
+  function setRsaTestExp(exp) {
+    rsaTestExp = exp;
+    updateMathRsaLab();
+  }
+
+  function updateMathRsaLab() {
+    const sliderEl = document.getElementById("rsa-num-slider");
+    const labelEl = document.getElementById("rsa-num-label");
+    const board = document.getElementById("math-rsa-board");
+    if (!sliderEl || !board) return;
+
+    const m = BigInt(sliderEl.value || 4);
+    if (labelEl) labelEl.textContent = m.toString();
+
+    const mod = 33n;
+    const pubExp = 3n;
+    const testExp = BigInt(rsaTestExp);
+
+    // 暗号化：m^3 mod 33
+    const poweredPub = m ** pubExp;
+    const cipherNum = poweredPub % mod;
+
+    // 復号実験：cipherNum^testExp mod 33
+    const poweredTest = cipherNum ** testExp;
+    const decodedNum = poweredTest % mod;
+
+    const isSuccess = decodedNum === m;
+
+    board.innerHTML = `
+      <div style="color:#fbbf24;">🔒 ステップ1（公開鍵 e=3 でロック）：</div>
+      <div style="margin-left:8px; color:#f8fafc;">${m}<sup>3</sup> ＝ ${poweredPub} → 33で割った余りは <strong style="color:#fbbf24; font-size:1.05rem;">${cipherNum}</strong>（これが暗号！）</div>
+      <div style="color:${isSuccess ? "#4ade80" : "#fb7185"}; margin-top:8px;">🗝️ ステップ2（${rsaTestExp}乗の鍵で開ける実験）：</div>
+      <div style="margin-left:8px; color:#f8fafc;">${cipherNum}<sup>${rsaTestExp}</sup> を33で割った余りは → <strong style="color:${isSuccess ? "#4ade80" : "#fb7185"}; font-size:1.1rem;">${decodedNum}</strong></div>
+      <div style="margin-top:8px; font-size:0.8rem; color:${isSuccess ? "#86efac" : "#fda4af"};">
+        ${
+          isSuccess
+            ? `🎉 大成功！閉める鍵（3）と開ける鍵（7）が違う数字なのに、元の数字「${m}」にピタッと戻った！`
+            : `❌ 失敗！元の数字「${m}」には戻らない（ケンタは秘密鍵の「7」を知らないと開けられない！）`
+        }
+      </div>
+    `;
+  }
+
+  /* =========================================================
+     STAGE 2: 共通鍵暗号＆鍵配送問題ラボ
+  ========================================================= */
+  let symMode = "online"; // "online" | "offline"
+  let symEncryptedText = "";
+  let symKeySharedToSora = false;
+  let symKeyStolenByKenta = false;
+
+  function pseudoEncrypt(plain, key) {
+    const chars = Array.from(plain);
+    const keyChars = Array.from(key || "KEY");
+    const hexList = chars.map((ch, i) => {
+      const code = ch.codePointAt(0);
+      const kCode = keyChars[i % keyChars.length].codePointAt(0);
+      const mixed = (code ^ (kCode + i * 7)) & 0xffff;
+      return mixed.toString(16).toUpperCase().padStart(4, "0");
+    });
+    return hexList.slice(0, 8).join("-") + (hexList.length > 8 ? "…" : "");
+  }
+
+  function setSymMode(mode) {
+    symMode = mode;
+    const onlineBtn = document.getElementById("mode-online-btn");
+    const offlineBtn = document.getElementById("mode-offline-btn");
+    const sendKeyBtn = document.getElementById("sym-btn-2");
+    const channelLabel = document.getElementById("sym-channel-label");
+    const wire = document.getElementById("sym-wire");
+    const kentaBox = document.getElementById("sym-kenta-box");
+    const kentaTitle = document.getElementById("sym-kenta-title");
+    const kentaSub = document.getElementById("sym-kenta-sub");
+
+    if (onlineBtn && offlineBtn) {
+      if (mode === "online") {
+        onlineBtn.className = "btn btn-sm btn-kenta";
+        offlineBtn.className = "btn btn-sm btn-outline";
+      } else {
+        onlineBtn.className = "btn btn-sm btn-outline";
+        offlineBtn.className = "btn btn-sm btn-sora";
+      }
+    }
+
+    if (sendKeyBtn) {
+      sendKeyBtn.textContent =
+        mode === "online" ? "② ネットでソラに共通鍵を送る" : "② 放課後に共通鍵を直接手渡し";
+    }
+
+    if (channelLabel) {
+      channelLabel.textContent =
+        mode === "online"
+          ? "🌐 インターネット回線（だれでも盗み見可能）"
+          : "🌐 ネット回線（※カギだけは放課後に直接手渡し！）";
+    }
+
+    if (wire) {
+      wire.classList.toggle("offline-mode", mode === "offline");
+    }
+
+    if (kentaBox && kentaTitle && kentaSub) {
+      if (mode === "online") {
+        kentaBox.classList.remove("offline-safe");
+        kentaTitle.style.color = "var(--kenta)";
+        kentaTitle.textContent = "ケンタの盗聴モニター";
+        kentaSub.textContent = "自作アプリで回線のデータをのぞき見中…";
+      } else {
+        kentaBox.classList.add("offline-safe");
+        kentaTitle.style.color = "var(--sora)";
+        kentaTitle.textContent = "ケンタの盗聴モニター（カギ入手不可）";
+        kentaSub.textContent = "ネット回線しか見られないため、手渡しされたカギは盗めない！";
+      }
+    }
+
+    resetSymLab();
+  }
+
+  function resetSymLab() {
+    symEncryptedText = "";
+    symKeySharedToSora = false;
+    symKeyStolenByKenta = false;
+
+    const btn1 = document.getElementById("sym-btn-1");
+    const btn2 = document.getElementById("sym-btn-2");
+    const btn3 = document.getElementById("sym-btn-3");
+    if (btn1) btn1.disabled = false;
+    if (btn2) btn2.disabled = true;
+    if (btn3) btn3.disabled = true;
+
+    const harukaCipher = document.getElementById("sym-haruka-cipher");
+    const soraCipher = document.getElementById("sym-sora-cipher");
+    const soraPlain = document.getElementById("sym-sora-plain");
+    const soraInv = document.getElementById("sym-sora-inv");
+    const kentaInv = document.getElementById("sym-kenta-inv");
+    const kentaDec = document.getElementById("sym-kenta-decoded");
+    const conclusion = document.getElementById("sym-conclusion");
+    const harukaSpeech = document.getElementById("sym-haruka-speech");
+    const soraSpeech = document.getElementById("sym-sora-speech");
+
+    if (harukaCipher) harukaCipher.textContent = "（まだ暗号化していません）";
+    if (soraCipher) soraCipher.textContent = "（未受信）";
+    if (soraPlain) {
+      soraPlain.textContent = "（カギと暗号文が揃うと読めます）";
+      soraPlain.style.opacity = "0.45";
+    }
+    if (soraInv) soraInv.innerHTML = '<span style="color:var(--text-muted); font-size:0.78rem;">まだカギを持っていません</span>';
+    if (kentaInv) kentaInv.innerHTML = '<span style="color:var(--text-muted); font-size:0.78rem;">まだ何も流れていません</span>';
+    if (kentaDec) {
+      kentaDec.textContent = "待機中…";
+      kentaDec.style.color = "var(--text-muted)";
+    }
+    if (conclusion) conclusion.style.display = "none";
+    if (harukaSpeech) harukaSpeech.textContent = "「ソラにだけ読めるように、同じカギでロックしよう！」";
+    if (soraSpeech) soraSpeech.textContent = "「ハルカと同じカギがないと、暗号は開けられないぞ！」";
+  }
+
+  function symStep1Encrypt() {
+    const msgEl = document.getElementById("sym-msg-input");
+    const keyEl = document.getElementById("sym-key-input");
+    const harukaCipher = document.getElementById("sym-haruka-cipher");
+    const harukaSpeech = document.getElementById("sym-haruka-speech");
+    const btn1 = document.getElementById("sym-btn-1");
+    const btn2 = document.getElementById("sym-btn-2");
+    if (!msgEl || !keyEl || !harukaCipher) return;
+
+    const msg = msgEl.value.trim() || "ひみつのメッセージ";
+    const key = keyEl.value.trim() || "SECRET";
+    symEncryptedText = pseudoEncrypt(msg, key);
+
+    harukaCipher.textContent = symEncryptedText;
+    if (harukaSpeech) {
+      harukaSpeech.textContent = `「共通鍵『${key}』で暗号化完了！次はソラにカギを渡さなきゃ！」`;
+    }
+    if (btn1) btn1.disabled = true;
+    if (btn2) btn2.disabled = false;
+    showToast("🗝️ ハルカが共通鍵でメッセージを暗号化しました！");
+  }
+
+  function symStep2SendKey() {
+    const keyEl = document.getElementById("sym-key-input");
+    const soraInv = document.getElementById("sym-sora-inv");
+    const soraSpeech = document.getElementById("sym-sora-speech");
+    const kentaInv = document.getElementById("sym-kenta-inv");
+    const kentaDec = document.getElementById("sym-kenta-decoded");
+    const btn2 = document.getElementById("sym-btn-2");
+    const btn3 = document.getElementById("sym-btn-3");
+    if (!keyEl) return;
+
+    const key = keyEl.value.trim() || "SECRET";
+    if (btn2) btn2.disabled = true;
+
+    if (symMode === "online") {
+      triggerPacket("sym-packet", `🗝️ 共通鍵(${key})`, "ltr", "#f59e0b");
+      setTimeout(() => {
+        symKeySharedToSora = true;
+        symKeyStolenByKenta = true;
+        if (soraInv) soraInv.innerHTML = `<span class="item-chip badge-sym">🗝️ 共通鍵(${escapeHtml(key)})</span>`;
+        if (soraSpeech) soraSpeech.textContent = "「ネット経由で共通鍵を受け取ったよ！」";
+        if (kentaInv) kentaInv.innerHTML = `<span class="item-chip badge-priv">🗝️ 盗んだ共通鍵(${escapeHtml(key)})</span>`;
+        if (kentaDec) {
+          kentaDec.textContent = "ニヤリ… ネットを流れていた共通鍵をコピーしたぞ！";
+          kentaDec.style.color = "var(--kenta)";
+        }
+        if (btn3) btn3.disabled = false;
+        showToast("⚠️ ネット経由で送った共通鍵がケンタにコピーされました！", "var(--kenta)");
+      }, 900);
+    } else {
+      symKeySharedToSora = true;
+      symKeyStolenByKenta = false;
+      if (soraInv) soraInv.innerHTML = `<span class="item-chip badge-sym">🗝️ 共通鍵(${escapeHtml(key)})</span>`;
+      if (soraSpeech) soraSpeech.textContent = "「放課後に直接手渡しで共通鍵を受け取った！バッチリ！」";
+      if (kentaInv) kentaInv.innerHTML = '<span style="color:var(--sora); font-size:0.78rem; font-weight:800;">（カギはネットを通っていないので盗めない！）</span>';
+      if (kentaDec) {
+        kentaDec.textContent = "くそっ！2人が直接会ってカギを渡したから何も盗めない！";
+        kentaDec.style.color = "var(--sora)";
+      }
+      if (btn3) btn3.disabled = false;
+      showToast("🤝 放課後に直接手渡ししたので、ケンタはカギを盗めませんでした！", "var(--sora)");
+    }
+  }
+
+  function symStep3SendMsg() {
+    const msgEl = document.getElementById("sym-msg-input");
+    const soraCipher = document.getElementById("sym-sora-cipher");
+    const soraPlain = document.getElementById("sym-sora-plain");
+    const soraSpeech = document.getElementById("sym-sora-speech");
+    const kentaInv = document.getElementById("sym-kenta-inv");
+    const kentaDec = document.getElementById("sym-kenta-decoded");
+    const conclusion = document.getElementById("sym-conclusion");
+    const btn3 = document.getElementById("sym-btn-3");
+    if (!msgEl) return;
+
+    const plainMsg = msgEl.value.trim() || "ひみつのメッセージ";
+    if (btn3) btn3.disabled = true;
+
+    triggerPacket("sym-packet", "📦 暗号メッセージ", "ltr", "#38bdf8");
+    setTimeout(() => {
+      if (soraCipher) soraCipher.textContent = symEncryptedText;
+      if (soraPlain && symKeySharedToSora) {
+        soraPlain.textContent = plainMsg;
+        soraPlain.style.opacity = "1";
+      }
+      if (soraSpeech) soraSpeech.textContent = "「共通鍵を使って、元のメッセージに復号できたよ！」";
+
+      if (symKeyStolenByKenta) {
+        if (kentaInv) {
+          kentaInv.innerHTML += ` <span class="item-chip badge-pub">📦 暗号文</span>`;
+        }
+        if (kentaDec) {
+          kentaDec.innerHTML = `💥 解読成功：「<strong>${escapeHtml(plainMsg)}</strong>」（盗んだ鍵で開けられた！）`;
+          kentaDec.style.color = "var(--kenta)";
+        }
+        if (conclusion) {
+          conclusion.style.display = "block";
+          conclusion.style.background = "var(--kenta-bg)";
+          conclusion.style.borderColor = "var(--kenta)";
+          conclusion.style.color = "var(--kenta)";
+          conclusion.innerHTML =
+            "🚨 <strong>【実験結果：鍵配送問題が発生！】</strong> 共通鍵暗号は、最初に「どうやって安全にカギを相手に届けるか？」が最大の弱点！ネットにカギを流すと、盗聴者にコピーされて全部読まれてしまいます。";
+        }
+      } else {
+        if (kentaInv) {
+          kentaInv.innerHTML = `<span class="item-chip badge-pub">📦 暗号文のみ</span>`;
+        }
+        if (kentaDec) {
+          kentaDec.textContent = `❌ 解読不能：${symEncryptedText}（カギがないので意味不明！）`;
+          kentaDec.style.color = "var(--sora)";
+        }
+        if (conclusion) {
+          conclusion.style.display = "block";
+          conclusion.style.background = "var(--sora-bg)";
+          conclusion.style.borderColor = "var(--sora)";
+          conclusion.style.color = "var(--sora)";
+          conclusion.innerHTML =
+            "✅ <strong>【実験結果：安全に通信成功！】</strong> 直接手渡しなら安全だけど、世界中のサイトと通信するときに毎回会って手渡しするのは不可能… それを解決するのが次の<strong>「公開鍵暗号」</strong>です！";
+        }
+      }
+    }, 900);
+  }
+
+  /* =========================================================
+     STAGE 3: 公開鍵暗号ラボ（南京錠のマジック！）
+  ========================================================= */
+  let pubCurrentStep = 0;
+  let pubCipherBox = "";
+
+  function toggleMathDetails() {
+    const box = document.getElementById("rsa-math-box");
+    if (box) box.classList.toggle("open");
+  }
+
+  function updatePubStepper(activeStep, doneUpTo) {
+    for (let i = 1; i <= 6; i++) {
+      const pill = document.getElementById(`pub-step-pill-${i}`);
+      if (!pill) continue;
+      pill.classList.remove("current", "done");
+      if (i <= doneUpTo) {
+        pill.classList.add("done");
+      } else if (i === activeStep) {
+        pill.classList.add("current");
+      }
+    }
+  }
+
+  function resetPubLab() {
+    pubCurrentStep = 0;
+    pubCipherBox = "";
+
+    const b1 = document.getElementById("pub-btn-1");
+    const b2 = document.getElementById("pub-btn-2");
+    const b3 = document.getElementById("pub-btn-3");
+    const b4 = document.getElementById("pub-btn-4");
+    const b6 = document.getElementById("pub-btn-6");
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = true;
+    if (b3) b3.disabled = true;
+    if (b4) b4.disabled = true;
+    if (b6) b6.disabled = true;
+
+    const kPubBtn = document.getElementById("kenta-hack-pub-btn");
+    const kBruteBtn = document.getElementById("kenta-hack-brute-btn");
+    if (kPubBtn) kPubBtn.disabled = true;
+    if (kBruteBtn) kBruteBtn.disabled = true;
+
+    const harukaTestWrap = document.getElementById("haruka-test-open-wrap");
+    const harukaTestMsg = document.getElementById("haruka-test-msg");
+    if (harukaTestWrap) harukaTestWrap.style.display = "none";
+    if (harukaTestMsg) harukaTestMsg.textContent = "";
+
+    const harukaBox = document.getElementById("pub-haruka-box");
+    const harukaInv = document.getElementById("pub-haruka-inv");
+    const harukaSpeech = document.getElementById("pub-haruka-speech");
+    const soraBox = document.getElementById("pub-sora-box");
+    const soraPlain = document.getElementById("pub-sora-plain");
+    const soraInv = document.getElementById("pub-sora-inv");
+    const soraSpeech = document.getElementById("pub-sora-speech");
+    const kentaInv = document.getElementById("pub-kenta-inv");
+    const kentaLog = document.getElementById("pub-kenta-log");
+
+    if (harukaBox) harukaBox.textContent = "（まだロックされていません）";
+    if (harukaInv) harukaInv.innerHTML = '<span style="color:var(--text-muted); font-size:0.78rem;">ソラの公開鍵を待っています</span>';
+    if (harukaSpeech) harukaSpeech.textContent = "「ソラが配った『開いた南京錠（公開鍵）』を待っているよ！」";
+    if (soraBox) soraBox.textContent = "（未受信）";
+    if (soraPlain) {
+      soraPlain.textContent = "（Step 6で秘密鍵を使うと開きます）";
+      soraPlain.style.opacity = "0.45";
+    }
+    if (soraInv) soraInv.innerHTML = '<span style="color:var(--text-muted); font-size:0.78rem;">Step 1で鍵ペアを作ろう</span>';
+    if (soraSpeech) soraSpeech.textContent = "「まずはボクの『公開鍵（南京錠）』と『秘密鍵』を作ろう！」";
+    if (kentaInv) kentaInv.innerHTML = '<span style="color:var(--text-muted); font-size:0.78rem;">まだデータはありません</span>';
+    if (kentaLog) kentaLog.textContent = "";
+
+    updatePubStepper(1, 0);
+  }
+
+  function pubStep1() {
+    pubCurrentStep = 1;
+    const soraInv = document.getElementById("pub-sora-inv");
+    const soraSpeech = document.getElementById("pub-sora-speech");
+    const b1 = document.getElementById("pub-btn-1");
+    const b2 = document.getElementById("pub-btn-2");
+
+    if (soraInv) {
+      soraInv.innerHTML = `
+        <span class="item-chip badge-pub">🔓 ソラの公開鍵（南京錠）</span>
+        <span class="item-chip badge-priv">🗝️ ソラの秘密鍵（絶対ヒミツ！）</span>
+      `;
+    }
+    if (soraSpeech) {
+      soraSpeech.textContent = "「ペアの鍵が完成！『秘密鍵』は絶対に自分の机にしまっておくぞ！」";
+    }
+    if (b1) b1.disabled = true;
+    if (b2) b2.disabled = false;
+
+    updatePubStepper(2, 1);
+    showToast("🔑 ソラが「公開鍵（南京錠）」と「秘密鍵」のペアを作成しました！");
+  }
+
+  function pubStep2() {
+    pubCurrentStep = 2;
+    const b2 = document.getElementById("pub-btn-2");
+    const b3 = document.getElementById("pub-btn-3");
+    if (b2) b2.disabled = true;
+
+    triggerPacket("pub-packet", "🔓 ソラの公開鍵(南京錠)", "rtl", "#f59e0b");
+    setTimeout(() => {
+      const harukaInv = document.getElementById("pub-haruka-inv");
+      const harukaSpeech = document.getElementById("pub-haruka-speech");
+      const kentaInv = document.getElementById("pub-kenta-inv");
+      const kentaLog = document.getElementById("pub-kenta-log");
+
+      if (harukaInv) {
+        harukaInv.innerHTML = `<span class="item-chip badge-pub">🔓 ソラの公開鍵（南京錠）</span>`;
+      }
+      if (harukaSpeech) {
+        harukaSpeech.textContent = "「ソラの開いた南京錠（公開鍵）をゲット！これでメッセージをロックしよう！」";
+      }
+      if (kentaInv) {
+        kentaInv.innerHTML = `<span class="item-chip badge-pub">🔓 コピーした公開鍵</span>`;
+      }
+      if (kentaLog) {
+        kentaLog.textContent = "🕵️‍♂️「へへっ、公開鍵をコピーしたぞ！…あれ？これ『閉める専用』で開けるカギがない！」";
+      }
+      if (b3) b3.disabled = false;
+
+      updatePubStepper(3, 2);
+      showToast("🔓 ソラが公開鍵をネットに配布！（ケンタもコピーしましたが閉める専用です）");
+    }, 900);
+  }
+
+  function pubStep3() {
+    pubCurrentStep = 3;
+    const msgEl = document.getElementById("pub-msg-input");
+    const harukaBox = document.getElementById("pub-haruka-box");
+    const harukaSpeech = document.getElementById("pub-haruka-speech");
+    const harukaTestWrap = document.getElementById("haruka-test-open-wrap");
+    const b3 = document.getElementById("pub-btn-3");
+    const b4 = document.getElementById("pub-btn-4");
+    if (!msgEl) return;
+
+    const msg = msgEl.value.trim() || "放課後図書室で待ってるよ！";
+    pubCipherBox = "🔒[" + pseudoEncrypt(msg, "SORA_RSA_391") + "]";
+
+    if (harukaBox) harukaBox.textContent = pubCipherBox;
+    if (harukaSpeech) {
+      harukaSpeech.textContent = "「パチン！南京錠が閉まったよ！一度閉めると、ハルカ自身でも開けられないんだ！」";
+    }
+    if (harukaTestWrap) harukaTestWrap.style.display = "block";
+    if (b3) b3.disabled = true;
+    if (b4) b4.disabled = false;
+
+    updatePubStepper(4, 3);
+    showToast("🔒 ハルカがソラの公開鍵（南京錠）でメッセージをロックしました！");
+  }
+
+  function harukaTryOpenWithPub() {
+    const msgEl = document.getElementById("haruka-test-msg");
+    const boxEl = document.getElementById("pub-haruka-box");
+    if (boxEl) {
+      boxEl.classList.remove("shake-anim");
+      void boxEl.offsetWidth;
+      boxEl.classList.add("shake-anim");
+    }
+    if (msgEl) {
+      msgEl.textContent = "🔒 ガチャガチャ… 開かない！公開鍵は『閉める専用』なので、ロックした本人でも開けられません！";
+    }
+  }
+
+  function pubStep4() {
+    pubCurrentStep = 4;
+    const b4 = document.getElementById("pub-btn-4");
+    const b6 = document.getElementById("pub-btn-6");
+    if (b4) b4.disabled = true;
+
+    triggerPacket("pub-packet", "🔒 暗号ボックス", "ltr", "#38bdf8");
+    setTimeout(() => {
+      const soraBox = document.getElementById("pub-sora-box");
+      const soraSpeech = document.getElementById("pub-sora-speech");
+      const kentaInv = document.getElementById("pub-kenta-inv");
+      const kentaLog = document.getElementById("pub-kenta-log");
+      const kPubBtn = document.getElementById("kenta-hack-pub-btn");
+      const kBruteBtn = document.getElementById("kenta-hack-brute-btn");
+
+      if (soraBox) soraBox.textContent = pubCipherBox;
+      if (soraSpeech) {
+        soraSpeech.textContent = "「ロックされた暗号ボックスが届いた！先にケンタの攻撃実験を試してもいいし、Step 6で開けてもいいよ！」";
+      }
+      if (kentaInv) {
+        kentaInv.innerHTML = `
+          <span class="item-chip badge-pub">🔓 公開鍵</span>
+          <span class="item-chip badge-sym">🔒 盗んだ暗号ボックス</span>
+        `;
+      }
+      if (kentaLog) {
+        kentaLog.textContent = "🕵️‍♂️「暗号ボックスも手に入れたぞ！下の攻撃ボタンでこじ開けてみよう！」";
+      }
+      if (kPubBtn) kPubBtn.disabled = false;
+      if (kBruteBtn) kBruteBtn.disabled = false;
+      if (b6) b6.disabled = false;
+
+      updatePubStepper(5, 4);
+      showToast("📦 暗号ボックスがソラに届きました！（Step 5でケンタの攻撃も実験できます）");
+    }, 900);
+  }
+
+  function kentaTryPubKey() {
+    const kentaBox = document.getElementById("pub-kenta-box");
+    const kentaLog = document.getElementById("pub-kenta-log");
+    if (kentaBox) {
+      kentaBox.classList.remove("shake-anim");
+      void kentaBox.offsetWidth;
+      kentaBox.classList.add("shake-anim");
+    }
+    if (kentaLog) {
+      kentaLog.textContent = "❌ 失敗！『公開鍵』は閉める専用の南京錠なので、何度使っても絶対に開かない！";
+    }
+  }
+
+  function kentaTryBruteForce() {
+    const kentaBox = document.getElementById("pub-kenta-box");
+    const kentaLog = document.getElementById("pub-kenta-log");
+    if (kentaBox) {
+      kentaBox.classList.remove("shake-anim");
+      void kentaBox.offsetWidth;
+      kentaBox.classList.add("shake-anim");
+    }
+    if (kentaLog) {
+      kentaLog.textContent =
+        "💥 100億通り計算中… 無理だ！600ケタの素因数分解にはスーパーコンピュータでも何億年もかかる！";
+    }
+  }
+
+  function pubStep6() {
+    pubCurrentStep = 6;
+    const msgEl = document.getElementById("pub-msg-input");
+    const soraPlain = document.getElementById("pub-sora-plain");
+    const soraSpeech = document.getElementById("pub-sora-speech");
+    const b6 = document.getElementById("pub-btn-6");
+    if (!msgEl) return;
+
+    const plainMsg = msgEl.value.trim() || "放課後図書室で待ってるよ！";
+    if (soraPlain) {
+      soraPlain.textContent = `🔓 解錠成功：「${plainMsg}」`;
+      soraPlain.style.opacity = "1";
+    }
+    if (soraSpeech) {
+      soraSpeech.textContent = "「カチャリ！ボクだけが持つ『秘密鍵』でバッチリ開いたよ！大成功！」";
+    }
+    if (b6) b6.disabled = true;
+
+    updatePubStepper(6, 6);
+    showToast("🎉 ソラが「秘密鍵」で安全にメッセージを開封しました！", "var(--sora)");
+  }
+
+  function runNextPubStep() {
+    if (pubCurrentStep === 0) pubStep1();
+    else if (pubCurrentStep === 1) pubStep2();
+    else if (pubCurrentStep === 2) pubStep3();
+    else if (pubCurrentStep === 3) pubStep4();
+    else if (pubCurrentStep === 4 || pubCurrentStep === 5) pubStep6();
+    else showToast("すべてのステップが完了しています！リセットで再実験できます。");
+  }
+
+  /* =========================================================
+     STAGE 4: ハイブリッド暗号＆暗号マスター検定
+  ========================================================= */
+  let hybridRunning = false;
+
+  function runHybridDemo() {
+    if (hybridRunning) return;
+    hybridRunning = true;
+
+    const btn = document.getElementById("hybrid-start-btn");
+    const p1 = document.getElementById("hybrid-phase-1");
+    const p1Status = document.getElementById("hybrid-p1-status");
+    const p2 = document.getElementById("hybrid-phase-2");
+    const p2Status = document.getElementById("hybrid-p2-status");
+
+    if (btn) btn.disabled = true;
+    if (p1) {
+      p1.style.opacity = "1";
+      p1.style.borderColor = "var(--pub-key)";
+    }
+    if (p1Status) {
+      p1Status.style.color = "var(--pub-key)";
+      p1Status.textContent = "🔒 ソラの公開鍵で「今日の共通鍵」をロックして安全に送信中…";
+    }
+    if (p2) {
+      p2.style.opacity = "0.55";
+      p2.style.borderColor = "var(--border-color)";
+    }
+    if (p2Status) {
+      p2Status.style.color = "var(--text-muted)";
+      p2Status.textContent = "共通鍵の到着待ち…";
+    }
+
+    setTimeout(() => {
+      if (p1Status) {
+        p1Status.style.color = "var(--sora)";
+        p1Status.textContent = "✅ フェーズ1完了！ケンタに盗まれず2人だけの共通鍵を共有！";
+      }
+      if (p2) {
+        p2.style.opacity = "1";
+        p2.style.borderColor = "var(--sora)";
+      }
+      if (p2Status) {
+        p2Status.style.color = "var(--sora)";
+        p2Status.textContent = "⚡ 共有した共通鍵で大容量データを超高速暗号化＆送信完了！";
+      }
+      if (btn) btn.disabled = false;
+      hybridRunning = false;
+      showToast("🚀 ハイブリッド暗号で「安全」と「超高速」の両立に成功しました！", "var(--sora)");
+    }, 1500);
+  }
+
+  const QUIZ_DATA = [
+    {
+      q: "Q1. 暗号化するときと元に戻す（復号する）ときに、「まったく同じ1本のカギ」を使う暗号方式はどれ？",
+      options: ["共通鍵暗号方式", "公開鍵暗号方式", "シーザー総当たり方式"],
+      answer: 0,
+      explain: "正解！ロックする時も開ける時も同じ1本のカギを使うのが『共通鍵暗号方式』です。"
+    },
+    {
+      q: "Q2. 共通鍵暗号方式の最大の弱点である「鍵配送問題」とはどんな問題？",
+      options: [
+        "カギの計算が重すぎてスマホの電池が一瞬でなくなる問題",
+        "遠くにいる相手にどうやって安全に共通鍵を渡すか（途中で盗聴される危険）という問題",
+        "カギの名前をひらがなでしか作れない問題"
+      ],
+      answer: 1,
+      explain: "正解！ネット回線にそのまま共通鍵を流すと、ケンタのような盗聴者にコピーされてしまう弱点があります。"
+    },
+    {
+      q: "Q3. 公開鍵暗号方式で、ハルカがソラに秘密のメッセージを送るときに「ロック（暗号化）」に使うカギはどれ？",
+      options: ["ハルカの秘密鍵", "ソラの公開鍵（開いた南京錠）", "ソラの秘密鍵"],
+      answer: 1,
+      explain: "正解！受け取る人（ソラ）がネットに配った『公開鍵（南京錠）』でロックして送ります。"
+    },
+    {
+      q: "Q4. 公開鍵暗号方式で、ハルカがロックした暗号ボックスを開ける（復号する）ことができるのは誰？",
+      options: [
+        "「ソラの秘密鍵」を持つソラだけ",
+        "ロックしたハルカ自身とソラの2人",
+        "公開鍵をコピーしたケンタ"
+      ],
+      answer: 0,
+      explain: "正解！一度公開鍵（南京錠）でロックすると、ペアになる『秘密鍵』を持つソラ以外は誰も開けられません！"
+    },
+    {
+      q: "Q5. 実際のインターネット（HTTPS通信など）で「ハイブリッド暗号」が使われている理由は？",
+      options: [
+        "公開鍵暗号だけで動画や写真を送ると計算が遅いため、最初に公開鍵で「共通鍵」を安全に渡し、実際のデータは高速な共通鍵で送るため",
+        "カギを100個同時に使わないとエラーになるため",
+        "シーザー暗号を10回くり返すため"
+      ],
+      answer: 0,
+      explain: "大正解！公開鍵の『安全性』と共通鍵の『超高速スピード』のいいとこ取りをするのがハイブリッド暗号です！"
+    }
+  ];
+
+  let quizIndex = 0;
+  let quizScore = 0;
+  let quizAnswered = false;
+
+  function renderQuiz() {
+    const qArea = document.getElementById("quiz-area");
+    const rArea = document.getElementById("quiz-result-area");
+    const badge = document.getElementById("quiz-progress-badge");
+    const qText = document.getElementById("quiz-question");
+    const optWrap = document.getElementById("quiz-options");
+    const feedback = document.getElementById("quiz-feedback");
+    const nextBtn = document.getElementById("quiz-next-btn");
+    if (!qArea || !rArea || !qText || !optWrap) return;
+
+    qArea.style.display = "block";
+    rArea.style.display = "none";
+    quizAnswered = false;
+
+    const item = QUIZ_DATA[quizIndex];
+    if (badge) badge.textContent = `第 ${quizIndex + 1} 問 / 全 ${QUIZ_DATA.length} 問`;
+    qText.textContent = item.q;
+    optWrap.innerHTML = "";
+    if (feedback) feedback.style.display = "none";
+    if (nextBtn) nextBtn.style.display = "none";
+
+    item.options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "quiz-option";
+      btn.textContent = opt;
+      btn.onclick = () => selectQuizOption(idx);
+      optWrap.appendChild(btn);
+    });
+  }
+
+  function selectQuizOption(selectedIdx) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+
+    const item = QUIZ_DATA[quizIndex];
+    const buttons = document.querySelectorAll("#quiz-options .quiz-option");
+    const feedback = document.getElementById("quiz-feedback");
+    const nextBtn = document.getElementById("quiz-next-btn");
+
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === item.answer) btn.classList.add("correct");
+      else if (idx === selectedIdx) btn.classList.add("wrong");
+    });
+
+    const isCorrect = selectedIdx === item.answer;
+    if (isCorrect) quizScore++;
+
+    if (feedback) {
+      feedback.style.display = "block";
+      feedback.style.background = isCorrect ? "var(--sora-bg)" : "var(--kenta-bg)";
+      feedback.style.border = `1.5px solid ${isCorrect ? "var(--sora)" : "var(--kenta)"}`;
+      feedback.style.color = isCorrect ? "var(--sora)" : "var(--kenta)";
+      feedback.textContent = (isCorrect ? "⭕ " : "❌ おしい！ ") + item.explain;
+    }
+
+    if (nextBtn) {
+      nextBtn.style.display = "inline-flex";
+      nextBtn.textContent = quizIndex + 1 < QUIZ_DATA.length ? "次の問題へ ➡️" : "結果を見る 🏆";
+    }
+  }
+
+  function nextQuiz() {
+    quizIndex++;
+    if (quizIndex < QUIZ_DATA.length) {
+      renderQuiz();
+    } else {
+      const qArea = document.getElementById("quiz-area");
+      const rArea = document.getElementById("quiz-result-area");
+      const iconEl = document.getElementById("quiz-rank-icon");
+      const titleEl = document.getElementById("quiz-rank-title");
+      const scoreEl = document.getElementById("quiz-score-text");
+      const descEl = document.getElementById("quiz-rank-desc");
+
+      if (qArea) qArea.style.display = "none";
+      if (rArea) rArea.style.display = "block";
+      if (scoreEl) scoreEl.textContent = `スコア：${QUIZ_DATA.length} 問中 ${quizScore} 問正解！`;
+
+      if (quizScore === 5) {
+        if (iconEl) iconEl.textContent = "👑";
+        if (titleEl) titleEl.textContent = "伝説の暗号マスター認定！";
+        if (descEl) descEl.textContent = "パーフェクト！共通鍵・公開鍵・ハイブリッド暗号の仕組みを完全に理解しました！";
+      } else if (quizScore >= 3) {
+        if (iconEl) iconEl.textContent = "🏅";
+        if (titleEl) titleEl.textContent = "ジュニア暗号エンジニア認定！";
+        if (descEl) descEl.textContent = "すばらしい！あと少しでパーフェクトです。ラボで実験しながら満点を目指そう！";
+      } else {
+        if (iconEl) iconEl.textContent = "🔰";
+        if (titleEl) titleEl.textContent = "暗号ラボ見習い研究員！";
+        if (descEl) descEl.textContent = "ステージ0〜3の実験ボタンをもう一度さわってみると、仕組みがスッキリ分かるよ！";
+      }
+    }
+  }
+
+  function restartQuiz() {
+    quizIndex = 0;
+    quizScore = 0;
+    renderQuiz();
+  }
+
+  /* =========================================================
+     初期化（DOMの準備状態に関わらず安全に1回だけ実行）
+  ========================================================= */
+  let appInitialized = false;
+  function initCryptoLabApp() {
+    if (appInitialized) return;
+    if (!document.getElementById("caesar-input")) return;
+    appInitialized = true;
+
+    try {
+      initTheme();
+      updateMathCommonLab();
+      updateMathRsaLab();
+      updateCaesar();
+      resetSymLab();
+      resetPubLab();
+      renderQuiz();
+    } catch (err) {
+      console.error("Crypto Lab initialization error:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", initCryptoLabApp);
+  } else {
+    initCryptoLabApp();
+  }
+  window.addEventListener("load", initCryptoLabApp);
+</script>
+</body>
+</html>

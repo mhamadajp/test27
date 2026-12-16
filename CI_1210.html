@@ -460,6 +460,19 @@
     }
 
     /* =========================================================================
+       プロンプト動的生成ヘルパー（日本語IME変換を妨げずテキストだけ更新するため独立）
+       ========================================================================= */
+    function buildMergePrompt() {
+      const myPart = state.myKeepPart.trim() || state.myIdea.trim() || '（私が考えたアイデア）';
+      const aiPart = state.aiKeepPart.trim() || state.aiPickedIdea.trim() || '（AIが提案したアイデア）';
+      return `私のアイデアの良い部分「${myPart}」と、あなたのアイデアの良い部分「${aiPart}」を組み合わせて、もっと面白い新しい案を1つ作って。\n作品タイトルと特徴を短く教えて。`;
+    }
+
+    function buildCustomPrompt() {
+      return `あなたは「${state.customRole}」として答えてください。\n私の作品「${state.finalTitle || '（作品名）'}」（${state.finalDesc || state.myIdea || '（アイデア）'}）について、次のことをお願いします。\n・お願い：${state.customRequest || 'もっとワクワクする新しい工夫を提案して'}\n・答え方のルール：${state.customStyle}、3つ以内で教えて。`;
+    }
+
+    /* =========================================================================
        テーマ・ナビ・迷子防止4ルールボード描画
        ========================================================================= */
     function applyTheme(mode) {
@@ -811,10 +824,7 @@
        STEP 3｜ミッション2：AIと共同制作（合体プロンプト＋6種追加指示カード＋終了条件3点）
        ========================================================================= */
     function renderStep3() {
-      const myPart = state.myKeepPart.trim() || state.myIdea.trim() || '（私が考えたアイデア）';
-      const aiPart = state.aiKeepPart.trim() || state.aiPickedIdea.trim() || '（AIが提案したアイデア）';
-      const mergePrompt = `私のアイデアの良い部分「${myPart}」と、あなたのアイデアの良い部分「${aiPart}」を組み合わせて、もっと面白い新しい案を1つ作って。\n作品タイトルと特徴を短く教えて。`;
-
+      const mergePrompt = buildMergePrompt();
       const done3 = state.partMine.trim() && state.partAi.trim() && state.partFinalChoice.trim();
 
       return `
@@ -842,10 +852,11 @@
                   </div>
                 </div>
 
-                <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border-2 border-dashed border-indigo-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(mergePrompt)}</div>
+                <!-- 入力中もIMEをリセットさせないため、専用IDでテキストのみ更新する -->
+                <div id="mergePromptDisplay" class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border-2 border-dashed border-indigo-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(mergePrompt)}</div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button type="button" data-copy-text="${escHtml(mergePrompt)}" data-copy-label="合体プロンプト" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow">📋 合体プロンプトをコピー</button>
+                  <button type="button" id="mergePromptCopyBtn" data-copy-text="${escHtml(mergePrompt)}" data-copy-label="合体プロンプト" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow">📋 合体プロンプトをコピー</button>
                   <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow text-center">✨ Gemini を開く ↗</a>
                 </div>
               </div>
@@ -1027,7 +1038,7 @@
     function renderStep5() {
       const ch = CHALLENGES.find(c => c.id === state.activeChallengeId) || CHALLENGES[0];
       const chPrompt = ch.buildPrompt(state);
-      const customPrompt = `あなたは「${state.customRole}」として答えてください。\n私の作品「${state.finalTitle || '（作品名）'}」（${state.finalDesc || state.myIdea || '（アイデア）'}）について、次のことをお願いします。\n・お願い：${state.customRequest || 'もっとワクワクする新しい工夫を提案して'}\n・答え方のルール：${state.customStyle}、3つ以内で教えて。`;
+      const customPrompt = buildCustomPrompt();
 
       return `
         <div class="space-y-5 animate-pop">
@@ -1123,9 +1134,10 @@
 
               <div class="lg:col-span-6 space-y-3">
                 <div class="font-extrabold text-indigo-700 dark:text-indigo-300">✨ 自動で完成した「あなた専用オリジナルプロンプト」</div>
-                <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border-2 border-dashed border-indigo-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(customPrompt)}</div>
+                <!-- 入力中もIMEをリセットさせないため、専用IDでテキストのみ更新する -->
+                <div id="customPromptDisplay" class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border-2 border-dashed border-indigo-400 font-bold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">${escHtml(customPrompt)}</div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" data-copy-text="${escHtml(customPrompt)}" data-copy-label="カスタムプロンプト" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow">📋 コピーする</button>
+                  <button type="button" id="customPromptCopyBtn" data-copy-text="${escHtml(customPrompt)}" data-copy-label="カスタムプロンプト" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow">📋 コピーする</button>
                   <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold shadow text-center">✨ Gemini で試す ↗</a>
                 </div>
               </div>
@@ -1232,7 +1244,6 @@
        代替AIアイデアカードモーダル描画
        ========================================================================= */
     function renderFallbackModal() {
-      const m = MISSIONS[state.missionId];
       const listEl = document.getElementById('fallbackCardList');
       listEl.innerHTML = Object.values(MISSIONS).map(ms => `
         <div class="p-3.5 rounded-xl border ${ms.id === state.missionId ? 'border-teal-400 bg-teal-50/50 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950'} space-y-2">
@@ -1426,22 +1437,25 @@
         }
       });
 
-      // テキスト入力のリアルタイム自動保存（フォーカスを切らさないよう部分反映）
+      // テキスト入力のリアルタイム自動保存（日本語IME変換が途切れないよう画面全体を再描画しない）
       document.addEventListener('input', (e) => {
         const field = e.target.dataset.field;
         if (field) {
           state[field] = e.target.value;
           saveState();
-          // 合体プロンプトやカスタムプロンプト、学習レコードなど連動表示が必要な場合のみ軽量更新
-          if (['myKeepPart', 'aiKeepPart', 'customRequest'].includes(field)) {
-            const activeEl = document.activeElement;
-            const pos = activeEl ? activeEl.selectionStart : null;
-            renderApp();
-            const restored = document.querySelector(`[data-field="${field}"]`);
-            if (restored) {
-              restored.focus();
-              if (pos !== null) restored.setSelectionRange(pos, pos);
-            }
+          // 連動するプレビュー表示とコピーボタンデータのみ直接更新する
+          if (field === 'myKeepPart' || field === 'aiKeepPart') {
+            const prompt = buildMergePrompt();
+            const disp = document.getElementById('mergePromptDisplay');
+            const btn = document.getElementById('mergePromptCopyBtn');
+            if (disp) disp.textContent = prompt;
+            if (btn) btn.dataset.copyText = prompt;
+          } else if (field === 'customRequest') {
+            const prompt = buildCustomPrompt();
+            const disp = document.getElementById('customPromptDisplay');
+            const btn = document.getElementById('customPromptCopyBtn');
+            if (disp) disp.textContent = prompt;
+            if (btn) btn.dataset.copyText = prompt;
           } else if (['reflectMine', 'reflectAi', 'reflectChanged'].includes(field)) {
             const pre = document.querySelector('pre');
             if (pre) pre.textContent = buildSummaryReportText();
